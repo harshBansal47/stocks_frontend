@@ -43,3 +43,10 @@ export const PostJoinTeam = async (data) => {
 export const PostRegisterTournament = async (data) => {
     return await apiRequest("POST", "register-tournament", data)
 }
+
+
+
+
+export const PostStockAnalysis = async (data) => {
+    return await apiRequest("POST", "stock-analysis", data)
+}

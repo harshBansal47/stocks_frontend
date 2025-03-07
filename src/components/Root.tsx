@@ -25,9 +25,8 @@ export default function Root() {
     <>
       <Navbar />
       <div id="detail">
-      {/* <Outlet /> */}
-      </div>
       <Outlet />
+      </div>
       <Footer />
     </>
   );

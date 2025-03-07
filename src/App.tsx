@@ -24,6 +24,8 @@ import { CreateJoinTeam } from "./components/CreateJoinTeam";
 import LandingPage from "./components/LandingPage";
 import TournamentList from "./components/TournamentList";
 import { UploadYouTubeScreenshots } from "./components/UploadYoutubeScreenshots";
+import MACDChart from "./components/MACDChart";
+import { ThemeProvider } from "./components/features/ThemeContext";
 
 const router = createBrowserRouter([
   {
@@ -33,7 +35,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <LandingPage />,
+        element: <MACDChart />,
       },
       {
         path: "contact",
@@ -114,7 +116,10 @@ const router = createBrowserRouter([
 // App component renders RouterProvider with defined router
 const App = () => (
   <React.StrictMode>
-    <RouterProvider router={router} />
+    <ThemeProvider>
+
+      <RouterProvider router={router} />
+    </ThemeProvider>
   </React.StrictMode>
 );
 
