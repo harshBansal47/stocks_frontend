@@ -7,10 +7,10 @@ const LandingPage: React.FC = () => {
       {/* Hero Section */}
       <div className="flex flex-col items-center justify-center text-center py-20 px-6">
         <h1 className="text-4xl md:text-6xl font-bold text-blue-400">
-          Welcome to HMG x Tournaments
+          Welcome to Stock Analysis
         </h1>
         <p className="mt-4 text-lg md:text-xl text-gray-400">
-          Compete with the best and become the **Champion!**
+ 
         </p>
 
         <div className="mt-6 space-x-4">

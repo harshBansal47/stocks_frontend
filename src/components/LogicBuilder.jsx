@@ -1,0 +1,277 @@
+import { useState, useEffect } from "react";
+import { Check, X, Filter, Plus, Minus ,Loader} from "lucide-react";
+import axios from "axios";
+
+import AceEditor from "react-ace";
+
+import "ace-builds/src-noconflict/mode-python";
+import "ace-builds/src-noconflict/theme-github";
+import "ace-builds/src-noconflict/ext-language_tools";
+
+export default function FilterInterface() {
+  const [filters, setFilters] = useState([]);  // Selected filters by user
+  const [availableFilters, setAvailableFilters] = useState([]); // All filters available from the database
+  const [codeInput, setCodeInput] = useState(`def demo_function():
+    x = 10
+    y = 5
+    result = x + y
+    return result`);
+  const [stocks, setStocks] = useState([]);
+  const [filteredStocks, setFilteredStocks] = useState([]);
+  const [unfilteredStocks, setUnfilteredStocks] = useState([]);
+  const [selectedFilter, setSelectedFilter] = useState(null);
+  const API_BASE = "http://127.0.0.1:5000";
+  const [loading, setLoading] = useState(false);
+
+  // Fetch available filters from the API on component mount
+  useEffect(() => {
+    const fetchFilters = async () => {
+      try {
+        const response = await axios.get(`${API_BASE}/get-filters`);
+        setAvailableFilters(response.data.filters);  // Set available filters from the API
+      } catch (error) {
+        console.error("❌ Error fetching filters:", error);
+      }
+    };
+
+    fetchFilters();
+  }, []);
+
+  // Handle adding a custom filter via the editor
+  const handleAddFilter = async () => {
+    if (!codeInput.trim()) return;
+    const functionNameMatch = codeInput.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (functionNameMatch) {
+      const functionName = functionNameMatch[1];
+      console.log("Current Filters in system:", availableFilters);
+
+      try {
+        const response = await axios.post(`${API_BASE}/save-filter`, { function_code: codeInput, function_name: functionName });
+        console.log(response.status)
+        if (response.status === 201) {
+          console.log("✅ Custom Filter Added:", response.data);
+          setAvailableFilters((prev) => [...prev, { _id: response.data.filter_id, function_name: functionName }]);
+          setCodeInput("");
+        }
+
+      } catch (error) {
+        console.error("❌ Error adding custom filter:", error);
+      }
+    } else {
+      console.log("No function name found in the code input.");
+    }
+  };
+
+  const handleFilterToggle = (filterId, function_code) => {
+    setFilters((prev) =>
+      prev.includes(filterId)
+        ? prev.filter((id) => id !== filterId) // Remove filter from selected filters
+        : [...prev, filterId] // Add filter to selected filters
+    );
+
+    // Show the function code of the selected filter and ensure only one filter code is displayed
+    setSelectedFilter((prev) =>
+      prev && prev._id === filterId ? null : { _id: filterId, function_code }
+    );
+  };
+
+  // Handle removing a filter from both selected filters and available filters
+  const handleRemoveFilter = async (filterId) => {
+    try {
+      const response = await axios.delete(`${API_BASE}/remove-filter`, { data: { filterId } });
+      if (response.status === 200) {
+        console.log("✅ Filter Removed:", response.data);
+        setFilters((prev) => prev.filter((id) => id !== filterId)); // Remove from selected filters
+        setAvailableFilters((prev) => prev.filter((filter) => filter._id !== filterId)); // Remove from available filters
+      }
+    } catch (error) {
+      console.error("❌ Error removing filter:", error);
+    }
+  };
+
+  // Apply the selected filters to stocks
+  const applyFilters = async () => {
+    if (filters.length === 0) {
+      console.error("❌ No filters selected. Please select at least one filter.");
+      return;
+    }
+    setLoading(true); // Show load
+    try {
+      const response = await axios.post(`${API_BASE}/apply-filters`, { filterIds: filters });
+      console.log("Got This Response after applying filters",response.data)
+      if (!response.data || !response.data.passed_stocks || !response.data.failed_stocks) {
+        console.error("❌ Invalid response from server: Missing required data.");
+        return;
+      }
+
+      if (response.data.passed_stocks.length === 0) {
+        console.log("⚠️ No stocks match the applied filters.");
+      }
+
+      setFilteredStocks(response.data.passed_stocks);
+      setUnfilteredStocks(response.data.failed_stocks);
+  
+      console.log("✅ Filters applied successfully.");
+    } catch (error) {
+      if (error.response) {
+        console.error(`❌ Error applying filters: ${error.response.status} - ${error.response.data.message || error.response.statusText}`);
+      } else if (error.request) {
+        console.error("❌ No response from the server. Please try again later.");
+      } else {
+        console.error(`❌ Unexpected error: ${error.message}`);
+      }
+    }finally{
+      setLoading(false)
+    }
+  };
+  
+
+  return (
+    <div className="h-screen bg-gray-50 p-8 grid grid-cols-2 gap-6" style={{ gridTemplateRows: "65% 35%" }}>
+      {/* Full-screen loading overlay */}
+      {loading && (
+        <div className="absolute inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+          <div className="flex items-center space-x-2 text-white text-lg">
+            <Loader className="animate-spin h-6 w-6" />
+            <span>Applying filters, please wait...</span>
+          </div>
+        </div>
+      )}
+
+
+      {/* Available Filters */}
+      <div className="bg-white rounded-lg shadow flex flex-col">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <Filter className="mr-2 h-5 w-5" />
+            Available Filters
+          </h2>
+        </div>
+
+        <div className="p-4 space-y-2 flex-1 overflow-y-auto">
+          {availableFilters.length > 0 &&
+            availableFilters.map((filter) => (
+              <div
+                key={filter._id}
+                className="flex items-center p-2 rounded-md hover:bg-gray-50 cursor-pointer"
+                onClick={() => handleFilterToggle(filter._id, filter.function_code)} // Pass filter ID and function code
+              >
+                <div
+                  className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${filters.includes(filter._id) ? "bg-blue-500 border-blue-500" : "bg-white border-gray-300"
+                    }`}
+                >
+                  {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
+                </div>
+                <span className="text-sm">{filter.function_name}</span>
+              </div>
+            ))}
+          {selectedFilter && (
+            <div className="bg-white rounded-lg shadow p-4 mt-4">
+              <h3 className="text-xl font-semibold mb-2">Function Code</h3>
+              <pre className="bg-gray-100 p-4 rounded-md whitespace-pre-wrap">
+                {selectedFilter.function_code}
+              </pre>
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 border-t">
+          <button
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
+            onClick={applyFilters}
+          >
+            <Filter className="mr-2 h-4 w-4" />
+            Apply Filters
+          </button>
+        </div>
+      </div>
+
+      {/* Create Filters */}
+      <div className="bg-white rounded-lg shadow flex flex-col">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <Plus className="mr-2 h-5 w-5" />
+            Create Filters
+          </h2>
+        </div>
+        <div className="p-4 flex-1 flex flex-col h-full">
+          <AceEditor
+            placeholder="Write your Python code here"
+            mode="python"
+            theme="github"
+            name="pythonEditor"
+            onLoad={(editor) => console.log("Editor loaded")}
+            onChange={(newCode) => setCodeInput(newCode)}  // Assuming you are setting codeInput here
+            fontSize={14}
+            showPrintMargin={true}
+            showGutter={true}
+            highlightActiveLine={true}
+            value={codeInput}  // Bind the editor to state (codeInput)
+            width="100%"
+            height="100%"
+            setOptions={{
+              enableBasicAutocompletion: false,
+              enableLiveAutocompletion: false,
+              enableSnippets: false,
+              showLineNumbers: true,
+              tabSize: 2,
+            }}
+          />
+
+          <div className="flex space-x-2 mt-4">
+            <button
+              className="px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center"
+              onClick={handleAddFilter}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add
+            </button>
+            <button
+              className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md flex items-center"
+              onClick={handleRemoveFilter}
+            >
+              <Minus className="mr-2 h-4 w-4" />
+              Remove
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+      {/* Filtered Stocks */}
+      <div className="bg-white rounded-lg shadow">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <Check className="mr-2 h-5 w-5" />
+            Filtered Stocks
+          </h2>
+        </div>
+        <div className="p-4 flex flex-wrap gap-2">
+          {filteredStocks.map((stock) => (
+            <div key={stock} className="px-3 py-1.5 bg-gray-100 rounded-md text-sm">
+              {stock}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Unfiltered Stocks */}
+      <div className="bg-white rounded-lg shadow">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <X className="mr-2 h-5 w-5" />
+            Unfiltered Stocks
+          </h2>
+        </div>
+        <div className="p-4 flex flex-wrap gap-2">
+          {unfilteredStocks.map((stock) => (
+            <div key={stock} className="px-3 py-1.5 bg-gray-100 rounded-md text-sm">
+              {stock}
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  );
+}

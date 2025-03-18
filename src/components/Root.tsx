@@ -23,11 +23,11 @@ export default function Root() {
   // if (!isAuthenticated) return null;
   return (
     <>
-      <Navbar />
+      {/* <Navbar /> */}
       <div id="detail">
       <Outlet />
       </div>
-      <Footer />
+      {/* <Footer /> */}
     </>
   );
 }

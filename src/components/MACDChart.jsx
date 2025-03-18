@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { useNavigate } from "react-router-dom";
+import {
+  LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid,
+} from "recharts";
 import { Button } from "./ui/button";
 import { Select } from "./ui/select"; // Your custom Select component
 import { Card, CardContent } from "./ui/card";
@@ -16,10 +19,22 @@ const MACDChart = () => {
   const [stockData, setStockData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
+
 
   // const timeframes = ["15 sec", "30 sec", "1 min", "3 min", "5 min", "15 min", "30 min", "day"];
-  const timeframes = ["15 sec", "30 sec", "1 min", "3 min", "5 min", "15 min", "30 min", "day"];
-  const macdTypes = ["12,26,9", "24,52,18", "48,104,36", "144,312,108"];
+  const timeframes = [
+    "minute",
+    "day",
+    "3minute",
+    "5minute",
+    "10minute",
+    "15minute",
+    "30minute",
+    "60minute"
+];
+
+  const macdTypes = ["12,26,9", "24,52,18", "48,104,36", "144,312,108","240,520,180","720,1560,540","1440,3120,1080"];
 
   const fetchMACDData = async () => {
     setLoading(true);
@@ -30,10 +45,26 @@ const MACDChart = () => {
         interval: timeframe,
         macd: macdType,
       };
-      const response = await PostStockAnalysis(JSON.stringify(payload))
-      setStockData(response.data);
-    } catch (err) {
-      setError("Failed to fetch MACD data. Please try again.");
+      const response = await axios.post(
+        `http://localhost:5000/stock-analysis`, 
+        payload, 
+        { headers: { 'Content-Type': 'application/json' } }
+      );
+      
+      // Clearly map backend JSON to your frontend format
+      const formattedData = response.data.timestamp.map((time, idx) => ({
+        timestamp: new Date(response.data.timestamp[idx]),
+        fast_current: response.data.fast_current[idx],
+        slow_current: response.data.slow_current[idx],
+        fast_prev1: response.data.fast_prev1[idx],
+        slow_prev1: response.data.slow_prev1[idx],
+        fast_prev2: response.data.fast_prev2[idx],
+        slow_prev2: response.data.slow_prev2[idx],
+      }));
+      
+      setStockData(formattedData);
+    } catch (e) {
+      setError("Failed to fetch MACD data.");
     }
     setLoading(false);
   };
@@ -87,20 +118,33 @@ const MACDChart = () => {
           {error && <p className="text-red-500 text-center mt-2">{error}</p>}
 
           {/* Chart */}
+          {error && <div className="text-red-500 text-center mb-4">{error}</div>}
+
           {stockData.length > 0 && (
-            <div className="mt-6">
-              <ResponsiveContainer width="100%" height={400}>
-                <LineChart data={stockData}>
-                  <XAxis dataKey="date" hide />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="MACD" stroke="blue" name="MACD Line" />
-                  <Line type="monotone" dataKey="Signal" stroke="red" name="Signal Line" />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <ResponsiveContainer width="100%" height={400}>
+              <LineChart data={stockData}>
+                <XAxis dataKey="timestamp" tickFormatter={(time) => new Date(time).toLocaleString()} />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="fast_current" stroke="#8884d8" name="Fast EMA Current" />
+                <Line type="monotone" dataKey="slow_current" stroke="#ff7300" name="Slow EMA Current" />
+                <Line type="monotone" dataKey="fast_prev1" stroke="#82ca9d" name="Fast EMA Prev1" strokeDasharray="3 3" />
+                <Line type="monotone" dataKey="slow_prev1" stroke="#ffc658" name="Slow EMA Prev1" strokeDasharray="3 3"/>
+                <Line type="monotone" dataKey="fast_prev2" stroke="#83a6ed" name="Fast EMA Prev2" strokeDasharray="5 5" />
+                <Line type="monotone" dataKey="slow_prev2" stroke="#8dd1e1" name="Slow EMA Prev2" strokeDasharray="3 3" />
+                <CartesianGrid stroke="#ccc" strokeDasharray="5 5"/>
+                <Tooltip />
+              </LineChart>
+            </ResponsiveContainer>
           )}
+
+
+      {stockData.length > 0 && (
+        <Button className="mt-4 w-full cursor-pointer" onClick={() => navigate('/macd-detailed-view', { state: { stockData } })}>
+          View Detailed Chart
+        </Button>
+      )}
         </CardContent>
       </Card>
     </div>

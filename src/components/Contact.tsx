@@ -15,9 +15,9 @@ const Contact: React.FC = () => {
         <a href="https://wa.me/+917017231643" target="_blank" rel="noopener noreferrer">
           <FaWhatsapp className="text-green-500 text-4xl hover:text-green-400 transition duration-300" />
         </a>
-        <a href="mailto:hmgxcarryadder@gmail.com">
+        {/* <a href="mailto:hmgxcarryadder@gmail.com"> */}
           <FaEnvelope className="text-blue-400 text-4xl hover:text-blue-300 transition duration-300" />
-        </a>
+        {/* </a> */}
         <a href="tel:+917017231643">
           <FaPhone className="text-yellow-400 text-4xl hover:text-yellow-300 transition duration-300" />
         </a>

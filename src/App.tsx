@@ -23,9 +23,12 @@ import { OtpScreen, Signup } from "./components/SignUp";
 import { CreateJoinTeam } from "./components/CreateJoinTeam";
 import LandingPage from "./components/LandingPage";
 import TournamentList from "./components/TournamentList";
-import { UploadYouTubeScreenshots } from "./components/UploadYoutubeScreenshots";
+// import { UploadYouTubeScreenshots } from "./components/UploadYoutubeScreenshots";
 import MACDChart from "./components/MACDChart";
 import { ThemeProvider } from "./components/features/ThemeContext";
+import DetailedMACDChart from "./components/DetailedMacdChart";
+import ProfessionalInterface from "./components/Dashboards";
+import FilterInterface from "./components/LogicBuilder";
 
 const router = createBrowserRouter([
   {
@@ -38,77 +41,89 @@ const router = createBrowserRouter([
         element: <MACDChart />,
       },
       {
-        path: "contact",
-        element: <Contact />,
+        path:"/macd-detailed-view",
+        element:<DetailedMACDChart/>
       },
       {
-        path: "about",
-        element: <About />,
+        path:'/logic-builder',
+        element:<FilterInterface/>
       },
       {
-        path: "blogs",
-        element: <Blog />, // Render BlogList component here
+        path:"/dashboard",
+        element:<ProfessionalInterface/>
       },
-      {
-        path: "blogs/:slug",
-        element: <BlogPost />, // Render BlogPost component here
-      },
-      {
-        path: "/helpAndSupport",
-        element: <HelpAndSupport />,
-      },
-      {
-        path: "/termsandconditions",
-        element: <TermsAndConditions />,
-      },
-      {
-        path: "/terms/termofuse",
-        element: <TermsOfUse />,
-      },
-      {
-        path: "/terms/privacy",
-        element: <PrivacyPolicy />,
-      },
-      {
-        path: "/pricing",
-        element: <Pricing />,
-      },
-      {
-        path: "/careers",
-        element: <Career />,
-      },
-      {
-        path: "/register",
-        element: <Register />,
-      },
-      {
-        path: "/checkout",
-        element: <Checkout />,
-      },
-      {
-        path: "/login",
-        element: <Login />,
-      },
-      {
-        path: "/signup",
-        element: <Signup />,
-      },
-      {
-        path: "/otp",
-        element: <OtpScreen />,
-      },
-      {
-        path: "/tournament",
-        element: <TournamentList />,
-      },
-      {
-        path: "/create-join-team",
-        element: <CreateJoinTeam />,
-      },
-      {
-        path: "/youtube-ss",
-        element: <UploadYouTubeScreenshots />,
-      },
+      // {
+      //   path: "contact",
+      //   element: <Contact />,
+      // },
+      // {
+      //   path: "about",
+      //   element: <About />,
+      // },
+      // {
+      //   path: "blogs",
+      //   element: <Blog />, // Render BlogList component here
+      // },
+      // {
+      //   path: "blogs/:slug",
+      //   element: <BlogPost />, // Render BlogPost component here
+      // },
+      // {
+      //   path: "/helpAndSupport",
+      //   element: <HelpAndSupport />,
+      // },
+      // {
+      //   path: "/termsandconditions",
+      //   element: <TermsAndConditions />,
+      // },
+      // {
+      //   path: "/terms/termofuse",
+      //   element: <TermsOfUse />,
+      // },
+      // {
+      //   path: "/terms/privacy",
+      //   element: <PrivacyPolicy />,
+      // },
+      // {
+      //   path: "/pricing",
+      //   element: <Pricing />,
+      // },
+      // {
+      //   path: "/careers",
+      //   element: <Career />,
+      // },
+      // {
+      //   path: "/register",
+      //   element: <Register />,
+      // },
+      // {
+      //   path: "/checkout",
+      //   element: <Checkout />,
+      // },
+      // {
+      //   path: "/login",
+      //   element: <Login />,
+      // },
+      // {
+      //   path: "/signup",
+      //   element: <Signup />,
+      // },
+      // {
+      //   path: "/otp",
+      //   element: <OtpScreen />,
+      // },
+      // {
+      //   path: "/tournament",
+      //   element: <TournamentList />,
+      // },
+      // {
+      //   path: "/create-join-team",
+      //   element: <CreateJoinTeam />,
+      // },
+      // {
+      //   path: "/youtube-ss",
+      //   element: <UploadYouTubeScreenshots />,
+      // },
     ],
   },
 ]);

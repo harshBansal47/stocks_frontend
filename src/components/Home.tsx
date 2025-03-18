@@ -82,10 +82,10 @@ const HomePage = () => {
           transition={{ duration: 1, delay: 0.5 }}
         >
           <h1 className="text-4xl md:text-6xl font-bold mb-6 gradient-text shadow-lg">
-          Discover Your Ideal Match in the Maheshwari Community
+            Discover Your Ideal Match in the Maheshwari Community
           </h1>
           <p className="text-lg md:text-xl mb-4 gradient-text shadow-md">
-          Bringing Tradition and Technology Together
+            Bringing Tradition and Technology Together
           </p>
           <Link to="/contact">
             <button className="mt-6 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 rounded-full text-lg font-semibold transition duration-300 shadow-lg">
@@ -117,9 +117,9 @@ const HomePage = () => {
         </motion.div>
       </motion.div>
 
-      <div className="relative flex flex-col gap-4 justify-center items-center min-h-screen w-screen bg-gradient-to-r  overflow-y-auto py-5 bg-repeat-round" style={{backgroundImage:`url(${require('../images/wave_image.avif')})`}}>
+      <div className="relative flex flex-col gap-4 justify-center items-center min-h-screen w-screen bg-gradient-to-r  overflow-y-auto py-5 bg-repeat-round" style={{ backgroundImage: `url(${require('../images/wave_image.avif')})` }}>
         {/* Gradient Overlay */}
-        <div className="absolute inset-0  opacity-80" style={{backgroundImage:`url(${require('../images/gradient.png')})`}}></div>
+        <div className="absolute inset-0  opacity-80" style={{ backgroundImage: `url(${require('../images/gradient.png')})` }}></div>
 
         <div className="relative z-10 text-center my-10 px-4 sm:px-6 lg:px-8 bg-">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-maroon-700 mb-4">
