@@ -14,7 +14,7 @@ export async function apiRequest(method, endpoint, data = null, headers = null) 
     const toastId = toast.loading("Processing...");
     const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
-    const host = isLocalhost ? "http://localhost:5000/" : "https://game.api.smartmaheshwari.com/";
+    const host = isLocalhost ? "http://localhost:5000/" : "https://waliachandan.com/api/";
     // const host = "http://localhost:5000/"
     const url = host + endpoint
 
