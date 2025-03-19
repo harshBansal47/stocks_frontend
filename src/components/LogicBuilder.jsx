@@ -81,7 +81,7 @@ export default function FilterInterface() {
   useEffect(() => {
     const langTools = window.ace.acequire("ace/ext/language_tools");
     langTools.addCompleter(customCompleter);
-  }, [variableSuggestions]); 
+  }, [variableSuggestions]);
 
   // Handle adding a custom filter via the editor
   const handleAddFilter = async () => {
@@ -96,7 +96,7 @@ export default function FilterInterface() {
         console.log(response.status)
         if (response.status === 201) {
           console.log("✅ Custom Filter Added:", response.data);
-          setAvailableFilters((prev) => [...prev, { _id: response.data.filter_id, function_name: functionName }]);
+          setAvailableFilters((prev) => [...prev, { _id: response.data.filter_id, function_name: functionName,function_code:codeInput }]);
           setCodeInput("");
         }
 
@@ -122,18 +122,28 @@ export default function FilterInterface() {
   };
 
   // Handle removing a filter from both selected filters and available filters
-  const handleRemoveFilter = async (filterId) => {
+  const handleRemoveFilter = async () => {
     try {
-      const response = await axios.delete(`${host}remove-filter`, { data: { filterId } });
-      if (response.status === 200) {
-        console.log("✅ Filter Removed:", response.data);
-        setFilters((prev) => prev.filter((id) => id !== filterId)); // Remove from selected filters
-        setAvailableFilters((prev) => prev.filter((filter) => filter._id !== filterId)); // Remove from available filters
-      }
+        if (filters.length === 0) return; // Prevent unnecessary API calls
+        const selectedFilters = [...filters]; // Copy selected filters
+        
+        const response = await axios.delete(`${host}remove-filter`, {
+            data: { filters: selectedFilters }, // Correct payload
+            headers: { "Content-Type": "application/json" }
+        });
+
+        if (response.status === 200) {
+            console.log("✅ Filter Removed:", response.data);
+
+            // Remove filters from state
+            setFilters((prev) => prev.filter((id) => !selectedFilters.includes(id)));
+            setAvailableFilters((prev) => prev.filter((filter) => !selectedFilters.includes(filter._id)));
+        }
     } catch (error) {
-      console.error("❌ Error removing filter:", error);
+        console.error("❌ Error removing filter:", error.response?.data || error.message);
     }
-  };
+};
+
 
   // Apply the selected filters to stocks
   const applyFilters = async () => {

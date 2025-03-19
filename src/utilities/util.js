@@ -24,7 +24,7 @@ export const localStoreObjects = {
 
 const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
-export const host = false ? "http://localhost:5000/" : "https://waliachandan.com/api/";
+export const host = isLocalhost ? "http://localhost:5000/" : "https://waliachandan.com/api/";
 
 export function convertDate(dateStr) {
     // Convert string to Date object
