@@ -18,7 +18,6 @@ export default function FilterInterface() {
     Evaluates the given logical condition based on global variable values.
     Returns "Mom-5mtf" if the condition is met, otherwise returns "No".
     """
-    global L3_1mtf_3CH_60_130_45_Gp, L3_1mtf_12_26_9_FL_CUR, L3_1mtf_12_26_9_FL_PAST2, L3_1mtf_12_26_9_FL_PAST1  # Access global variables
 
     if L3_1mtf_3CH_60_130_45_Gp > 30 and L3_1mtf_12_26_9_FL_CUR < 0 and (L3_1mtf_12_26_9_FL_PAST2 - L3_1mtf_12_26_9_FL_PAST1) <= (L3_1mtf_12_26_9_FL_PAST1 - L3_1mtf_12_26_9_FL_CUR):
         return "Mom-5mtf"
