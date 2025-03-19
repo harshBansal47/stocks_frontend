@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect,useCallback } from 'react'
 import axios from 'axios'
-import { Plus, Clock, Settings, X } from "lucide-react"
+import { Plus, Clock, Settings, X ,Loader} from "lucide-react"
+import { FixedSizeList as List } from "react-window";
 import { Route, useNavigate } from 'react-router-dom'
 import { host, IsNull, localStoreObjects } from '../utilities/util'
+import debounce from "lodash.debounce";
 
 export default function ProfessionalInterface() {
     const [showAddStocks, setShowAddStocks] = useState(false)
@@ -12,6 +14,7 @@ export default function ProfessionalInterface() {
     const [showAlertSystem, setShowAlertSystem] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
     const [selectedStocks, setSelectedStocks] = useState([])
+    const [filteredStocks, setFilteredStocks] = useState([]);
     const [addedStocks, setAddedStocks] = useState([])
     const [stocksData, setStocksData] = useState([])
     const [recentOrders, setRecentOrders] = useState([
@@ -28,47 +31,67 @@ export default function ProfessionalInterface() {
     // useEffect(() => {handleLogout()}, [])
 
 
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const stockResponse = await axios.get(host+"get-instruments-data");
-                console.log("Fetched stocksData:", stockResponse.data);
-                const fetchedStocks = [...stockResponse.data];
+  // Function to fetch stocks and watchlist together
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+        // Fetch both APIs concurrently
+        const [stockResponse, watchlistResponse] = await Promise.all([
+            axios.get(`${host}get-instruments-data`),
+            axios.get(`${host}get-watchlist`)
+        ]);
 
-                const watchlistResponse = await axios.get(host+"get-watchlist");
-                const watchlistSymbols = watchlistResponse.data.map(stock => stock._id);
-                console.log("Fetched watchlist:", watchlistSymbols);
+        // Extract data
+        const fetchedStocks = stockResponse.data || [];
+        const watchlistSymbols = watchlistResponse.data.map(stock => stock._id) || [];
 
-                setStocksData(fetchedStocks);
-                setAddedStocks(() => {
-                    console.log("Updated addedStocks:", watchlistSymbols);
-                    return [...watchlistSymbols];
-                });
+        console.log("Fetched stocksData:", fetchedStocks);
+        console.log("Fetched watchlist:", watchlistSymbols);
 
-            } catch (error) {
-                console.error("Error fetching data:", error);
+        // Batch state updates to avoid unnecessary re-renders
+        setStocksData(fetchedStocks);
+        setAddedStocks(watchlistSymbols);
+    } catch (error) {
+        console.error("❌ Error fetching data:", error.message);
+    } finally {
+        setLoading(false);
+    }
+};
+
+// Debounced version of fetchData to avoid multiple calls
+const debouncedFetchData = useCallback(debounce(fetchData, 500), []);
+
+// Fetch data on component mount
+useEffect(() => {
+    debouncedFetchData();
+}, [debouncedFetchData]);
+
+
+    // const filteredStocks = stocksData.filter(stock =>
+    //     stock.tradingsymbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    //     stock.name.toLowerCase().includes(searchQuery.toLowerCase())
+    // )
+    const handleSearch = useCallback(
+        debounce((query) => {
+            if (!query) {
+                setFilteredStocks([]);
+                return;
             }
-            setLoading(false);
-        };
-        fetchData();
-    }, []);
+            const result = stocksData.filter(
+                (stock) =>
+                    stock.tradingsymbol.toLowerCase().includes(query.toLowerCase()) ||
+                    stock.name.toLowerCase().includes(query.toLowerCase())
+            );
+            setFilteredStocks(result);
+        }, 300),
+        [stocksData]
+    );
 
-
-    const filteredStocks = stocksData.filter(stock =>
-        stock.tradingsymbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        stock.name.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-
-    const handleStockSelection = (id) => {
-        setSelectedStocks((prev) =>
-            prev.includes(id) ? prev.filter((stockId) => stockId !== id) : [...prev, id]
-        );
-    };
 
     // Updated Add Stocks Handler
     const handleAddStocks = async () => {
         if (selectedStocks.length === 0) return;
+        console.log("func called handleaddstocks")
 
         try {
             // Call Flask API to add stocks
@@ -116,6 +139,29 @@ export default function ProfessionalInterface() {
         }
     };
 
+    const handleShowAddStocks = () => {
+        setLoadingAddStocks(true); // Start loading
+
+        // Simulate a small delay before opening the popup
+        setTimeout(() => {
+            setShowAddStocks(true);
+            setLoadingAddStocks(false); // Stop loading once popup appears
+        }, 1000); // 1 second delay for effect
+    };
+// Handle search input change
+const handleInputChange = (e) => {
+    setSearchQuery(e.target.value);
+    handleSearch(e.target.value);
+};
+
+// Handle stock selection
+const handleStockSelection = (id) => {
+    setSelectedStocks((prev) =>
+        prev.includes(id) ? prev.filter((stockId) => stockId !== id) : [...prev, id]
+    );
+};
+
+
 
     const navigate = useNavigate();
 
@@ -126,10 +172,18 @@ export default function ProfessionalInterface() {
                 <nav className="p-4 space-y-2">
                     <button
                         className="w-full flex items-center px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 mt-8"
-                        onClick={() => setShowAddStocks(true)}
+                        onClick={handleShowAddStocks}
+                        disabled={loadingAddStocks} // Disable button while loading
                     >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Stocks
+                        {loadingAddStocks ? (
+                            <span className="flex items-center">
+                                <Loader className="mr-2 h-4 w-4 animate-spin" /> Loading...
+                            </span>
+                        ) : (
+                            <span className="flex items-center">
+                                <Plus className="mr-2 h-4 w-4" /> Add Stocks
+                            </span>
+                        )}
                     </button>
 
                     <div className="mt-4 max-h-64 overflow-y-auto">
@@ -249,84 +303,64 @@ export default function ProfessionalInterface() {
 
             {/* Add Stocks Popup */}
             {showAddStocks && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
-                    <div className="w-[500px] bg-white rounded-lg shadow">
-                        <div className="px-6 py-4 border-b flex justify-between items-center">
-                            <h2 className="text-xl font-semibold">Add Stocks</h2>
-                            <button
-                                className="p-1 rounded-full hover:bg-gray-200"
-                                onClick={() => {
-                                    setShowAddStocks(false);
-                                    setSearchQuery('');
-                                    setSelectedStocks([]);
-                                }}
+                <PopupModal title="Add Stocks" width="500px" onClose={() => setShowAddStocks(false)}>
+                    <input
+                        type="text"
+                        placeholder="Search stocks..."
+                        className="w-full p-2 border rounded"
+                        value={searchQuery}
+                        onChange={handleInputChange}
+                    />
+
+                    {/* Virtualized List Rendering */}
+                    <div className="h-64 overflow-y-auto border mt-2">
+                        {filteredStocks.length > 0 ? (
+                            <List
+                                height={250} // Adjust height as needed
+                                itemCount={filteredStocks.length}
+                                itemSize={50} // Row height
+                                width="100%"
                             >
-                                <X className="h-5 w-5 text-gray-500" />
-                            </button>
-                        </div>
-
-                        <div className="p-6 space-y-4">
-                            <input
-                                type="text"
-                                placeholder="Search stocks..."
-                                className="w-full p-2 border rounded"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-
-                            <div className="max-h-64 overflow-y-auto space-y-2">
-                                {filteredStocks.map((stock) => (
-                                    <label
-                                        key={stock.instrument_token}
-                                        className={`flex items-center justify-between cursor-pointer p-2 rounded ${selectedStocks.includes(stock.tradingsymbol)
-                                            ? 'bg-blue-50'
-                                            : 'hover:bg-gray-50'
+                                {({ index, style }) => {
+                                    const stock = filteredStocks[index];
+                                    return (
+                                        <div
+                                            key={stock.instrument_token}
+                                            style={style}
+                                            className={`flex items-center justify-between px-4 py-2 ${
+                                                selectedStocks.includes(stock.instrument_token)
+                                                    ? "bg-blue-50"
+                                                    : "hover:bg-gray-50"
                                             }`}
-                                    >
-                                        <div>
-                                            <div className="font-medium">{stock.tradingsymbol}</div>
-                                            <div className="text-sm text-gray-500">{stock.name}</div>
+                                        >
+                                            <div>
+                                                <div className="font-medium">{stock.tradingsymbol}</div>
+                                                <div className="text-sm text-gray-500">{stock.name}</div>
+                                            </div>
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedStocks.includes(stock.instrument_token)}
+                                                onChange={() => handleStockSelection(stock.instrument_token)}
+                                            />
                                         </div>
-                                        <input
-                                            type="checkbox"
-                                            className="cursor-pointer"
-                                            checked={selectedStocks.includes(stock.instrument_token)}
-                                            onChange={() => handleStockSelection(stock.instrument_token)}
-                                        />
-                                    </label>
-                                ))}
-                                {filteredStocks.length === 0 && (
-                                    <div className="text-sm text-gray-400 text-center">
-                                        No stocks found.
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex justify-end space-x-2">
-                                <button
-                                    className="px-4 py-2 text-sm font-medium bg-gray-100 rounded-md hover:bg-gray-200"
-                                    onClick={() => {
-                                        setShowAddStocks(false);
-                                        setSearchQuery('');
-                                        setSelectedStocks([]);
-                                    }}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    className={`px-4 py-2 text-sm font-medium text-white rounded-md ${selectedStocks.length === 0
-                                        ? 'bg-blue-300 cursor-not-allowed'
-                                        : 'bg-blue-600 hover:bg-blue-700'
-                                        }`}
-                                    disabled={selectedStocks.length === 0}
-                                    onClick={handleAddStocks}
-                                >
-                                    Add Selected ({selectedStocks.length})
-                                </button>
-                            </div>
-                        </div>
+                                    );
+                                }}
+                            </List>
+                        ) : (
+                            <div className="text-sm text-gray-400 text-center p-4">No results found.</div>
+                        )}
                     </div>
-                </div>
+
+                    <div className="flex justify-end space-x-2 mt-4">
+                        <button className="px-4 py-2 text-sm bg-gray-100 rounded-md hover:bg-gray-200" onClick={() => setShowAddStocks(false)}>Cancel</button>
+                        <button 
+    className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700" 
+    disabled={selectedStocks.length === 0} 
+    onClick={handleAddStocks}>
+    Add Selected ({selectedStocks.length})
+</button>
+                    </div>
+                </PopupModal>
             )}
 
 
@@ -362,22 +396,17 @@ export default function ProfessionalInterface() {
 }
 
 
-export function PopupModal({ title, width = '500px', onClose, children }) {
+function PopupModal({ title, width = "500px", onClose, children }) {
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className={`bg-white rounded-lg shadow-lg`} style={{ width }}>
+            <div className="bg-white rounded-lg shadow-lg" style={{ width }}>
                 <div className="px-6 py-4 border-b flex justify-between items-center">
                     <h2 className="text-xl font-semibold">{title}</h2>
-                    <button
-                        className="p-1 rounded-full hover:bg-gray-200"
-                        onClick={onClose}
-                    >
+                    <button className="p-1 rounded-full hover:bg-gray-200" onClick={onClose}>
                         <X className="h-5 w-5 text-gray-500" />
                     </button>
                 </div>
-                <div className="p-6">
-                    {children}
-                </div>
+                <div className="p-6">{children}</div>
             </div>
         </div>
     );
