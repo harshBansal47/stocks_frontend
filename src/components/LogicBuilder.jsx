@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Check, X, Filter, Plus, Minus ,Loader} from "lucide-react";
+import { Check, X, Filter, Plus, Minus ,Loader, ArrowLeft} from "lucide-react";
 import axios from "axios";
-
+import { Route, useNavigate } from 'react-router-dom'
 import AceEditor from "react-ace";
 
 import "ace-builds/src-noconflict/mode-python";
@@ -10,6 +10,7 @@ import "ace-builds/src-noconflict/ext-language_tools";
 import { host } from "../utilities/util";
 
 export default function FilterInterface() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState([]);  // Selected filters by user
   const [availableFilters, setAvailableFilters] = useState([]); // All filters available from the database
   const [codeInput, setCodeInput] = useState(`def demo_function():
@@ -167,6 +168,13 @@ export default function FilterInterface() {
 
   return (
     <div className="h-screen bg-gray-50 p-8 grid grid-cols-2 gap-6" style={{ gridTemplateRows: "65% 35%" }}>
+       {/* 🔹 Dashboard Link at the Top */}
+       <div className="absolute top-1  left-4">
+        <button   onClick={() => navigate("/dashboard")} className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
+          <ArrowLeft size={18} />
+          <span>Back to Dashboard</span>
+        </button>
+      </div>
       {/* Full-screen loading overlay */}
       {loading && (
         <div className="absolute inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
