@@ -8,37 +8,32 @@ import Contact from "./components/Contact";
 import About from "./components/About";
 import Blog from "./components/Blog"; // Import BlogList component
 import Root from "./components/Root";
-import ErrorPage from "./components/ErrorPage";
 import BlogPost from "./components/BlogPost"; // Import the new BlogPost component
 import HelpAndSupport from "./components/HelpandSupport";
 import TermsAndConditions from "./components/TermsAndConditions";
 import TermsOfUse from "./components/TermOfUse";
 import PrivacyPolicy from "./components/Privacy";
 import Career from "./components/Carrer";
-import Pricing from "./components/pricing";
 import Checkout from "./components/Checkout";
-import Register from "./components/Register";
 import Login from "./components/Login";
-import { OtpScreen, Signup } from "./components/SignUp";
-import { CreateJoinTeam } from "./components/CreateJoinTeam";
 import LandingPage from "./components/LandingPage";
-import TournamentList from "./components/TournamentList";
 // import { UploadYouTubeScreenshots } from "./components/UploadYoutubeScreenshots";
 import MACDChart from "./components/MACDChart";
 import { ThemeProvider } from "./components/features/ThemeContext";
 import DetailedMACDChart from "./components/DetailedMacdChart";
 import ProfessionalInterface from "./components/Dashboards";
 import FilterInterface from "./components/LogicBuilder";
+import NotFound from "./components/ErrorPage";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Root />,
-    errorElement: <ErrorPage />,
+    errorElement: <NotFound />,
     children: [
       {
         path: "/",
-        element: <MACDChart />,
+        element: <LandingPage />,
       },
       {
         path:"/macd-detailed-view",
@@ -100,10 +95,10 @@ const router = createBrowserRouter([
       //   path: "/checkout",
       //   element: <Checkout />,
       // },
-      // {
-      //   path: "/login",
-      //   element: <Login />,
-      // },
+      {
+        path: "/login",
+        element: <Login />,
+      },
       // {
       //   path: "/signup",
       //   element: <Signup />,

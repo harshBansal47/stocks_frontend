@@ -10,6 +10,7 @@ import { Card, CardContent } from "./ui/card";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "./features/ThemeContext";
 import { PostStockAnalysis } from "./apis/post";
+import { host } from "../utilities/util";
 
 const MACDChart = () => {
   const { theme, setTheme } = useTheme();
@@ -46,7 +47,7 @@ const MACDChart = () => {
         macd: macdType,
       };
       const response = await axios.post(
-        `http://localhost:5000/stock-analysis`, 
+        host+`stock-analysis`, 
         payload, 
         { headers: { 'Content-Type': 'application/json' } }
       );
@@ -145,7 +146,7 @@ const MACDChart = () => {
           View Detailed Chart
         </Button>
       )}
-        </CardContent>
+~        </CardContent>
       </Card>
     </div>
   );

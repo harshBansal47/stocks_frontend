@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Plus, Clock, Settings, X } from "lucide-react"
 import { Route, useNavigate } from 'react-router-dom'
+import { host, IsNull, localStoreObjects } from '../utilities/util'
 
 export default function ProfessionalInterface() {
     const [showAddStocks, setShowAddStocks] = useState(false)
@@ -24,16 +25,18 @@ export default function ProfessionalInterface() {
     const [loadingAddStocks, setLoadingAddStocks] = useState(false);
     const [loading, setLoading] = useState(true)
 
+    // useEffect(() => {handleLogout()}, [])
+
 
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const stockResponse = await axios.get("http://localhost:5000/get-instruments-data");
+                const stockResponse = await axios.get(host+"get-instruments-data");
                 console.log("Fetched stocksData:", stockResponse.data);
                 const fetchedStocks = [...stockResponse.data];
 
-                const watchlistResponse = await axios.get("http://localhost:5000/get-watchlist");
+                const watchlistResponse = await axios.get(host+"get-watchlist");
                 const watchlistSymbols = watchlistResponse.data.map(stock => stock._id);
                 console.log("Fetched watchlist:", watchlistSymbols);
 
