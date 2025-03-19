@@ -5,10 +5,12 @@ import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { IsNull, localStoreObjects } from "../utilities/util";
-import { PostLogin } from "./apis/post";
 import { Loader } from './Loader';
+import { useAuth } from './features/AuthContext';
 
 export default function Login() {
+
+  const { isAuthenticated, login, logout } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
@@ -24,6 +26,7 @@ export default function Login() {
 
   const validateForm = () => {
     let newErrors = {};
+    setErrors(newErrors);
     if (!formData.username) newErrors.username = "Username is required";
     if (!formData.password) newErrors.password = "Password is required";
 
@@ -33,23 +36,28 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     if (validateForm()) {
       console.log("Login Submitted", formData);
       try {
+        if (IsNull(formData.username)) {
+          setErrors({ error: "Username is required" });
+          return;
+        }
+        if (IsNull(formData.password)) {
+          setErrors({ error: "Password is required" });
+          return;
+        }
 
-        const response = await PostLogin(formData)
-        console.log(response)
-        let userId = response.userId
-        localStorage.setItem(localStoreObjects.userId, userId)
-        // let username = response.username
-        // localStorage.setItem("username", username)
-        setSubmitted(true);
-        setTimeout(() => {
-          setSubmitted(false);
-          navigate('/register');
-          window.location.reload()
-        }, 3000)
+        if (formData.username == "admin" & formData.password == "walia@123") {
+          localStorage.setItem(localStoreObjects.userId, "admin")
+          setSubmitted(true);
+          login();
+          navigate("/");
+        }
+        else {
+          setErrors({ error: "Invalid Credentials" });
+          return;
+        }
       } catch (error) {
         console.error("Login failed:", error.response?.data?.message || error.message);
         setErrors({ error: error.response?.data?.message || "An error occurred. Please try again." });
@@ -88,7 +96,7 @@ export default function Login() {
           {errors.error && (<div>
             <p className="text-red-500 text-center">{errors.error}</p>
             <div className="w-full text-center mt-10 ">
-              <Link to="/login" className="w-full text-center bg-green-500 hover:bg-green-900 hover:text-gray-300 mt-10 p-3 rounded-md cursor-pointer" onClick={() => { setErrors({}) }}>Try Again !</Link>
+              <Link to="/login" className="w-full text-center bg-green-500 hover:bg-green-900 hover:text-gray-300 mt-10 p-3 rounded-md cursor-pointer" onClick={() => { validateForm() }}>Try Again !</Link>
             </div>
           </div>
 
@@ -110,7 +118,6 @@ export default function Login() {
 
               <p className="text-green-400 text-center">Login successful!</p>
               <p className="text-gray-300 text-center">Redirecting... </p>
-              <p className="text-gray-300 text-center">Please Completed Your Profile To Continue...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
