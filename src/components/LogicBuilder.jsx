@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
-import { Check, X, Filter, Plus, Minus ,Loader, ArrowLeft} from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Check, X, Filter, Plus, Minus, Loader, ArrowLeft } from "lucide-react";
 import axios from "axios";
 import { Route, useNavigate } from 'react-router-dom'
 import AceEditor from "react-ace";
-
+import { toast, ToastContainer } from "react-toastify";  // ✅ Import Toasts
+import "react-toastify/dist/ReactToastify.css";  // ✅ Toastify CSS 
 import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
@@ -12,7 +13,8 @@ import { host } from "../utilities/util";
 export default function FilterInterface() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState([]);  // Selected filters by user
-  const [availableFilters, setAvailableFilters] = useState([]); // All filters available from the database
+  const [availableFilters, setAvailableFilters] = useState([]);
+  const fetchFiltersCalled = useRef(false);// All filters available from the database
   const [codeInput, setCodeInput] = useState(`def evaluate_condition2():
     """
     Evaluates the given logical condition based on global variable values.
@@ -28,55 +30,60 @@ export default function FilterInterface() {
   const [filteredStocks, setFilteredStocks] = useState([]);
   const [unfilteredStocks, setUnfilteredStocks] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
-  const [variableSuggestions, setVariableSuggestions] = useState([]); 
+  const [variableSuggestions, setVariableSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
-
+  // ✅ Show Toast Notification
+  const showToast = (message, type = "info") => {
+    if (type === "success") toast.success(message);
+    else if (type === "error") toast.error(message);
+    else if (type === "warning") toast.warning(message);
+    else toast.info(message);
+  };
   // Fetch available filters from the API on component mount
   useEffect(() => {
+    if (fetchFiltersCalled.current) return;  // ✅ Skip if already called
+    fetchFiltersCalled.current = true;  // ✅ Mark as called
+
     const fetchFilters = async () => {
       try {
+        toast.info("Fetching filters...");  // ✅ Show toast only once
         const response = await axios.get(`${host}get-filters`);
-        setAvailableFilters(response.data.filters);  // Set available filters from the API
+        setAvailableFilters(response.data.filters);
+        toast.success("Filters loaded successfully!");
       } catch (error) {
-        console.error("❌ Error fetching filters:", error);
+        toast.error("Error fetching filters!");
       }
     };
 
     const fetchVariableNames = async () => {
       try {
         const response = await axios.get(`${host}get-filter-variables`);
-        
-        if (Array.isArray(response.data)) {
-          setVariableSuggestions(response.data);
-        } else {
-          console.error("❌ Unexpected response format, setting empty array.");
-          setVariableSuggestions([]);
-        }
+        setVariableSuggestions(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
-        console.error("Error fetching variable names:", error);
-        setVariableSuggestions([]); 
+        setVariableSuggestions([]);
       }
     };
-  
+
     fetchVariableNames();
     fetchFilters();
   }, []);
 
+
   const customCompleter = {
     getCompletions: (editor, session, pos, prefix, callback) => {
       if (!prefix) return callback(null, []);  // No suggestions if prefix is empty
-  
+
       // Ensure variableSuggestions is an array before calling map()
       const suggestions = (Array.isArray(variableSuggestions) ? variableSuggestions : []).map((variable) => ({
         caption: variable,  // Displayed in suggestions list
         value: variable,    // Inserted when selected
         meta: "variable"    // Category shown in the dropdown
       }));
-  
+
       callback(null, suggestions);
     }
   };
-  
+
 
   useEffect(() => {
     const langTools = window.ace.acequire("ace/ext/language_tools");
@@ -89,22 +96,27 @@ export default function FilterInterface() {
     const functionNameMatch = codeInput.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
     if (functionNameMatch) {
       const functionName = functionNameMatch[1];
-      console.log("Current Filters in system:", availableFilters);
 
       try {
-        const response = await axios.post(`${host}save-filter`, { function_code: codeInput, function_name: functionName });
-        console.log(response.status)
+        showToast("Adding filter...", "info");
+        const response = await axios.post(`${host}save-filter`, {
+          function_code: codeInput,
+          function_name: functionName,
+        });
+
         if (response.status === 201) {
-          console.log("✅ Custom Filter Added:", response.data);
-          setAvailableFilters((prev) => [...prev, { _id: response.data.filter_id, function_name: functionName,function_code:codeInput }]);
+          showToast("Filter added successfully!", "success");
+          setAvailableFilters((prev) => [
+            ...prev,
+            { _id: response.data.filter_id, function_name: functionName, function_code: codeInput },
+          ]);
           setCodeInput("");
         }
-
       } catch (error) {
-        console.error("❌ Error adding custom filter:", error);
+        showToast(`Error adding filter! ${error}`, "error");
       }
     } else {
-      console.log("No function name found in the code input.");
+      showToast("Invalid function format!", "warning");
     }
   };
 
@@ -124,69 +136,62 @@ export default function FilterInterface() {
   // Handle removing a filter from both selected filters and available filters
   const handleRemoveFilter = async () => {
     try {
-        if (filters.length === 0) return; // Prevent unnecessary API calls
-        const selectedFilters = [...filters]; // Copy selected filters
-        
-        const response = await axios.delete(`${host}remove-filter`, {
-            data: { filters: selectedFilters }, // Correct payload
-            headers: { "Content-Type": "application/json" }
-        });
+      if (filters.length === 0) return;
+      showToast("Removing filters...", "info");
 
-        if (response.status === 200) {
-            console.log("✅ Filter Removed:", response.data);
+      const response = await axios.delete(`${host}remove-filter`, {
+        data: { filters },
+        headers: { "Content-Type": "application/json" },
+      });
 
-            // Remove filters from state
-            setFilters((prev) => prev.filter((id) => !selectedFilters.includes(id)));
-            setAvailableFilters((prev) => prev.filter((filter) => !selectedFilters.includes(filter._id)));
-        }
+      if (response.status === 200) {
+        showToast("Filter removed successfully!", "success");
+
+        setFilters((prev) => prev.filter((id) => !filters.includes(id)));
+        setAvailableFilters((prev) => prev.filter((filter) => !filters.includes(filter._id)));
+      }
     } catch (error) {
-        console.error("❌ Error removing filter:", error.response?.data || error.message);
+      showToast("Error removing filter!", "error");
     }
-};
+  };
 
 
   // Apply the selected filters to stocks
   const applyFilters = async () => {
     if (filters.length === 0) {
-      console.error("❌ No filters selected. Please select at least one filter.");
+      showToast("Please select at least one filter!", "warning");
       return;
     }
-    setLoading(true); // Show load
+    setLoading(true);
+    showToast("Applying filters...", "info");
+
     try {
       const response = await axios.post(`${host}apply-filters`, { filterIds: filters });
-      console.log("Got This Response after applying filters",response.data)
-      if (!response.data || !response.data.passed_stocks || !response.data.failed_stocks) {
-        console.error("❌ Invalid response from server: Missing required data.");
-        return;
-      }
 
-      if (response.data.passed_stocks.length === 0) {
-        console.log("⚠️ No stocks match the applied filters.");
+      if (!response.data || !response.data.passed_stocks || !response.data.failed_stocks) {
+        showToast("Invalid response from server!", "error");
+        return;
       }
 
       setFilteredStocks(response.data.passed_stocks);
       setUnfilteredStocks(response.data.failed_stocks);
-  
-      console.log("✅ Filters applied successfully.");
+
+      showToast("Filters applied successfully!", "success");
     } catch (error) {
-      if (error.response) {
-        console.error(`❌ Error applying filters: ${error.response.status} - ${error.response.data.message || error.response.statusText}`);
-      } else if (error.request) {
-        console.error("❌ No response from the server. Please try again later.");
-      } else {
-        console.error(`❌ Unexpected error: ${error.message}`);
-      }
-    }finally{
-      setLoading(false)
+      showToast( `Error applying filters! ${error}`,"error");
+    } finally {
+      setLoading(false);
     }
   };
-  
+
+
 
   return (
     <div className="h-screen bg-gray-50 p-8 grid grid-cols-2 gap-6" style={{ gridTemplateRows: "65% 35%" }}>
-       {/* 🔹 Dashboard Link at the Top */}
-       <div className="absolute top-1  left-4">
-        <button   onClick={() => navigate("/dashboard")} className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
+      {/* Toast Notification Component */}
+      {/* 🔹 Dashboard Link at the Top */}
+      <div className="absolute top-1  left-4">
+        <button onClick={() => navigate("/dashboard")} className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
           <ArrowLeft size={18} />
           <span>Back to Dashboard</span>
         </button>
@@ -258,28 +263,28 @@ export default function FilterInterface() {
           </h2>
         </div>
         <div className="p-4 flex-1 flex flex-col h-full">
-           <AceEditor
-      placeholder="Write your Python code here"
-      mode="python"
-      theme="github"
-      name="pythonEditor"
-      onLoad={(editor) => console.log("Editor loaded")}
-      onChange={(newCode) => setCodeInput(newCode)}
-      fontSize={14}
-      showPrintMargin={true}
-      showGutter={true}
-      highlightActiveLine={true}
-      value={codeInput}
-      width="100%"
-      height="100%"
-      setOptions={{
-        enableBasicAutocompletion: true, // Enable basic autocomplete
-        enableLiveAutocompletion: true,  // Enable live autocomplete as you type
-        enableSnippets: false,
-        showLineNumbers: true,
-        tabSize: 2,
-      }}
-    />
+          <AceEditor
+            placeholder="Write your Python code here"
+            mode="python"
+            theme="github"
+            name="pythonEditor"
+            onLoad={(editor) => console.log("Editor loaded")}
+            onChange={(newCode) => setCodeInput(newCode)}
+            fontSize={14}
+            showPrintMargin={true}
+            showGutter={true}
+            highlightActiveLine={true}
+            value={codeInput}
+            width="100%"
+            height="100%"
+            setOptions={{
+              enableBasicAutocompletion: true, // Enable basic autocomplete
+              enableLiveAutocompletion: true,  // Enable live autocomplete as you type
+              enableSnippets: false,
+              showLineNumbers: true,
+              tabSize: 2,
+            }}
+          />
 
           <div className="flex space-x-2 mt-4">
             <button
@@ -334,6 +339,18 @@ export default function FilterInterface() {
           ))}
         </div>
       </div>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss={false}
+        draggable={false}
+        pauseOnHover
+        style={{ zIndex: 9999, position: "fixed" }} // Ensures no layout shift
+      />
 
     </div>
   );

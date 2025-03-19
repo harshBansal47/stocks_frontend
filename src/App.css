@@ -38,3 +38,7 @@
 }
 
 
+.Toastify__toast-container {
+  position: fixed !important; /* Keeps the container out of the layout */
+  z-index: 9999 !important; /* Ensures it stays on top */
+}

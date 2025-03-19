@@ -1,12 +1,15 @@
-import { useState, useEffect,useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import axios from 'axios'
-import { Plus, Clock, Settings, X ,Loader} from "lucide-react"
+import { Plus, Clock, Settings, X, Loader } from "lucide-react"
 import { FixedSizeList as List } from "react-window";
 import { Route, useNavigate } from 'react-router-dom'
 import { host, IsNull, localStoreObjects } from '../utilities/util'
 import debounce from "lodash.debounce";
+import { toast, ToastContainer } from "react-toastify";  // ✅ Import Toastify
+import "react-toastify/dist/ReactToastify.css";
 
 export default function ProfessionalInterface() {
+    const fetchDataCalled = useRef(false); // ✅ Prevent multiple calls
     const [showAddStocks, setShowAddStocks] = useState(false)
     const [showSettings, setShowSettings] = useState(false)
     const [isRunning, setIsRunning] = useState(false)
@@ -28,43 +31,50 @@ export default function ProfessionalInterface() {
     const [loadingAddStocks, setLoadingAddStocks] = useState(false);
     const [loading, setLoading] = useState(true)
 
+    const showToast = (message, type = "info") => {
+        if (type === "success") toast.success(message);
+        else if (type === "error") toast.error(message);
+        else if (type === "warning") toast.warning(message);
+        else toast.info(message);
+    };
+
+
     // useEffect(() => {handleLogout()}, [])
 
 
-  // Function to fetch stocks and watchlist together
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-        // Fetch both APIs concurrently
-        const [stockResponse, watchlistResponse] = await Promise.all([
-            axios.get(`${host}get-instruments-data`),
-            axios.get(`${host}get-watchlist`)
-        ]);
+    // Function to fetch stocks and watchlist together
+    const fetchData = useCallback(async () => {
+        if (fetchDataCalled.current) return; // ✅ Skip if already called
+        fetchDataCalled.current = true;
 
-        // Extract data
-        const fetchedStocks = stockResponse.data || [];
-        const watchlistSymbols = watchlistResponse.data.map(stock => stock._id) || [];
+        setLoading(true);
+        showToast("Fetching stock data...", "info");
 
-        console.log("Fetched stocksData:", fetchedStocks);
-        console.log("Fetched watchlist:", watchlistSymbols);
+        try {
+            const [stockResponse, watchlistResponse] = await Promise.all([
+                axios.get(`${host}get-instruments-data`),
+                axios.get(`${host}get-watchlist`),
+            ]);
 
-        // Batch state updates to avoid unnecessary re-renders
-        setStocksData(fetchedStocks);
-        setAddedStocks(watchlistSymbols);
-    } catch (error) {
-        console.error("❌ Error fetching data:", error.message);
-    } finally {
-        setLoading(false);
-    }
-};
+            setStocksData(stockResponse.data || []);
+            setAddedStocks(watchlistResponse.data.map((stock) => stock._id) || []);
 
-// Debounced version of fetchData to avoid multiple calls
-const debouncedFetchData = useCallback(debounce(fetchData, 500), []);
+            showToast("Stocks and watchlist loaded successfully!", "success");
+        } catch (error) {
+            showToast("Error fetching stock data!", "error");
+            console.error("❌ Error fetching data:", error.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
-// Fetch data on component mount
-useEffect(() => {
-    debouncedFetchData();
-}, [debouncedFetchData]);
+    // Debounced version of fetchData to avoid multiple calls
+    const debouncedFetchData = useCallback(debounce(fetchData, 500), []);
+
+    // Fetch data on component mount
+    useEffect(() => {
+        debouncedFetchData();
+    }, [debouncedFetchData]);
 
 
     // const filteredStocks = stocksData.filter(stock =>
@@ -90,17 +100,20 @@ useEffect(() => {
 
     // Updated Add Stocks Handler
     const handleAddStocks = async () => {
-        if (selectedStocks.length === 0) return;
-        console.log("func called handleaddstocks")
+        if (selectedStocks.length === 0) {
+            showToast("No stocks selected!", "warning");
+            return;
+        }
+
+        showToast("Adding selected stocks...", "info");
 
         try {
-            // Call Flask API to add stocks
             const response = await axios.post("http://127.0.0.1:5000/add-to-watchlist", selectedStocks, {
                 headers: { "Content-Type": "application/json" },
             });
 
             if (response.status === 201) {
-                console.log("✅ Stocks added:", response.data.message);
+                showToast("Stocks added successfully!", "success");
 
                 // Merge new stocks with existing ones
                 setAddedStocks((prev) => {
@@ -113,12 +126,14 @@ useEffect(() => {
                 setSearchQuery('');
                 setShowAddStocks(false);
             } else {
-                console.error("⚠️ Unexpected response:", response.data);
+                showToast("Unexpected response while adding stocks!", "warning");
             }
         } catch (error) {
+            showToast("Error adding stocks!", "error");
             console.error("❌ Error adding stocks:", error.response?.data || error.message);
         }
     };
+
 
 
     const removeStock = async (instoken) => {
@@ -148,18 +163,18 @@ useEffect(() => {
             setLoadingAddStocks(false); // Stop loading once popup appears
         }, 1000); // 1 second delay for effect
     };
-// Handle search input change
-const handleInputChange = (e) => {
-    setSearchQuery(e.target.value);
-    handleSearch(e.target.value);
-};
+    // Handle search input change
+    const handleInputChange = (e) => {
+        setSearchQuery(e.target.value);
+        handleSearch(e.target.value);
+    };
 
-// Handle stock selection
-const handleStockSelection = (id) => {
-    setSelectedStocks((prev) =>
-        prev.includes(id) ? prev.filter((stockId) => stockId !== id) : [...prev, id]
-    );
-};
+    // Handle stock selection
+    const handleStockSelection = (id) => {
+        setSelectedStocks((prev) =>
+            prev.includes(id) ? prev.filter((stockId) => stockId !== id) : [...prev, id]
+        );
+    };
 
 
 
@@ -327,11 +342,10 @@ const handleStockSelection = (id) => {
                                         <div
                                             key={stock.instrument_token}
                                             style={style}
-                                            className={`flex items-center justify-between px-4 py-2 ${
-                                                selectedStocks.includes(stock.instrument_token)
+                                            className={`flex items-center justify-between px-4 py-2 ${selectedStocks.includes(stock.instrument_token)
                                                     ? "bg-blue-50"
                                                     : "hover:bg-gray-50"
-                                            }`}
+                                                }`}
                                         >
                                             <div>
                                                 <div className="font-medium">{stock.tradingsymbol}</div>
@@ -353,12 +367,12 @@ const handleStockSelection = (id) => {
 
                     <div className="flex justify-end space-x-2 mt-4">
                         <button className="px-4 py-2 text-sm bg-gray-100 rounded-md hover:bg-gray-200" onClick={() => setShowAddStocks(false)}>Cancel</button>
-                        <button 
-    className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700" 
-    disabled={selectedStocks.length === 0} 
-    onClick={handleAddStocks}>
-    Add Selected ({selectedStocks.length})
-</button>
+                        <button
+                            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                            disabled={selectedStocks.length === 0}
+                            onClick={handleAddStocks}>
+                            Add Selected ({selectedStocks.length})
+                        </button>
                     </div>
                 </PopupModal>
             )}
@@ -391,6 +405,8 @@ const handleStockSelection = (id) => {
                     </div>
                 </PopupModal>
             )}
+
+<ToastContainer position="top-right" autoClose={3000} hideProgressBar />
         </div>
     )
 }
