@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "./features/AuthContext";
+import { Eye, EyeOff } from "lucide-react"; // Import icons from lucide-react
 import "../Login.css"; // Import styles
 
 export default function Login() {
@@ -13,12 +14,13 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); // Password visibility state
 
-    useEffect(() => {
-      if (isAuthenticated) {
-        navigate("/", { replace: true });
-      }
-    }, [isAuthenticated, navigate]);
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -77,14 +79,23 @@ export default function Login() {
             />
             {errors.username && <p className="error-text">{errors.username}</p>}
 
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Password"
-              className="input-field"
-            />
+            <div className="password-container">
+              <input
+                type={showPassword ? "text" : "password"} // Toggle password visibility
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Password"
+                className="input-field"
+              />
+              <button
+                type="button"
+                className="eye-button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
             {errors.password && <p className="error-text">{errors.password}</p>}
 
             <button type="submit" className="cta-button">

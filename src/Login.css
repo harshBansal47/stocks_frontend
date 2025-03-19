@@ -72,6 +72,29 @@ p {
   font-size: 14px;
 }
 
+.password-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-container .input-field {
+  flex: 1;
+  padding-right: 40px; /* Ensure space for the eye button */
+}
+
+.eye-button {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
 .success-text {
   color: #4caf50;
   font-size: 14px;

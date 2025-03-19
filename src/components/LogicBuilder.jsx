@@ -7,6 +7,7 @@ import AceEditor from "react-ace";
 import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
+import { host } from "../utilities/util";
 
 export default function FilterInterface() {
   const [filters, setFilters] = useState([]);  // Selected filters by user
@@ -20,22 +21,60 @@ export default function FilterInterface() {
   const [filteredStocks, setFilteredStocks] = useState([]);
   const [unfilteredStocks, setUnfilteredStocks] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
-  const API_BASE = "http://127.0.0.1:5000";
+  const [variableSuggestions, setVariableSuggestions] = useState([]); 
   const [loading, setLoading] = useState(false);
 
   // Fetch available filters from the API on component mount
   useEffect(() => {
     const fetchFilters = async () => {
       try {
-        const response = await axios.get(`${API_BASE}/get-filters`);
+        const response = await axios.get(`${host}get-filters`);
         setAvailableFilters(response.data.filters);  // Set available filters from the API
       } catch (error) {
         console.error("❌ Error fetching filters:", error);
       }
     };
 
+    const fetchVariableNames = async () => {
+      try {
+        const response = await axios.get(`${host}get-filter-variables`);
+        
+        if (Array.isArray(response.data)) {
+          setVariableSuggestions(response.data);
+        } else {
+          console.error("❌ Unexpected response format, setting empty array.");
+          setVariableSuggestions([]);
+        }
+      } catch (error) {
+        console.error("Error fetching variable names:", error);
+        setVariableSuggestions([]); 
+      }
+    };
+  
+    fetchVariableNames();
     fetchFilters();
   }, []);
+
+  const customCompleter = {
+    getCompletions: (editor, session, pos, prefix, callback) => {
+      if (!prefix) return callback(null, []);  // No suggestions if prefix is empty
+  
+      // Ensure variableSuggestions is an array before calling map()
+      const suggestions = (Array.isArray(variableSuggestions) ? variableSuggestions : []).map((variable) => ({
+        caption: variable,  // Displayed in suggestions list
+        value: variable,    // Inserted when selected
+        meta: "variable"    // Category shown in the dropdown
+      }));
+  
+      callback(null, suggestions);
+    }
+  };
+  
+
+  useEffect(() => {
+    const langTools = window.ace.acequire("ace/ext/language_tools");
+    langTools.addCompleter(customCompleter);
+  }, [variableSuggestions]); 
 
   // Handle adding a custom filter via the editor
   const handleAddFilter = async () => {
@@ -46,7 +85,7 @@ export default function FilterInterface() {
       console.log("Current Filters in system:", availableFilters);
 
       try {
-        const response = await axios.post(`${API_BASE}/save-filter`, { function_code: codeInput, function_name: functionName });
+        const response = await axios.post(`${host}save-filter`, { function_code: codeInput, function_name: functionName });
         console.log(response.status)
         if (response.status === 201) {
           console.log("✅ Custom Filter Added:", response.data);
@@ -78,7 +117,7 @@ export default function FilterInterface() {
   // Handle removing a filter from both selected filters and available filters
   const handleRemoveFilter = async (filterId) => {
     try {
-      const response = await axios.delete(`${API_BASE}/remove-filter`, { data: { filterId } });
+      const response = await axios.delete(`${host}remove-filter`, { data: { filterId } });
       if (response.status === 200) {
         console.log("✅ Filter Removed:", response.data);
         setFilters((prev) => prev.filter((id) => id !== filterId)); // Remove from selected filters
@@ -97,7 +136,7 @@ export default function FilterInterface() {
     }
     setLoading(true); // Show load
     try {
-      const response = await axios.post(`${API_BASE}/apply-filters`, { filterIds: filters });
+      const response = await axios.post(`${host}apply-filters`, { filterIds: filters });
       console.log("Got This Response after applying filters",response.data)
       if (!response.data || !response.data.passed_stocks || !response.data.failed_stocks) {
         console.error("❌ Invalid response from server: Missing required data.");
@@ -195,28 +234,28 @@ export default function FilterInterface() {
           </h2>
         </div>
         <div className="p-4 flex-1 flex flex-col h-full">
-          <AceEditor
-            placeholder="Write your Python code here"
-            mode="python"
-            theme="github"
-            name="pythonEditor"
-            onLoad={(editor) => console.log("Editor loaded")}
-            onChange={(newCode) => setCodeInput(newCode)}  // Assuming you are setting codeInput here
-            fontSize={14}
-            showPrintMargin={true}
-            showGutter={true}
-            highlightActiveLine={true}
-            value={codeInput}  // Bind the editor to state (codeInput)
-            width="100%"
-            height="100%"
-            setOptions={{
-              enableBasicAutocompletion: false,
-              enableLiveAutocompletion: false,
-              enableSnippets: false,
-              showLineNumbers: true,
-              tabSize: 2,
-            }}
-          />
+           <AceEditor
+      placeholder="Write your Python code here"
+      mode="python"
+      theme="github"
+      name="pythonEditor"
+      onLoad={(editor) => console.log("Editor loaded")}
+      onChange={(newCode) => setCodeInput(newCode)}
+      fontSize={14}
+      showPrintMargin={true}
+      showGutter={true}
+      highlightActiveLine={true}
+      value={codeInput}
+      width="100%"
+      height="100%"
+      setOptions={{
+        enableBasicAutocompletion: true, // Enable basic autocomplete
+        enableLiveAutocompletion: true,  // Enable live autocomplete as you type
+        enableSnippets: false,
+        showLineNumbers: true,
+        tabSize: 2,
+      }}
+    />
 
           <div className="flex space-x-2 mt-4">
             <button
