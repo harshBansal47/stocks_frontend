@@ -108,7 +108,7 @@ export default function ProfessionalInterface() {
         showToast("Adding selected stocks...", "info");
 
         try {
-            const response = await axios.post("http://127.0.0.1:5000/add-to-watchlist", selectedStocks, {
+            const response = await axios.post(host+"add-to-watchlist", selectedStocks, {
                 headers: { "Content-Type": "application/json" },
             });
 
@@ -138,7 +138,7 @@ export default function ProfessionalInterface() {
 
     const removeStock = async (instoken) => {
         try {
-            const response = await axios.delete("http://127.0.0.1:5000/remove-from-watchlist", {
+            const response = await axios.delete(host+"remove-from-watchlist", {
                 data: [instoken],
                 headers: { "Content-Type": "application/json" },
             });
