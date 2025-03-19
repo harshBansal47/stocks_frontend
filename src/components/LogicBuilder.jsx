@@ -13,11 +13,18 @@ export default function FilterInterface() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState([]);  // Selected filters by user
   const [availableFilters, setAvailableFilters] = useState([]); // All filters available from the database
-  const [codeInput, setCodeInput] = useState(`def demo_function():
-    x = 10
-    y = 5
-    result = x + y
-    return result`);
+  const [codeInput, setCodeInput] = useState(`def evaluate_condition2():
+    """
+    Evaluates the given logical condition based on global variable values.
+    Returns "Mom-5mtf" if the condition is met, otherwise returns "No".
+    """
+    global L3_1mtf_3CH_60_130_45_Gp, L3_1mtf_12_26_9_FL_CUR, L3_1mtf_12_26_9_FL_PAST2, L3_1mtf_12_26_9_FL_PAST1  # Access global variables
+
+    if L3_1mtf_3CH_60_130_45_Gp > 30 and L3_1mtf_12_26_9_FL_CUR < 0 and (L3_1mtf_12_26_9_FL_PAST2 - L3_1mtf_12_26_9_FL_PAST1) <= (L3_1mtf_12_26_9_FL_PAST1 - L3_1mtf_12_26_9_FL_CUR):
+        return "Mom-5mtf"
+    else:
+        return "No"
+`);
   const [stocks, setStocks] = useState([]);
   const [filteredStocks, setFilteredStocks] = useState([]);
   const [unfilteredStocks, setUnfilteredStocks] = useState([]);
