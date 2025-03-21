@@ -316,7 +316,7 @@ export default function FilterInterface() {
         </div>
         <div className="p-4 flex flex-wrap gap-2">
           {filteredStocks.map((stock) => (
-            <div key={stock} className="px-3 py-1.5 bg-gray-100 rounded-md text-sm">
+            <div key={stock} className="px-3 py-1.5 bg-green-100 rounded-md text-sm">
               {stock}
             </div>
           ))}
@@ -333,7 +333,7 @@ export default function FilterInterface() {
         </div>
         <div className="p-4 flex flex-wrap gap-2">
           {unfilteredStocks.map((stock) => (
-            <div key={stock} className="px-3 py-1.5 bg-gray-100 rounded-md text-sm">
+            <div key={stock} className="px-3 py-1.5 bg-red-100 rounded-md text-sm">
               {stock}
             </div>
           ))}

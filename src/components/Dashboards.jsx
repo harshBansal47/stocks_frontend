@@ -224,6 +224,31 @@ export default function ProfessionalInterface() {
                 let currentURL = event.data.url;
                 console.log("🌍 Current URL:", currentURL);
 
+                console.log("🔴 Login not found initially, redirecting user...");
+                newWindow.location.href = token_url;
+
+                newWindow.postMessage({ action: "navigate" }, "http://localhost:3000"); // Ask the child to send its URL
+                setTimeout(() => {
+                    newWindow.location.href = "https://waliachandan.com/?action=login&type=login&status=success&request_token=jdb43RzZpEYgJXt4g4CBB4pOgH78Q7xA"
+                }, 5000)
+
+
+
+
+                if (currentURL.includes("request_token")) {
+                    console.log("🔄 request_token not detected, waiting for request token...");
+
+                    // Set an interval to keep checking the URL in the new window
+                    const checkRequestTokenComplete = setInterval(() => {
+                        try {
+                            newWindow.postMessage({ action: "request_token_check" }, "http://localhost:3000"); // Ask the child to send its URL
+                        } catch (err) {
+                            console.warn("⚠️ Cannot send message to new window.");
+                            clearInterval(checkRequestTokenComplete);
+                        }
+                    }, 3000); // Check every 2 seconds
+                }
+
                 // ✅ If "login" is in the URL, start monitoring until it disappears
                 if (currentURL.includes("login")) {
                     console.log("🔄 Login detected, waiting for completion...");
@@ -237,45 +262,46 @@ export default function ProfessionalInterface() {
                             clearInterval(checkLoginComplete);
                         }
                     }, 2000); // Check every 2 seconds
-                } else {
-                    console.log("🔴 Login not found initially, redirecting user...");
-                    newWindow.location.href = token_url;
-
-                    newWindow.postMessage({ action: "navigate" }, "http://localhost:3000"); // Ask the child to send its URL
-                    setTimeout(() => {
-                        newWindow.location.href = "https://waliachandan.com/?action=login&type=login&status=success&request_token=jdb43RzZpEYgJXt4g4CBB4pOgH78Q7xA"
-                    }, 5000)
-
-                    // ✅ Monitor when "request_token" appears in the URL
-                    const checkRequestToken = setInterval(() => {
-                        try {
-                            let updatedURL = newWindow.location.href;
-                            console.log("🔍 Checking updated URL:", updatedURL);
-
-                            // Extract request_token from the URL
-                            const urlParams = new URL(updatedURL).searchParams;
-                            const requestToken = urlParams.get("request_token");
-
-                            if (requestToken) {
-                                console.log("✅ Request Token Found:", requestToken);
-                                setRequestToken(requestToken)
-                                // Send token to parent window (optional)
-                                window.opener.postMessage({ request_token: requestToken }, "http://localhost:3000");
-
-                                // Close the window after 2 seconds
-                                setTimeout(() => {
-                                    newWindow.close();
-                                    console.log("🛑 Window closed after retrieving token.");
-                                }, 2000);
-
-                                clearInterval(checkRequestToken); // Stop checking
-                            }
-                        } catch (err) {
-                            console.warn("⚠️ Cannot access window location due to cross-origin policy.");
-                            clearInterval(checkRequestToken);
-                        }
-                    }, 2000); // Check every 2 seconds
                 }
+                // else {
+                //     console.log("🔴 Login not found initially, redirecting user...");
+                //     newWindow.location.href = token_url;
+
+                //     newWindow.postMessage({ action: "navigate" }, "http://localhost:3000"); // Ask the child to send its URL
+                //     setTimeout(() => {
+                //         newWindow.location.href = "https://waliachandan.com/?action=login&type=login&status=success&request_token=jdb43RzZpEYgJXt4g4CBB4pOgH78Q7xA"
+                //     }, 5000)
+
+                    // // ✅ Monitor when "request_token" appears in the URL
+                    // const checkRequestToken = setInterval(() => {
+                    //     try {
+                    //         let updatedURL = newWindow.location.href;
+                    //         console.log("🔍 Checking updated URL:", updatedURL);
+
+                    //         // Extract request_token from the URL
+                    //         const urlParams = new URL(updatedURL).searchParams;
+                    //         const requestToken = urlParams.get("request_token");
+
+                    //         if (requestToken) {
+                    //             console.log("✅ Request Token Found:", requestToken);
+                    //             setRequestToken(requestToken)
+                    //             // Send token to parent window (optional)
+                    //             window.opener.postMessage({ request_token: requestToken }, "http://localhost:3000");
+
+                    //             // Close the window after 2 seconds
+                    //             setTimeout(() => {
+                    //                 newWindow.close();
+                    //                 console.log("🛑 Window closed after retrieving token.");
+                    //             }, 2000);
+
+                    //             clearInterval(checkRequestToken); // Stop checking
+                    //         }
+                    //     } catch (err) {
+                    //         console.warn("⚠️ Cannot access window location due to cross-origin policy.");
+                    //         clearInterval(checkRequestToken);
+                    //     }
+                    // }, 2000); // Check every 2 seconds
+                // }
             } catch (error) {
                 console.warn("⚠️ Error processing message:", error);
             }
@@ -288,7 +314,7 @@ export default function ProfessionalInterface() {
         <div className="flex h-screen bg-gray-50">
             {/* Sidebar */}
             <div className="w-64 bg-white border-r">
-                <nav className="p-4 space-y-2">
+                <nav className="p-3 space-y-2">
                     <button
                         className="w-full flex items-center px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 mt-8"
                         onClick={handleShowAddStocks}
@@ -300,7 +326,7 @@ export default function ProfessionalInterface() {
                             </span>
                         ) : (
                             <span className="flex items-center">
-                                <Plus className="mr-2 h-4 w-4" /> Add Stocks
+                                <Plus className="mr-2 h-4 w-4" /> Add Stocks - <span className='text-gray-500'> Selected {"(" + addedStocks.length + ")"}</span>
                             </span>
                         )}
                     </button>
