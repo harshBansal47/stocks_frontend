@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import "./App.css";
 import Root from "./components/Root";
@@ -23,16 +23,16 @@ const router = createBrowserRouter([
         element: <LandingPage />,
       },
       {
-        path:"/macd-detailed-view",
-        element:<DetailedMACDChart/>
+        path: "/macd-detailed-view",
+        element: <DetailedMACDChart />
       },
       {
-        path:'/logic-builder',
-        element:<FilterInterface/>
+        path: '/logic-builder',
+        element: <FilterInterface />
       },
       {
-        path:"/dashboard",
-        element:<ProfessionalInterface/>
+        path: "/dashboard",
+        element: <ProfessionalInterface />
       },
 
     ],

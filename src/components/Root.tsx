@@ -15,12 +15,43 @@ export default function Root() {
     }
   }, [isAuthenticated, navigate]);
 
+  useEffect(() => {
+    if (window.opener) {
+        console.log("🚀 Sending initial URL to parent...");
+        window.opener.postMessage({ url: window.location.href }, "http://localhost:3000");
+    }
+
+    // ✅ Listen for requests from the parent to check the URL
+    window.addEventListener("message", (event) => {
+        if (event.origin !== "http://localhost:3000") return;
+
+        if (event.data.action === "check_url") {
+            console.log("🔍 Sending updated URL to parent...");
+            window.opener.postMessage({ url: window.location.href }, "http://localhost:3000");
+        }
+        if (event.data.action === "request_token_check") {
+            console.log("🔍 Sending updated URL to parent...");
+            window.opener.postMessage({ url: window.location.href }, "http://localhost:3000");
+        }
+        if (event.data.action === "logout") {
+            console.log("🔍 Logging out...");
+            logout();
+        }
+
+        if (event.data.action === "send_url") {
+          console.log("🔍 Parent requested updated URL, sending back...");
+          window.opener.postMessage({ action: "updated_url", url: window.location.href }, "http://localhost:3000");
+      }
+        
+    });
+}, []);
+
   // if (!isAuthenticated) return null;
   return (
     <>
       {/* <Navbar /> */}
       <div id="detail">
-      <Outlet />
+        <Outlet />
       </div>
       {/* <Footer /> */}
     </>
