@@ -8,9 +8,9 @@ import LandingPage from "./components/LandingPage";
 import MACDChart from "./components/MACDChart";
 import { ThemeProvider } from "./components/features/ThemeContext";
 import DetailedMACDChart from "./components/DetailedMacdChart";
-import ProfessionalInterface from "./components/Dashboards";
 import FilterInterface from "./components/LogicBuilder";
 import NotFound from "./components/ErrorPage";
+import ProfessionalInterface from "./components/Dashboard";
 
 const router = createBrowserRouter([
   {
