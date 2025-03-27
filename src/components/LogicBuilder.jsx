@@ -27,8 +27,8 @@ export default function FilterInterface() {
         return "No"
 `);
   const [stocks, setStocks] = useState([]);
-  const [filteredStocks, setFilteredStocks] = useState([]);
-  const [unfilteredStocks, setUnfilteredStocks] = useState([]);
+  const [filteredStocks, setFilteredStocks] = useState(["Tata","Apollo"]);
+  const [unfilteredStocks, setUnfilteredStocks] = useState(["Voltas","LemonTree"]);
   const [selectedFilter, setSelectedFilter] = useState(null);
   const [variableSuggestions, setVariableSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -352,6 +352,65 @@ export default function FilterInterface() {
         style={{ zIndex: 9999, position: "fixed" }} // Ensures no layout shift
       />
 
+    </div>
+  );
+}
+
+
+
+
+
+
+function Sidebar({
+  onBuy,
+  onStartAutoBuy,
+  onKillAllOrders,
+  onConfigureAutoCancel,
+  onSendAlert,
+}) {
+  return (
+    <div className="w-60 bg-white shadow-md h-full p-4 flex flex-col space-y-6">
+      <div>
+        <h2 className="text-lg font-bold mb-2">Manage Orders</h2>
+        <button
+          onClick={onBuy}
+          className="block w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 text-sm mb-2"
+        >
+          Buy
+        </button>
+        <button
+          onClick={onStartAutoBuy}
+          className="block w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 text-sm"
+        >
+          Start Auto-Buy
+        </button>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-bold mb-2">Risk Management</h2>
+        <button
+          onClick={onKillAllOrders}
+          className="block w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 text-sm mb-2"
+        >
+          Kill All Orders
+        </button>
+        <button
+          onClick={onConfigureAutoCancel}
+          className="block w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 text-sm"
+        >
+          Auto-Cancel Trades
+        </button>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-bold mb-2">Alerts</h2>
+        <button
+          onClick={() => onSendAlert("Test alert via SMS/WhatsApp!")}
+          className="block w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 text-sm"
+        >
+          Send Test Alert
+        </button>
+      </div>
     </div>
   );
 }
