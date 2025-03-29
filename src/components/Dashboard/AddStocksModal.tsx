@@ -2,11 +2,11 @@ import React from "react";
 import { FixedSizeList as List, ListChildComponentProps } from "react-window";
 import PopupModal from "./PopupModel";
 
-
 interface Stock {
-    instrument_token: string;
-    tradingsymbol: string;
-    name: string;
+    tkr: string;
+    atkr: string | null;
+    inst: string;
+    tk: number;
 }
 
 interface AddStocksModalProps {
@@ -14,9 +14,9 @@ interface AddStocksModalProps {
     onClose: () => void;
     searchQuery: string;
     filteredStocks: Stock[];
-    selectedStocks: string[];
+    selectedStocks: Stock[]; // tk is a number
     onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onToggleStock: (instrument_token: string) => void;
+    onToggleStock: (tk: Stock) => void;
     onAddStocks: () => void;
 }
 
@@ -34,24 +34,26 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
 
     const Row = ({ index, style }: ListChildComponentProps) => {
         const stock = filteredStocks[index];
-        const isSelected = selectedStocks.includes(stock.instrument_token);
+        const isSelected = selectedStocks.some((s) => s.tk === stock.tk);
+
+        const subtitle = stock.atkr ? `${stock.atkr} • ${stock.inst.slice(0, 3)}` : stock.inst.slice(0, 3);
 
         return (
             <div
-                key={stock.instrument_token}
+                key={stock.tk}
                 style={style}
                 className={`flex items-center justify-between px-4 py-2 ${
                     isSelected ? "bg-blue-50" : "hover:bg-gray-50"
                 }`}
             >
                 <div>
-                    <div className="font-medium">{stock.tradingsymbol}</div>
-                    <div className="text-sm text-gray-500">{stock.name}</div>
+                    <div className="font-medium">{stock.tkr}</div>
+                    <div className="text-sm text-gray-500">{subtitle}</div>
                 </div>
                 <input
                     type="checkbox"
                     checked={isSelected}
-                    onChange={() => onToggleStock(stock.instrument_token)}
+                    onChange={() => onToggleStock(stock)}
                 />
             </div>
         );

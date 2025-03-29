@@ -13,16 +13,24 @@ import AddStocksModal from './AddStocksModal';
 import Sidebar from './Sidebar';
 import { host } from '../../utilities/util';
 
+interface Stock {
+    tkr: string;
+    atkr: string | null;
+    inst: string;
+    tk: number;
+}
+
 export default function ProfessionalInterface() {
     const fetchDataCalled = useRef(false); // ✅ Prevent multiple calls
     const [showAddStocks, setShowAddStocks] = useState(false)
     const [showSettings, setShowSettings] = useState(false)
     const [isRunning, setIsRunning] = useState(false)
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedStocks, setSelectedStocks] = useState<string[]>([]);
-    const [filteredStocks, setFilteredStocks] = useState([]);
-    const [addedStocks, setAddedStocks] = useState<string[]>([])
-    const [stocksData, setStocksData] = useState([])
+    const [selectedStocks, setSelectedStocks] = useState<Stock[]>([]);
+    const [filteredStocks, setFilteredStocks] = useState<Stock[]>([]);
+
+    const [addedStocks, setAddedStocks] = useState<Stock[]>([]);
+    const [stocksData, setStocksData] = useState<Stock[]>([]);
     const [prices, setPrices] = useState([
         { label: 'Nifty 50', currentPrice: 17652.9, previousPrice: 17600.0 },
         { label: 'India VIX', currentPrice: 13.48, previousPrice: 14.5 },
@@ -49,7 +57,7 @@ export default function ProfessionalInterface() {
     const [loadingAddStocks, setLoadingAddStocks] = useState(false);
     const [loading, setLoading] = useState(true)
 
-    const showToast = (message:string, type = "info") => {
+    const showToast = (message: string, type = "info") => {
         if (type === "success") toast.success(message);
         else if (type === "error") toast.error(message);
         else if (type === "warning") toast.warning(message);
@@ -61,9 +69,9 @@ export default function ProfessionalInterface() {
             setFilteredStocks([]);
             return;
         }
-    
+
         try {
-            const res = await fetch(`/api/search-instruments?q=${query}`);
+            const res = await fetch(`${host}search-instruments?q=${query}`);
             const data = await res.json();
             setFilteredStocks(data);
         } catch (err) {
@@ -77,35 +85,44 @@ export default function ProfessionalInterface() {
         }, 400),
         []
     );
-    
 
 
-    // Function to fetch stocks and watchlist together
+
+
+
+
+    // Function to fetch only watchlist data
     const fetchData = useCallback(async () => {
-        if (fetchDataCalled.current) return; // ✅ Skip if already called
+        if (fetchDataCalled.current) return;
         fetchDataCalled.current = true;
 
         setLoading(true);
-        showToast("Fetching stock data...", "info");
+        showToast("Fetching watchlist...", "info");
 
         try {
-            const [stockResponse, watchlistResponse] = await Promise.all([
-                axios.get(`${host}get-instruments-data-accelpix`),
-                axios.get(`${host}get-watchlist`),
-            ]);
-            console.log(stockResponse.data)
+            const response = await axios.get(`${host}get-watchlist-accelpic_format`);
+            const watchlist: Stock[] = response.data || [];
 
-            setStocksData(stockResponse.data || []);
-            setAddedStocks(watchlistResponse.data.map((stock:any) => stock._id) || []);
+            setStocksData(watchlist);
+            setAddedStocks(watchlist);
 
-            showToast("Stocks and watchlist loaded successfully!", "success");
-        } catch (error:any) {
-            showToast("Error fetching stock data!", "error");
-            console.error("❌ Error fetching data:", error.message);
+            console.log("Got Stocks Data",response)
+            // console.log("Got Added Stock Data",addedStocks)
+// tk is unique identifier
+            showToast("Watchlist loaded successfully!", "success");
+        } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+                console.error("❌ Axios error:", error.response?.data || error.message);
+                showToast("Error fetching watchlist!", "error");
+            } else {
+                console.error("❌ Unexpected error:", error);
+                showToast("Unexpected error occurred!", "error");
+            }
         } finally {
             setLoading(false);
         }
     }, []);
+
 
     // Debounced version of fetchData to avoid multiple calls
     const debouncedFetchData = useCallback(debounce(fetchData, 500), []);
@@ -137,58 +154,43 @@ export default function ProfessionalInterface() {
         showToast("Adding selected stocks...", "info");
 
         try {
-            const response = await axios.post(host + "add-to-watchlist", selectedStocks, {
+            const response = await axios.post(`${host}add-to-watchlist-accelpix_format`, selectedStocks, {
                 headers: { "Content-Type": "application/json" },
             });
 
             if (response.status === 201) {
                 showToast("Stocks added successfully!", "success");
 
-                // Merge new stocks with existing ones
+                // Merge new stocks into addedStocks without duplicates
                 setAddedStocks((prev) => {
-                    const updatedStocks = new Set([...prev, ...selectedStocks]);
-                    return Array.from(updatedStocks);
-                });
-
-                // Clear selections after successful API call
+                    const all = [...prev, ...selectedStocks];
+                    const unique = all.filter(
+                      (stock, index, self) =>
+                        index === self.findIndex((s) => s.tk === stock.tk)
+                    );
+                    return unique;
+                  });
+                // Clear UI state
                 setSelectedStocks([]);
                 setSearchQuery('');
                 setShowAddStocks(false);
             } else {
                 showToast("Unexpected response while adding stocks!", "warning");
             }
-        } catch (error:any) {
-            showToast("Error adding stocks!", "error");
-            console.error("❌ Error adding stocks:", error.response?.data || error.message);
-        }
-    };
-
-    const GenerateRequestTokenUrl = async () => {
-        try {
-            showToast("Fetching Request token url...")
-            const response = await axios.get(host + "generate-request-token", {
-                headers: { "Content-Type": "application/json" },
-            });
-            console.log(response.data)
-            if (response.status === 200) {
-                console.log("✅ Tokne url generated successfull:", response.data.token_url);
-                showToast(`✅ ${response.data.message}`)
-                // (response.data.token_url);
-                return response.data.token_url
+        } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+                console.error("❌ Axios error adding stocks:", error.response?.data || error.message);
+                showToast("Error adding stocks!", "error");
             } else {
-                console.error("⚠️ Unexpected response:", response.data.message);
-                showToast(`⚠️ Unexpected response: ${response.data.message}`)
-                return ""
+                console.error("❌ Unexpected error:", error);
+                showToast("Something went wrong!", "error");
             }
-        } catch (error:any) {
-            showToast("❌ Error generating token url")
-            console.error("❌ Error adding stock:", error.response?.data || error.message);
-            return ""
         }
     };
 
 
-    const removeStock = async (instoken:string) => {
+
+    const removeStock = async (instoken: number) => {
         try {
             const response = await axios.delete(host + "remove-from-watchlist", {
                 data: [instoken],
@@ -197,11 +199,11 @@ export default function ProfessionalInterface() {
 
             if (response.status === 200) {
                 console.log("✅ Stock removed:", response.data.message);
-                setAddedStocks((prev) => prev.filter((stock) => stock != instoken));
+                setAddedStocks((prev) => prev.filter((stock) => stock.tk != instoken));
             } else {
                 console.error("⚠️ Unexpected response:", response.data);
             }
-        } catch (error:any) {
+        } catch (error: any) {
             console.error("❌ Error removing stock:", error.response?.data || error.message);
         }
     };
@@ -222,12 +224,15 @@ export default function ProfessionalInterface() {
         debouncedFetchStocks(value); // debounced call
     };
     // Handle stock selection
-    const handleStockSelection = (id: string) => {
-        setSelectedStocks((prev) =>
-            prev.includes(id) ? prev.filter((stockId) => stockId !== id) : [...prev, id]
-        );
-    };
-    
+
+const handleStockSelection = (stock: Stock) => {
+    setSelectedStocks((prev) => {
+        const exists = prev.some((s) => s.tk === stock.tk);
+        return exists
+            ? prev.filter((s) => s.tk !== stock.tk)
+            : [...prev, stock];
+    });
+};
 
 
 
@@ -267,17 +272,17 @@ export default function ProfessionalInterface() {
 
     return (
         <div className="flex h-screen bg-gray-50">
-        <Sidebar
-            addedStocks={addedStocks}
-            stocksData={stocksData}
-            loadingAddStocks={loadingAddStocks}
-            handleShowAddStocks={handleShowAddStocks}
-            removeStock={removeStock}
-            recentOrders={recentOrders}
-            pendingOrders={pendingOrders}
-            failedOrders={failedOrders}
-            setShowSettings={setShowSettings}
-/>
+            <Sidebar
+                addedStocks={addedStocks}
+                stocksData={stocksData}
+                loadingAddStocks={loadingAddStocks}
+                handleShowAddStocks={handleShowAddStocks}
+                removeStock={removeStock}
+                recentOrders={recentOrders}
+                pendingOrders={pendingOrders}
+                failedOrders={failedOrders}
+                setShowSettings={setShowSettings}
+            />
 
             {/* Main Content */}
             <div className="flex-1 ">

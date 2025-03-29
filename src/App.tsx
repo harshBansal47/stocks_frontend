@@ -43,7 +43,6 @@ const router = createBrowserRouter([
 const App = () => (
   <React.StrictMode>
     <ThemeProvider>
-
       <RouterProvider router={router} />
     </ThemeProvider>
   </React.StrictMode>
