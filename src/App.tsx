@@ -23,6 +23,10 @@ const router = createBrowserRouter([
         element: <LandingPage />,
       },
       {
+        path:'/login',
+        element:<Login/>
+      },
+      {
         path: "/macd-detailed-view",
         element: <DetailedMACDChart />
       },

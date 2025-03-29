@@ -27,8 +27,8 @@ export default function FilterInterface() {
         return "No"
 `);
   const [stocks, setStocks] = useState([]);
-  const [filteredStocks, setFilteredStocks] = useState(["Tata","Apollo"]);
-  const [unfilteredStocks, setUnfilteredStocks] = useState(["Voltas","LemonTree"]);
+  const [filteredStocks, setFilteredStocks] = useState([]);
+  const [unfilteredStocks, setUnfilteredStocks] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
   const [variableSuggestions, setVariableSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -178,7 +178,7 @@ export default function FilterInterface() {
 
       showToast("Filters applied successfully!", "success");
     } catch (error) {
-      showToast( `Error applying filters! ${error}`,"error");
+      showToast(`Error applying filters! ${error}`, "error");
     } finally {
       setLoading(false);
     }
@@ -308,52 +308,52 @@ export default function FilterInterface() {
 
       {/* Filtered Stocks */}
       <div className="bg-white rounded-lg shadow max-h-64 flex flex-col">
-  <div className="px-6 py-4 border-b">
-    <h2 className="text-xl font-semibold flex items-center">
-      <Check className="mr-2 h-5 w-5" />
-      Filtered Stocks
-    </h2>
-  </div>
-
-  {/* Isolated scrollable container */}
-  <div className="p-4 overflow-y-auto">
-    <div className="flex flex-wrap gap-2">
-      {filteredStocks.map((stock) => (
-        <div
-          key={stock}
-          className="px-3 py-1.5 bg-green-100 rounded-md text-sm max-w-[100px] truncate"
-        >
-          {stock}
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <Check className="mr-2 h-5 w-5" />
+            Filtered Stocks
+          </h2>
         </div>
-      ))}
-    </div>
-  </div>
-</div>
+
+        {/* Isolated scrollable container */}
+        <div className="p-4 overflow-y-auto">
+          <div className="flex flex-wrap gap-2">
+            {filteredStocks.map((stock) => (
+              <div
+                key={stock}
+                className="px-3 py-1.5 bg-green-100 rounded-md text-sm max-w-[100px] truncate"
+              >
+                {stock}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
 
 
       {/* Unfiltered Stocks */}
       <div className="bg-white rounded-lg shadow max-h-64 flex flex-col">
-  <div className="px-6 py-4 border-b">
-    <h2 className="text-xl font-semibold flex items-center">
-      <X className="mr-2 h-5 w-5" />
-      Stocks That Do Not Match Filter Criteria
-    </h2>
-  </div>
-
-  <div className="p-4 overflow-y-auto">
-    <div className="flex flex-wrap gap-2">
-      {unfilteredStocks.map((stock) => (
-        <div
-          key={stock}
-          className="px-3 py-1.5 bg-red-100 rounded-md text-sm max-w-[100px] truncate"
-        >
-          {stock}
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-xl font-semibold flex items-center">
+            <X className="mr-2 h-5 w-5" />
+            Stocks That Do Not Match Filter Criteria
+          </h2>
         </div>
-      ))}
-    </div>
-  </div>
-</div>
+
+        <div className="p-4 overflow-y-auto">
+          <div className="flex flex-wrap gap-2">
+            {unfilteredStocks.map((stock) => (
+              <div
+                key={stock}
+                className="px-3 py-1.5 bg-red-100 rounded-md text-sm max-w-[100px] truncate"
+              >
+                {stock}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
 
       <ToastContainer
