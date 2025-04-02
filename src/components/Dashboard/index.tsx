@@ -19,6 +19,13 @@ interface Stock {
     inst: string;
     tk: number;
 }
+interface DhanStock {
+    security_id: string;
+    symbol_name: string;
+    underlying_symbol: string;
+    instrument_type?: string;
+  }
+  
 
 export default function ProfessionalInterface() {
     const fetchDataCalled = useRef(false); // ✅ Prevent multiple calls
@@ -26,11 +33,11 @@ export default function ProfessionalInterface() {
     const [showSettings, setShowSettings] = useState(false)
     const [isRunning, setIsRunning] = useState(false)
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedStocks, setSelectedStocks] = useState<Stock[]>([]);
-    const [filteredStocks, setFilteredStocks] = useState<Stock[]>([]);
+    const [selectedStocks, setSelectedStocks] = useState<DhanStock[]>([]);
+    const [filteredStocks, setFilteredStocks] = useState<DhanStock[]>([]);
 
-    const [addedStocks, setAddedStocks] = useState<Stock[]>([]);
-    const [stocksData, setStocksData] = useState<Stock[]>([]);
+    const [addedStocks, setAddedStocks] = useState<DhanStock[]>([]);
+    const [stocksData, setStocksData] = useState<DhanStock[]>([]);
     const [prices, setPrices] = useState([
         { label: 'Nifty 50', currentPrice: 17652.9, previousPrice: 17600.0 },
         { label: 'India VIX', currentPrice: 13.48, previousPrice: 14.5 },
@@ -71,7 +78,7 @@ export default function ProfessionalInterface() {
         }
 
         try {
-            const res = await fetch(`${host}search-instruments?q=${query}`);
+            const res = await fetch(`${host}search-instruments-dhan?q=${query}`);
             const data = await res.json();
             setFilteredStocks(data);
         } catch (err) {
@@ -100,8 +107,8 @@ export default function ProfessionalInterface() {
         showToast("Fetching watchlist...", "info");
 
         try {
-            const response = await axios.get(`${host}get-watchlist-accelpic_format`);
-            const watchlist: Stock[] = response.data || [];
+            const response = await axios.get(`${host}get-watchlist-dhan_format`);
+            const watchlist: DhanStock[] = response.data || [];
 
             setStocksData(watchlist);
             setAddedStocks(watchlist);
@@ -154,29 +161,31 @@ export default function ProfessionalInterface() {
         showToast("Adding selected stocks...", "info");
 
         try {
-            const response = await axios.post(`${host}add-to-watchlist-accelpix_format`, selectedStocks, {
+            const response = await axios.post(`${host}add-to-watchlist-dhan_format`, selectedStocks, {
                 headers: { "Content-Type": "application/json" },
             });
 
             if (response.status === 201) {
                 showToast("Stocks added successfully!", "success");
-
-                // Merge new stocks into addedStocks without duplicates
+              
+                // Merge new stocks into addedStocks without duplicates (based on security_id)
                 setAddedStocks((prev) => {
-                    const all = [...prev, ...selectedStocks];
-                    const unique = all.filter(
-                      (stock, index, self) =>
-                        index === self.findIndex((s) => s.tk === stock.tk)
-                    );
-                    return unique;
-                  });
+                  const all = [...prev, ...selectedStocks];
+                  const unique = all.filter(
+                    (stock, index, self) =>
+                      index === self.findIndex((s) => s.security_id === stock.security_id)
+                  );
+                  return unique;
+                });
+              
                 // Clear UI state
                 setSelectedStocks([]);
                 setSearchQuery('');
                 setShowAddStocks(false);
-            } else {
+              } else {
                 showToast("Unexpected response while adding stocks!", "warning");
-            }
+              }
+              
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
                 console.error("❌ Axios error adding stocks:", error.response?.data || error.message);
@@ -189,25 +198,26 @@ export default function ProfessionalInterface() {
     };
 
 
-
-    const removeStock = async (instoken: number) => {
+    const removeStock = async (securityId: string) => {
         try {
-            const response = await axios.delete(host + "remove-from-watchlist", {
-                data: [instoken],
-                headers: { "Content-Type": "application/json" },
-            });
-
-            if (response.status === 200) {
-                console.log("✅ Stock removed:", response.data.message);
-                setAddedStocks((prev) => prev.filter((stock) => stock.tk != instoken));
-            } else {
-                console.error("⚠️ Unexpected response:", response.data);
-            }
+          const response = await axios.delete(`${host}remove-from-watchlist`, {
+            data: [securityId],
+            headers: { "Content-Type": "application/json" },
+          });
+      
+          if (response.status === 200) {
+            console.log("✅ Stock removed:", response.data.message);
+            setAddedStocks((prev) =>
+              prev.filter((stock) => stock.security_id !== securityId)
+            );
+          } else {
+            console.error("⚠️ Unexpected response:", response.data);
+          }
         } catch (error: any) {
-            console.error("❌ Error removing stock:", error.response?.data || error.message);
+          console.error("❌ Error removing stock:", error.response?.data || error.message);
         }
-    };
-
+      };
+      
     const handleShowAddStocks = () => {
         setLoadingAddStocks(true); // Start loading
 
@@ -225,14 +235,15 @@ export default function ProfessionalInterface() {
     };
     // Handle stock selection
 
-const handleStockSelection = (stock: Stock) => {
-    setSelectedStocks((prev) => {
-        const exists = prev.some((s) => s.tk === stock.tk);
-        return exists
-            ? prev.filter((s) => s.tk !== stock.tk)
-            : [...prev, stock];
-    });
-};
+    const handleStockSelection = (stock: DhanStock) => {
+        setSelectedStocks((prev) => {
+            const exists = prev.some((s) => s.security_id === stock.security_id);
+            return exists
+                ? prev.filter((s) => s.security_id !== stock.security_id)
+                : [...prev, stock];
+        });
+    };
+    
 
 
 

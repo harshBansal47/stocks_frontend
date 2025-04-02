@@ -1,11 +1,11 @@
 import React from "react";
 import { Loader, Plus, Settings, X } from "lucide-react";
 
-interface Stock {
-  tkr: string;
-  atkr: string | null;
-  inst: string;
-  tk: number;
+interface DhanStock {
+  security_id: string;
+  symbol_name: string;
+  underlying_symbol: string;
+  instrument_type?: string;
 }
 
 interface Order {
@@ -18,11 +18,11 @@ interface Order {
 }
 
 interface SidebarProps {
-  addedStocks: Stock[];
-  stocksData: Stock[];
+  addedStocks: DhanStock[];
+  stocksData: DhanStock[];
   loadingAddStocks: boolean;
   handleShowAddStocks: () => void;
-  removeStock: (token: number) => void;
+  removeStock: (securityId: string) => void;
   recentOrders: Order[];
   pendingOrders: Order[];
   failedOrders: Order[];
@@ -40,12 +40,11 @@ const Sidebar: React.FC<SidebarProps> = ({
   failedOrders,
   setShowSettings,
 }) => {
-    console.log("assded",stocksData)
-    console.log("stkdata",stocksData)
   return (
     <div className="w-64 bg-white border-r">
       <nav className="p-3 space-y-4">
-        {/* ➕ Add Stocks Section */}
+
+        {/* ➕ Add Stocks Button */}
         <section>
           <button
             className="w-full flex items-center px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 mt-4"
@@ -59,47 +58,34 @@ const Sidebar: React.FC<SidebarProps> = ({
             ) : (
               <span className="flex items-center">
                 <Plus className="mr-2 h-4 w-4" /> Add Stocks -{" "}
-                <span className="text-gray-500">
-                  Selected ({addedStocks.length})
-                </span>
+                <span className="text-gray-500">Selected ({addedStocks.length})</span>
               </span>
             )}
           </button>
 
-          {/* Added Stocks List */}
+          {/* Watchlist Stocks List */}
           <div className="mt-2 max-h-64 overflow-y-auto">
             <div className="space-y-1">
-              {addedStocks.length > 0 && stocksData.length > 0 ? (
-                addedStocks.map((stock) => {
-                //   const stock = stocksData.find((s) => s.tk === stockId);
-                  if (!stock) return null;
-
-                  const subtitle = stock.atkr
-                    ? `${stock.atkr} • ${stock.inst.slice(0, 3)}`
-                    : stock.inst.slice(0, 3);
-
-                  return (
-                    <div
-                      key={stock.tk}
-                      className="flex items-center justify-between p-1 rounded-md hover:bg-gray-50 text-xs"
-                    >
-                      <div className="leading-tight">
-                        <div className="font-medium">{stock.tkr}</div>
-                        <div className="text-gray-500">{subtitle}</div>
-                      </div>
-                      <button
-                        className="p-0.5 rounded-full hover:bg-gray-200"
-                        onClick={() => removeStock(stock.tk)}
-                      >
-                        <X className="h-3 w-3 text-gray-500" />
-                      </button>
+              {addedStocks.length > 0 ? (
+                addedStocks.map((stock) => (
+                  <div
+                    key={stock.security_id}
+                    className="flex items-center justify-between p-1 rounded-md hover:bg-gray-50 text-xs"
+                  >
+                    <div className="leading-tight">
+                      <div className="font-medium">{stock.symbol_name}</div>
+                      <div className="text-gray-500">{stock.underlying_symbol}</div>
                     </div>
-                  );
-                })
+                    <button
+                      className="p-0.5 rounded-full hover:bg-gray-200"
+                      onClick={() => removeStock(stock.security_id)}
+                    >
+                      <X className="h-3 w-3 text-gray-500" />
+                    </button>
+                  </div>
+                ))
               ) : (
-                <div className="p-2 text-sm text-gray-400">
-                  No stocks added yet
-                </div>
+                <div className="p-2 text-sm text-gray-400">No stocks added yet</div>
               )}
             </div>
           </div>
@@ -107,14 +93,14 @@ const Sidebar: React.FC<SidebarProps> = ({
 
         <div className="border-t my-2"></div>
 
-        {/* 🕒 Orders Section */}
+        {/* 🕒 Orders */}
         <OrderSection title="Recent Orders" orders={recentOrders} colorClass="text-gray-600" />
         <OrderSection title="Pending Orders" orders={pendingOrders} colorClass="text-yellow-600" />
         <OrderSection title="Failed Orders" orders={failedOrders} colorClass="text-red-600" />
 
         <div className="border-t my-2"></div>
 
-        {/* ⚙️ Settings Button */}
+        {/* ⚙️ Settings */}
         <section>
           <button
             className="w-full flex items-center px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100"
@@ -129,7 +115,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   );
 };
 
-// 🌀 Reusable order section
+// 📦 Reusable OrderSection component
 const OrderSection: React.FC<{
   title: string;
   orders: Order[];
@@ -160,9 +146,7 @@ const OrderSection: React.FC<{
           </div>
         ))
       ) : (
-        <div className="text-gray-400 italic py-2">
-          No {title.toLowerCase()}
-        </div>
+        <div className="text-gray-400 italic py-2">No {title.toLowerCase()}</div>
       )}
     </div>
   </section>
