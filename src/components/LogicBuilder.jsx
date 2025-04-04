@@ -21,7 +21,7 @@ export default function FilterInterface() {
     Returns "Mom-5mtf" if the condition is met, otherwise returns "No".
     """
 
-    if L3_1mtf_3CH_60_130_45_Gp > 30 and L3_1mtf_12_26_9_FL_CUR < 0 and (L3_1mtf_12_26_9_FL_PAST2 - L3_1mtf_12_26_9_FL_PAST1) <= (L3_1mtf_12_26_9_FL_PAST1 - L3_1mtf_12_26_9_FL_CUR):
+    if L3_1mtf_3CH_72_156_54_Gp > 30 and L3_1mtf_12_26_9_FL_CUR < 0 and (L3_1mtf_12_26_9_FL_PAST2 - L3_1mtf_12_26_9_FL_PAST1) <= (L3_1mtf_12_26_9_FL_PAST1 - L3_1mtf_12_26_9_FL_CUR):
         return "Mom-5mtf"
     else:
         return "No"
@@ -84,7 +84,6 @@ export default function FilterInterface() {
     }
   };
 
-
   useEffect(() => {
     const langTools = window.ace.acequire("ace/ext/language_tools");
     langTools.addCompleter(customCompleter);
@@ -93,32 +92,70 @@ export default function FilterInterface() {
   // Handle adding a custom filter via the editor
   const handleAddFilter = async () => {
     if (!codeInput.trim()) return;
+  
     const functionNameMatch = codeInput.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
-    if (functionNameMatch) {
-      const functionName = functionNameMatch[1];
-
-      try {
-        showToast("Adding filter...", "info");
-        const response = await axios.post(`${host}save-filter`, {
-          function_code: codeInput,
-          function_name: functionName,
-        });
-
-        if (response.status === 201) {
-          showToast("Filter added successfully!", "success");
-          setAvailableFilters((prev) => [
-            ...prev,
-            { _id: response.data.filter_id, function_name: functionName, function_code: codeInput },
-          ]);
-          setCodeInput("");
-        }
-      } catch (error) {
-        showToast(`Error adding filter! ${error}`, "error");
-      }
-    } else {
+    if (!functionNameMatch) {
       showToast("Invalid function format!", "warning");
+      return;
+    }
+  
+    const functionName = functionNameMatch[1];
+  
+    // ✅ Extract variables from codeInput before sending
+    const extractVariablesFromFunctionCode = (code)=> {
+      // Step 1: Remove all strings (single, double, triple-quoted)
+      const noStrings = code
+        .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
+    
+      // Step 2: Tokenize by non-word characters
+      const tokens = noStrings
+        .split(/[^A-Za-z0-9_]+/)
+        .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
+    
+      // Step 3: Filter out known Python keywords, builtins, and function names
+      const keywords = new Set([
+        "def", "if", "else", "return", "and", "or", "not", "True", "False",
+      ]);
+    
+      // Also remove any token that's likely a function name (starts with 'evaluate_')
+      return [...new Set(tokens.filter(
+        (t) => !keywords.has(t) && !t.startsWith("evaluate_") && t !== "Mom"
+      ))];
+    };
+    
+    
+    
+    const usedVariables = extractVariablesFromFunctionCode(codeInput);
+    console.log("Extracted variables:", usedVariables);
+  
+    try {
+      showToast("Adding filter...", "info");
+  
+      const response = await axios.post(`${host}save-filter`, {
+        function_code: codeInput,
+        function_name: functionName,
+        variables: usedVariables,  // ✅ Pass used variables to backend
+      });
+  
+      if (response.status === 201) {
+        showToast("Filter added successfully!", "success");
+        setAvailableFilters((prev) => [
+          ...prev,
+          {
+            _id: response.data.filter_id,
+            function_name: functionName,
+            function_code: codeInput,
+          },
+        ]);
+        setCodeInput("");
+      }
+    } catch (error) {
+      showToast(`Error adding filter! ${error}`, "error");
     }
   };
+  
+
+
 
   const handleFilterToggle = (filterId, function_code) => {
     setFilters((prev) =>
