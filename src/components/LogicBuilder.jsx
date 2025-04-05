@@ -9,6 +9,7 @@ import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
 import { host } from "../utilities/util";
+import { StockTag } from "./StockTooltipComponent";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
@@ -118,26 +119,29 @@ export default function FilterInterface() {
 
     // ✅ Extract variables from codeInput before sending
     const extractVariablesFromFunctionCode = (code) => {
-      // Step 1: Remove all strings (single, double, triple-quoted)
       const noStrings = code
         .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
 
-      // Step 2: Tokenize by non-word characters
       const tokens = noStrings
         .split(/[^A-Za-z0-9_]+/)
         .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
 
-      // Step 3: Filter out known Python keywords, builtins, and function names
       const keywords = new Set([
-        "def", "if", "else", "return", "and", "or", "not", "True", "False",
+        "def", "if", "else", "return", "and", "or", "not", "True", "False"
       ]);
 
-      // Also remove any token that's likely a function name (starts with 'evaluate_')
+      // Extract the function name
+      const funcNameMatch = code.match(/def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+      const functionName = funcNameMatch?.[1];
+
       return [...new Set(tokens.filter(
-        (t) => !keywords.has(t) && !t.startsWith("evaluate_") && t !== "Mom"
+        (t) =>
+          !keywords.has(t) &&
+          !t.startsWith("evaluate_") &&
+          t !== "Mom" &&
+          t !== functionName
       ))];
     };
-
 
 
     const usedVariables = extractVariablesFromFunctionCode(codeInput);
@@ -304,11 +308,10 @@ export default function FilterInterface() {
                   onClick={() => handleFilterToggle(filter._id, filter.function_code)}
                 >
                   <div
-                    className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${
-                      filters.includes(filter._id)
+                    className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${filters.includes(filter._id)
                         ? "bg-blue-500 border-blue-500"
                         : "bg-white border-gray-300"
-                    }`}
+                      }`}
                   >
                     {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
                   </div>
@@ -403,14 +406,9 @@ export default function FilterInterface() {
           </div>
           <div className="p-3">
             <div className="flex flex-wrap gap-2">
-              {filteredStocks.map((stock) => (
-                <div
-                key={stock}
-                className="px-3 py-1.5 bg-green-100 rounded-md text-xs break-words whitespace-normal leading-tight text-center"
-              >
-                {stock}
-              </div>             
-              ))}
+            {filteredStocks.map((stock) => (
+  <StockTag key={stock.symbol} stock={stock}  isPassed={true}/>
+))}
             </div>
           </div>
         </div>
@@ -425,14 +423,10 @@ export default function FilterInterface() {
           </div>
           <div className="p-3">
             <div className="flex flex-wrap gap-2">
-              {unfilteredStocks.map((stock) => (
-                <div
-                  key={stock}
-                  className="px-3 py-1.5 bg-red-100 rounded-md text-sm max-w-[100px] truncate"
-                >
-                  {stock}
-                </div>
-              ))}
+            {unfilteredStocks.map((stock) => (
+  <StockTag key={stock.symbol} stock={stock}  isPassed={false}/>
+))}
+
             </div>
           </div>
         </div>
