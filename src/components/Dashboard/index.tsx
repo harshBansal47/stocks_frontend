@@ -330,7 +330,7 @@ export default function ProfessionalInterface() {
                         </div>
 
                         {/* Right: Start/Stop Button Section */}
-                        <div className="w-full md:w-[40%] max-w-sm  mt-6 px-6">
+                        {/* <div className="w-full md:w-[40%] max-w-sm  mt-6 px-6">
                             <div className="h-full flex items-start justify-center">
                                 <div className="w-full px-4 py-6 bg-white border border-gray-200 rounded-lg shadow">
                                     <h3 className="text-md font-semibold text-gray-800 mb-4 text-center">Control Panel</h3>
@@ -360,8 +360,7 @@ export default function ProfessionalInterface() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
+                        </div> */}
                     </div>
 
                 </div>

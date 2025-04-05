@@ -41,15 +41,21 @@ export default function FilterInterface() {
   };
   // Fetch available filters from the API on component mount
   useEffect(() => {
-    if (fetchFiltersCalled.current) return;  // ✅ Skip if already called
-    fetchFiltersCalled.current = true;  // ✅ Mark as called
+    if (fetchFiltersCalled.current) return;  // ✅ Prevent duplicate calls
+    fetchFiltersCalled.current = true;
 
     const fetchFilters = async () => {
       try {
-        toast.info("Fetching filters...");  // ✅ Show toast only once
+        toast.info("Fetching filters...");
         const response = await axios.get(`${host}get-filters`);
-        setAvailableFilters(response.data.filters);
-        toast.success("Filters loaded successfully!");
+
+        if (response.data.status === "success") {
+          const filters = response?.data?.data?.filters || [];
+          setAvailableFilters(filters);
+          toast.success("Filters loaded successfully!");
+        } else {
+          toast.error(response.data.message || "Failed to load filters.");
+        }
       } catch (error) {
         toast.error("Error fetching filters!");
       }
@@ -58,15 +64,24 @@ export default function FilterInterface() {
     const fetchVariableNames = async () => {
       try {
         const response = await axios.get(`${host}get-filter-variables`);
-        setVariableSuggestions(Array.isArray(response.data) ? response.data : []);
+
+        if (response.data.status === "success") {
+          const variables = response?.data?.data?.variables || [];
+          setVariableSuggestions(Array.isArray(variables) ? variables : []);
+        } else {
+          setVariableSuggestions([]);
+          toast.error(response.data.message || "Failed to load variable names.");
+        }
       } catch (error) {
         setVariableSuggestions([]);
+        toast.error("Error fetching variable names!");
       }
     };
 
     fetchVariableNames();
     fetchFilters();
   }, []);
+
 
 
   const customCompleter = {
@@ -92,69 +107,78 @@ export default function FilterInterface() {
   // Handle adding a custom filter via the editor
   const handleAddFilter = async () => {
     if (!codeInput.trim()) return;
-  
+
     const functionNameMatch = codeInput.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
     if (!functionNameMatch) {
       showToast("Invalid function format!", "warning");
       return;
     }
-  
+
     const functionName = functionNameMatch[1];
-  
+
     // ✅ Extract variables from codeInput before sending
-    const extractVariablesFromFunctionCode = (code)=> {
+    const extractVariablesFromFunctionCode = (code) => {
       // Step 1: Remove all strings (single, double, triple-quoted)
       const noStrings = code
         .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
-    
+
       // Step 2: Tokenize by non-word characters
       const tokens = noStrings
         .split(/[^A-Za-z0-9_]+/)
         .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
-    
+
       // Step 3: Filter out known Python keywords, builtins, and function names
       const keywords = new Set([
         "def", "if", "else", "return", "and", "or", "not", "True", "False",
       ]);
-    
+
       // Also remove any token that's likely a function name (starts with 'evaluate_')
       return [...new Set(tokens.filter(
         (t) => !keywords.has(t) && !t.startsWith("evaluate_") && t !== "Mom"
       ))];
     };
-    
-    
-    
+
+
+
     const usedVariables = extractVariablesFromFunctionCode(codeInput);
     console.log("Extracted variables:", usedVariables);
-  
+
     try {
       showToast("Adding filter...", "info");
-  
+
       const response = await axios.post(`${host}save-filter`, {
         function_code: codeInput,
         function_name: functionName,
-        variables: usedVariables,  // ✅ Pass used variables to backend
+        variables: usedVariables,
       });
-  
-      if (response.status === 201) {
-        showToast("Filter added successfully!", "success");
+
+      const { status, message, data } = response.data;
+
+      if (status === "success") {
+        showToast(message || "Filter added successfully!", "success");
+
         setAvailableFilters((prev) => [
           ...prev,
           {
-            _id: response.data.filter_id,
+            _id: data?.filter_id,
             function_name: functionName,
             function_code: codeInput,
           },
         ]);
+        // Optional UX polish: auto-select or auto-scroll to the new filter
+        setSelectedFilter({ _id: data?.filter_id, function_code: codeInput });
         setCodeInput("");
+      } else {
+        showToast(message || "Failed to add filter.", "error");
       }
-    } catch (error) {
-      showToast(`Error adding filter! ${error}`, "error");
-    }
-  };
-  
 
+    } catch (error) {
+      const msg =
+        error?.response?.data?.message || "Unexpected error occurred while adding filter!";
+      showToast(msg, "error");
+    }
+
+  };
 
 
   const handleFilterToggle = (filterId, function_code) => {
@@ -174,6 +198,7 @@ export default function FilterInterface() {
   const handleRemoveFilter = async () => {
     try {
       if (filters.length === 0) return;
+
       showToast("Removing filters...", "info");
 
       const response = await axios.delete(`${host}remove-filter`, {
@@ -181,217 +206,237 @@ export default function FilterInterface() {
         headers: { "Content-Type": "application/json" },
       });
 
-      if (response.status === 200) {
-        showToast("Filter removed successfully!", "success");
+      const { status, message } = response.data;
 
+      if (status === "success") {
+        showToast(message || "Filter removed successfully!", "success");
+
+        // Update frontend state
         setFilters((prev) => prev.filter((id) => !filters.includes(id)));
-        setAvailableFilters((prev) => prev.filter((filter) => !filters.includes(filter._id)));
+        setAvailableFilters((prev) =>
+          prev.filter((filter) => !filters.includes(filter._id))
+        );
+        if (filters.includes(selectedFilter?._id)) {
+          setSelectedFilter(null);
+        }
+      } else {
+        showToast(message || "Failed to remove filters.", "error");
       }
     } catch (error) {
-      showToast("Error removing filter!", "error");
+      const msg =
+        error?.response?.data?.message || "Unexpected error occurred while removing filter!";
+      showToast(msg, "error");
     }
   };
 
-
-  // Apply the selected filters to stocks
   const applyFilters = async () => {
     if (filters.length === 0) {
       showToast("Please select at least one filter!", "warning");
       return;
     }
+
     setLoading(true);
     showToast("Applying filters...", "info");
 
     try {
       const response = await axios.post(`${host}apply-filters`, { filterIds: filters });
+      const { status, message, data } = response.data;
 
-      if (!response.data || !response.data.passed_stocks || !response.data.failed_stocks) {
-        showToast("Invalid response from server!", "error");
+      if (status !== "success" || !data) {
+        showToast(message || "Invalid response from server!", "error");
         return;
       }
 
-      setFilteredStocks(response.data.passed_stocks);
-      setUnfilteredStocks(response.data.failed_stocks);
+      setFilteredStocks(data.passed_stocks || []);
+      setUnfilteredStocks(data.failed_stocks || []);
 
-      showToast("Filters applied successfully!", "success");
+      showToast(message || "Filters applied successfully!", "success");
     } catch (error) {
-      showToast(`Error applying filters! ${error}`, "error");
+      setFilteredStocks([]);
+      setUnfilteredStocks([]);
+      const msg =
+        error?.response?.data?.message || "Unexpected error occurred while applying filters!";
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   };
 
 
-
   return (
-    <div className="h-screen bg-gray-50 p-8 grid grid-cols-2 gap-6" style={{ gridTemplateRows: "65% 35%" }}>
-      {/* Toast Notification Component */}
-      {/* 🔹 Dashboard Link at the Top */}
-      <div className="absolute top-1  left-4">
-        <button onClick={() => navigate("/dashboard")} className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
-          <ArrowLeft size={18} />
-          <span>Back to Dashboard</span>
-        </button>
-      </div>
-      {/* Full-screen loading overlay */}
-      {loading && (
-        <div className="absolute inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
-          <div className="flex items-center space-x-2 text-white text-lg">
-            <Loader className="animate-spin h-6 w-6" />
-            <span>Applying filters, please wait...</span>
-          </div>
-        </div>
-      )}
-
-
-      {/* Available Filters */}
-      <div className="bg-white rounded-lg shadow flex flex-col">
-        <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold flex items-center">
-            <Filter className="mr-2 h-5 w-5" />
-            Available Filters
-          </h2>
-        </div>
-
-        <div className="p-4 space-y-2 flex-1 overflow-y-auto">
-          {availableFilters.length > 0 &&
-            availableFilters.map((filter) => (
-              <div
-                key={filter._id}
-                className="flex items-center p-2 rounded-md hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleFilterToggle(filter._id, filter.function_code)} // Pass filter ID and function code
-              >
-                <div
-                  className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${filters.includes(filter._id) ? "bg-blue-500 border-blue-500" : "bg-white border-gray-300"
-                    }`}
-                >
-                  {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
-                </div>
-                <span className="text-sm">{filter.function_name}</span>
-              </div>
-            ))}
-          {selectedFilter && (
-            <div className="bg-white rounded-lg shadow p-4 mt-4">
-              <h3 className="text-xl font-semibold mb-2">Function Code</h3>
-              <pre className="bg-gray-100 p-4 rounded-md whitespace-pre-wrap">
-                {selectedFilter.function_code}
-              </pre>
-            </div>
-          )}
-        </div>
-
-        <div className="p-4 border-t">
+    <>
+      <div className="min-h-screen bg-gray-50 p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 grid-rows-[auto_auto_auto_auto] md:grid-rows-[1fr_1fr] gap-4 md:gap-6 overflow-auto">
+        {/* 🔹 Back to Dashboard */}
+        <div className="absolute top-2 left-4 z-50">
           <button
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
-            onClick={applyFilters}
+            onClick={() => navigate("/dashboard")}
+            className="text-blue-600 hover:text-blue-800 flex items-center space-x-1"
           >
-            <Filter className="mr-2 h-4 w-4" />
-            Apply Filters
+            <ArrowLeft size={18} />
+            <span className="text-sm md:text-base">Back to Dashboard</span>
           </button>
         </div>
-      </div>
 
-      {/* Create Filters */}
-      <div className="bg-white rounded-lg shadow flex flex-col">
-        <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold flex items-center">
-            <Plus className="mr-2 h-5 w-5" />
-            Create Filters
-          </h2>
-        </div>
-        <div className="p-4 flex-1 flex flex-col h-full">
-          <AceEditor
-            placeholder="Write your Python code here"
-            mode="python"
-            theme="github"
-            name="pythonEditor"
-            onLoad={(editor) => console.log("Editor loaded")}
-            onChange={(newCode) => setCodeInput(newCode)}
-            fontSize={14}
-            showPrintMargin={true}
-            showGutter={true}
-            highlightActiveLine={true}
-            value={codeInput}
-            width="100%"
-            height="100%"
-            setOptions={{
-              enableBasicAutocompletion: true, // Enable basic autocomplete
-              enableLiveAutocompletion: true,  // Enable live autocomplete as you type
-              enableSnippets: false,
-              showLineNumbers: true,
-              tabSize: 2,
-            }}
-          />
-
-          <div className="flex space-x-2 mt-4">
-            <button
-              className="px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center"
-              onClick={handleAddFilter}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add
-            </button>
-            <button
-              className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md flex items-center"
-              onClick={handleRemoveFilter}
-            >
-              <Minus className="mr-2 h-4 w-4" />
-              Remove
-            </button>
+        {/* 🔄 Loading Overlay */}
+        {loading && (
+          <div className="absolute inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+            <div className="flex items-center space-x-2 text-white text-lg">
+              <Loader className="animate-spin h-6 w-6" />
+              <span>Applying filters, please wait...</span>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
 
-
-      {/* Filtered Stocks */}
-      <div className="bg-white rounded-lg shadow max-h-64 flex flex-col">
-        <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold flex items-center">
-            <Check className="mr-2 h-5 w-5" />
-            Filtered Stocks
-          </h2>
-        </div>
-
-        {/* Isolated scrollable container */}
-        <div className="p-4 overflow-y-auto">
-          <div className="flex flex-wrap gap-2">
-            {filteredStocks.map((stock) => (
-              <div
-                key={stock}
-                className="px-3 py-1.5 bg-green-100 rounded-md text-sm max-w-[100px] truncate"
-              >
-                {stock}
+        {/* Available Filters */}
+        <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <Filter className="mr-2 h-5 w-5" />
+              Available Filters
+            </h2>
+          </div>
+          <div className="p-3 space-y-2 flex-1 overflow-auto">
+            {availableFilters.length > 0 ? (
+              availableFilters.map((filter) => (
+                <div
+                  key={filter._id}
+                  className="flex items-center p-2 rounded-md hover:bg-gray-50 cursor-pointer"
+                  onClick={() => handleFilterToggle(filter._id, filter.function_code)}
+                >
+                  <div
+                    className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${
+                      filters.includes(filter._id)
+                        ? "bg-blue-500 border-blue-500"
+                        : "bg-white border-gray-300"
+                    }`}
+                  >
+                    {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
+                  </div>
+                  <span className="text-sm">{filter.function_name}</span>
+                </div>
+              ))
+            ) : (
+              <div className="text-gray-500 text-sm text-center mt-4">
+                No filters available. Please add a filter to begin.
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
+            )}
 
-
-
-      {/* Unfiltered Stocks */}
-      <div className="bg-white rounded-lg shadow max-h-64 flex flex-col">
-        <div className="px-6 py-4 border-b">
-          <h2 className="text-xl font-semibold flex items-center">
-            <X className="mr-2 h-5 w-5" />
-            Stocks That Do Not Match Filter Criteria
-          </h2>
-        </div>
-
-        <div className="p-4 overflow-y-auto">
-          <div className="flex flex-wrap gap-2">
-            {unfilteredStocks.map((stock) => (
-              <div
-                key={stock}
-                className="px-3 py-1.5 bg-red-100 rounded-md text-sm max-w-[100px] truncate"
-              >
-                {stock}
+            {selectedFilter && (
+              <div className="bg-white rounded-lg shadow p-4 mt-4">
+                <h3 className="text-lg md:text-xl font-semibold mb-2">Function Code</h3>
+                <pre className="bg-gray-100 p-4 rounded-md whitespace-pre-wrap max-h-60 overflow-auto text-sm">
+                  {selectedFilter.function_code}
+                </pre>
               </div>
-            ))}
+            )}
+          </div>
+          <div className="p-4 border-t">
+            <button
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
+              onClick={applyFilters}
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Apply Filters
+            </button>
+          </div>
+        </div>
+
+        {/* Create Filters */}
+        <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <Plus className="mr-2 h-5 w-5" />
+              Create Filters
+            </h2>
+          </div>
+          <div className="p-3 flex flex-col flex-1 overflow-auto">
+            <div className="w-full" style={{ height: "250px" }}>
+              <AceEditor
+                placeholder="Write your Python code here"
+                mode="python"
+                theme="github"
+                name="pythonEditor"
+                onLoad={(editor) => console.log("Editor loaded")}
+                onChange={(newCode) => setCodeInput(newCode)}
+                fontSize={14}
+                showPrintMargin={true}
+                showGutter={true}
+                highlightActiveLine={true}
+                value={codeInput}
+                width="100%"
+                height="100%"
+                setOptions={{
+                  enableBasicAutocompletion: true,
+                  enableLiveAutocompletion: true,
+                  enableSnippets: false,
+                  showLineNumbers: true,
+                  tabSize: 2,
+                }}
+              />
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 mt-4">
+              <button
+                className="w-full sm:w-auto px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center justify-center"
+                onClick={handleAddFilter}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add
+              </button>
+              <button
+                className="w-full sm:w-auto px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md flex items-center justify-center"
+                onClick={handleRemoveFilter}
+              >
+                <Minus className="mr-2 h-4 w-4" />
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Filtered Stocks */}
+        <div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <Check className="mr-2 h-5 w-5" />
+              Filtered Stocks
+            </h2>
+          </div>
+          <div className="p-3">
+            <div className="flex flex-wrap gap-2">
+              {filteredStocks.map((stock) => (
+                <div
+                  key={stock}
+                  className="px-3 py-1.5 bg-green-100 rounded-md text-sm max-w-[100px] truncate"
+                >
+                  {stock}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Unfiltered Stocks */}
+        <div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <X className="mr-2 h-5 w-5" />
+              Stocks That Do Not Match Filter Criteria
+            </h2>
+          </div>
+          <div className="p-3">
+            <div className="flex flex-wrap gap-2">
+              {unfilteredStocks.map((stock) => (
+                <div
+                  key={stock}
+                  className="px-3 py-1.5 bg-red-100 rounded-md text-sm max-w-[100px] truncate"
+                >
+                  {stock}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-
 
       <ToastContainer
         position="top-right"
@@ -403,10 +448,9 @@ export default function FilterInterface() {
         pauseOnFocusLoss={false}
         draggable={false}
         pauseOnHover
-        style={{ zIndex: 9999, position: "fixed" }} // Ensures no layout shift
+        style={{ zIndex: 9999, position: "fixed" }}
       />
-
-    </div>
+    </>
   );
 }
 
