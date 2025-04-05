@@ -405,11 +405,11 @@ export default function FilterInterface() {
             <div className="flex flex-wrap gap-2">
               {filteredStocks.map((stock) => (
                 <div
-                  key={stock}
-                  className="px-3 py-1.5 bg-green-100 rounded-md text-sm max-w-[100px] truncate"
-                >
-                  {stock}
-                </div>
+                key={stock}
+                className="px-3 py-1.5 bg-green-100 rounded-md text-xs break-words whitespace-normal leading-tight text-center"
+              >
+                {stock}
+              </div>             
               ))}
             </div>
           </div>
