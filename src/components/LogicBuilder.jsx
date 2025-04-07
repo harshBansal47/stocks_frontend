@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { Check, X, Filter, Plus, Minus, Loader, ArrowLeft } from "lucide-react";
 import axios from "axios";
-import { Route, useNavigate } from 'react-router-dom'
+import { Switch } from '@headlessui/react'
+import { useNavigate } from 'react-router-dom'
 import AceEditor from "react-ace";
-import { toast, ToastContainer } from "react-toastify";  // ✅ Import Toasts
-import "react-toastify/dist/ReactToastify.css";  // ✅ Toastify CSS 
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
@@ -13,9 +14,10 @@ import { StockTag } from "./StockTooltipComponent";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState([]);  // Selected filters by user
+  const [filters, setFilters] = useState([]);
   const [availableFilters, setAvailableFilters] = useState([]);
-  const fetchFiltersCalled = useRef(false);// All filters available from the database
+  const fetchFiltersCalled = useRef(false);
+  const [applyMultiple, setApplyMultiple] = useState(false);
   const [codeInput, setCodeInput] = useState(`def evaluate_condition2():
     """
     Evaluates the given logical condition based on global variable values.
@@ -27,7 +29,6 @@ export default function FilterInterface() {
     else:
         return "No"
 `);
-  const [stocks, setStocks] = useState([]);
   const [filteredStocks, setFilteredStocks] = useState([]);
   const [unfilteredStocks, setUnfilteredStocks] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
@@ -40,6 +41,9 @@ export default function FilterInterface() {
     else if (type === "warning") toast.warning(message);
     else toast.info(message);
   };
+  function classNames(...classes) {
+    return classes.filter(Boolean).join(' ')
+  }
   // Fetch available filters from the API on component mount
   useEffect(() => {
     if (fetchFiltersCalled.current) return;  // ✅ Prevent duplicate calls
@@ -109,80 +113,108 @@ export default function FilterInterface() {
   const handleAddFilter = async () => {
     if (!codeInput.trim()) return;
 
-    const functionNameMatch = codeInput.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
-    if (!functionNameMatch) {
-      showToast("Invalid function format!", "warning");
+    // Extract all function definitions
+    const functionDefs = codeInput
+  .split(/(?=^def\s+)/gm)
+  .map(def => def.trim())
+  .filter(def => def.startsWith("def"));
+
+    if (!functionDefs || functionDefs.length === 0) {
+      showToast("No valid function definitions found!", "warning");
       return;
     }
-
-    const functionName = functionNameMatch[1];
-
-    // ✅ Extract variables from codeInput before sending
-    const extractVariablesFromFunctionCode = (code) => {
-      const noStrings = code
-        .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
-
-      const tokens = noStrings
-        .split(/[^A-Za-z0-9_]+/)
-        .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
-
-      const keywords = new Set([
-        "def", "if", "else", "return", "and", "or", "not", "True", "False"
-      ]);
-
-      // Extract the function name
-      const funcNameMatch = code.match(/def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
-      const functionName = funcNameMatch?.[1];
-
-      return [...new Set(tokens.filter(
-        (t) =>
-          !keywords.has(t) &&
-          !t.startsWith("evaluate_") &&
-          t !== "Mom" &&
-          t !== functionName
-      ))];
-    };
-
-
-    const usedVariables = extractVariablesFromFunctionCode(codeInput);
-    console.log("Extracted variables:", usedVariables);
-
+  
+    const functions = functionDefs.map(codeBlock => {
+      const nameMatch = codeBlock.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+      const name = nameMatch?.[1] || "unknown_func";
+  
+      const variables = extractVariablesFromFunctionCode(codeBlock, name);
+      return {
+        function_name: name,
+        function_code: codeBlock,
+        variables
+      };
+    });
+  
+    // 🔹 Create group name by joining function names (can also be user-defined later)
+    const groupName = functions.map(f => f.function_name).join("_");
+  
+    const payload = applyMultiple
+      ? {
+          apply_multiple: true,
+          function_name: groupName, // used as group_name in backend
+          functions
+        }
+      : {
+          function_name: functions[0].function_name,
+          function_code: functions[0].function_code,
+          variables: functions[0].variables,
+          apply_multiple: false
+        };
+  
     try {
       showToast("Adding filter...", "info");
-
-      const response = await axios.post(`${host}save-filter`, {
-        function_code: codeInput,
-        function_name: functionName,
-        variables: usedVariables,
-      });
-
+  
+      const response = await axios.post(`${host}save-filter`, payload);
       const { status, message, data } = response.data;
-
+  
       if (status === "success") {
         showToast(message || "Filter added successfully!", "success");
-
-        setAvailableFilters((prev) => [
-          ...prev,
-          {
-            _id: data?.filter_id,
-            function_name: functionName,
-            function_code: codeInput,
-          },
-        ]);
-        // Optional UX polish: auto-select or auto-scroll to the new filter
-        setSelectedFilter({ _id: data?.filter_id, function_code: codeInput });
+  
+        if (applyMultiple) {
+          const newGroup = {
+            _id: data.group_id,
+            function_name: groupName,
+            function_code: functions.map(f => f.function_code).join("\n\n"),
+            isGroup: true,
+            filter_ids: data.filter_ids
+          };
+          setAvailableFilters(prev => [...prev, newGroup]);
+          setSelectedFilter(newGroup);
+        } else {
+          const newFilter = {
+            _id: data.filter_id,
+            function_name: functions[0].function_name,
+            function_code: functions[0].function_code,
+            isGroup: false
+          };
+          setAvailableFilters(prev => [...prev, newFilter]);
+          setSelectedFilter(newFilter);
+        }
+  
         setCodeInput("");
       } else {
         showToast(message || "Failed to add filter.", "error");
       }
-
+  
     } catch (error) {
-      const msg =
-        error?.response?.data?.message || "Unexpected error occurred while adding filter!";
+      const msg = error?.response?.data?.message || "Unexpected error occurred while adding filter!";
       showToast(msg, "error");
     }
-
   };
+  
+  
+  // Helper to extract variables
+  const extractVariablesFromFunctionCode = (code, currentFunctionName) => {
+    const noStrings = code
+      .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
+  
+    const tokens = noStrings
+      .split(/[^A-Za-z0-9_]+/)
+      .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
+  
+    const keywords = new Set([
+      "def", "if", "else", "return", "and", "or", "not", "True", "False"
+    ]);
+  
+    return [...new Set(tokens.filter(
+      (t) =>
+        !keywords.has(t) &&
+        !t.startsWith("evaluate_") &&
+        t !== currentFunctionName
+    ))];
+  };
+  
 
 
   const handleFilterToggle = (filterId, function_code) => {
@@ -309,8 +341,8 @@ export default function FilterInterface() {
                 >
                   <div
                     className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${filters.includes(filter._id)
-                        ? "bg-blue-500 border-blue-500"
-                        : "bg-white border-gray-300"
+                      ? "bg-blue-500 border-blue-500"
+                      : "bg-white border-gray-300"
                       }`}
                   >
                     {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
@@ -347,11 +379,34 @@ export default function FilterInterface() {
         {/* Create Filters */}
         <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">
           <div className="px-4 py-3 border-b">
-            <h2 className="text-lg md:text-xl font-semibold flex items-center">
-              <Plus className="mr-2 h-5 w-5" />
-              Create Filters
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg md:text-xl font-semibold flex items-center">
+                <Plus className="mr-2 h-5 w-5" />
+                Create Filters
+              </h2>
+
+              {/* Toggle Switch */}
+              <div className="flex items-center space-x-3">
+                <span className="text-sm text-gray-800">Apply Multiple</span>
+                <Switch
+                  checked={applyMultiple}
+                  onChange={setApplyMultiple}
+                  className={classNames(
+                    applyMultiple ? 'bg-blue-600' : 'bg-gray-300',
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none'
+                  )}
+                >
+                  <span
+                    className={classNames(
+                      applyMultiple ? 'translate-x-6' : 'translate-x-1',
+                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform'
+                    )}
+                  />
+                </Switch>
+              </div>
+            </div>
           </div>
+
           <div className="p-3 flex flex-col flex-1 overflow-auto">
             <div className="w-full" style={{ height: "250px" }}>
               <AceEditor
@@ -399,44 +454,44 @@ export default function FilterInterface() {
         {/* Filtered Stocks */}
         {/* Filtered Stocks */}
         <div className="bg-white rounded-lg shadow w-full max-h-[300px] overflow-auto">
-  {/* Sticky Header */}
-  <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
-    <h2 className="text-lg md:text-xl font-semibold flex items-center">
-      <Check className="mr-2 h-5 w-5" />
-      Filtered Stocks
-    </h2>
-  </div>
+          {/* Sticky Header */}
+          <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <Check className="mr-2 h-5 w-5" />
+              Filtered Stocks
+            </h2>
+          </div>
 
-  {/* Proper Scrollable Area with Spacer */}
-  <div className="p-3 pt-6"> {/* pt-6 = space for tooltip above top stocks */}
-    <div className="flex flex-wrap gap-2 ml-4 mb-4">
-      {filteredStocks.map((stock) => (
-        <StockTag key={stock.symbol} stock={stock} isPassed={true} />
-      ))}
-    </div>
-  </div>
-</div>
+          {/* Proper Scrollable Area with Spacer */}
+          <div className="p-3 pt-6"> {/* pt-6 = space for tooltip above top stocks */}
+            <div className="flex flex-wrap gap-2 ml-4 mb-4">
+              {filteredStocks.map((stock) => (
+                <StockTag key={stock.symbol} stock={stock} isPassed={true} />
+              ))}
+            </div>
+          </div>
+        </div>
 
 
-{/* Unfiltered Stocks */}
-<div className="bg-white rounded-lg shadow w-full max-h-[300px] overflow-auto">
-  {/* Sticky Header */}
-  <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
-    <h2 className="text-lg md:text-xl font-semibold flex items-center">
-      <X className="mr-2 h-5 w-5" />
-      Stocks That Do Not Match Filter Criteria
-    </h2>
-  </div>
+        {/* Unfiltered Stocks */}
+        <div className="bg-white rounded-lg shadow w-full max-h-[300px] overflow-auto">
+          {/* Sticky Header */}
+          <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center">
+              <X className="mr-2 h-5 w-5" />
+              Stocks That Do Not Match Filter Criteria
+            </h2>
+          </div>
 
-  {/* Scrollable content with spacing top/bottom */}
-  <div className="p-3 pt-6 pb-6">
-    <div className="flex flex-wrap gap-2 ml-4 mb-4">
-      {unfilteredStocks.map((stock) => (
-        <StockTag key={stock.symbol} stock={stock} isPassed={false} />
-      ))}
-    </div>
-  </div>
-</div>
+          {/* Scrollable content with spacing top/bottom */}
+          <div className="p-3 pt-6 pb-6">
+            <div className="flex flex-wrap gap-2 ml-4 mb-4">
+              {unfilteredStocks.map((stock) => (
+                <StockTag key={stock.symbol} stock={stock} isPassed={false} />
+              ))}
+            </div>
+          </div>
+        </div>
 
       </div>
 
