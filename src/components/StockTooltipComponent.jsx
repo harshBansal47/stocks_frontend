@@ -12,11 +12,15 @@ export const StockTag = ({ stock, isPassed }) => {
     </div>
   );
 
-  const bgColor = isPassed ? "bg-green-100 hover:bg-green-200" : "bg-red-100 hover:bg-red-200";
+  const bgColor = isPassed
+    ? "bg-green-100 hover:bg-green-200"
+    : "bg-red-100 hover:bg-red-200";
 
   return (
     <CustomTooltip content={tooltipContent}>
-      <div className={`px-3 py-1.5 ${bgColor} rounded-md text-xs text-center cursor-pointer transition`}>
+      <div
+        className={`px-3 py-1.5 ${bgColor} rounded-md text-xs text-center cursor-pointer transition-colors duration-150 ease-in-out`}
+      >
         {stock.symbol}
       </div>
     </CustomTooltip>

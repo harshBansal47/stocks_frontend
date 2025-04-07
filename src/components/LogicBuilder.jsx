@@ -397,39 +397,40 @@ export default function FilterInterface() {
         </div>
 
         {/* Filtered Stocks */}
-        <div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
-          <div className="px-4 py-3 border-b">
-            <h2 className="text-lg md:text-xl font-semibold flex items-center">
-              <Check className="mr-2 h-5 w-5" />
-              Filtered Stocks
-            </h2>
-          </div>
-          <div className="p-3">
-            <div className="flex flex-wrap gap-2">
-            {filteredStocks.map((stock) => (
-  <StockTag key={stock.symbol} stock={stock}  isPassed={true}/>
-))}
-            </div>
-          </div>
-        </div>
+        {/* Filtered Stocks */}
+<div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
+  <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
+    <h2 className="text-lg md:text-xl font-semibold flex items-center">
+      <Check className="mr-2 h-5 w-5" />
+      Filtered Stocks
+    </h2>
+  </div>
+  <div className="p-3">
+    <div className="flex flex-wrap gap-2">
+      {filteredStocks.map((stock) => (
+        <StockTag key={stock.symbol} stock={stock} isPassed={true} />
+      ))}
+    </div>
+  </div>
+</div>
 
-        {/* Unfiltered Stocks */}
-        <div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
-          <div className="px-4 py-3 border-b">
-            <h2 className="text-lg md:text-xl font-semibold flex items-center">
-              <X className="mr-2 h-5 w-5" />
-              Stocks That Do Not Match Filter Criteria
-            </h2>
-          </div>
-          <div className="p-3">
-            <div className="flex flex-wrap gap-2">
-            {unfilteredStocks.map((stock) => (
-  <StockTag key={stock.symbol} stock={stock}  isPassed={false}/>
-))}
+{/* Unfiltered Stocks */}
+<div className="bg-white rounded-lg shadow flex flex-col w-full max-h-[300px] overflow-auto">
+  <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
+    <h2 className="text-lg md:text-xl font-semibold flex items-center">
+      <X className="mr-2 h-5 w-5" />
+      Stocks That Do Not Match Filter Criteria
+    </h2>
+  </div>
+  <div className="p-3">
+    <div className="flex flex-wrap gap-2">
+      {unfilteredStocks.map((stock) => (
+        <StockTag key={stock.symbol} stock={stock} isPassed={false} />
+      ))}
+    </div>
+  </div>
+</div>
 
-            </div>
-          </div>
-        </div>
       </div>
 
       <ToastContainer
