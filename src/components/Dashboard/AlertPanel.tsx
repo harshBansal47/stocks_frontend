@@ -1,21 +1,8 @@
 import React from "react";
 import { Bell } from "lucide-react";
+import { AlertPanelProps } from "../interfaces";
 
-interface Alert {
-    id: string | number;
-    type: string;
-    message: string;
-    timestamp: string;
-}
 
-interface AlertPanelProps {
-    show: boolean;
-    onClose: () => void;
-    alertTypes: string[];
-    selectedType: string;
-    setSelectedType: (type: string) => void;
-    alerts: Alert[];
-}
 
 const AlertPanel: React.FC<AlertPanelProps> = ({
     show,

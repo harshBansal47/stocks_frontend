@@ -1,24 +1,7 @@
 import React from "react";
 import { FixedSizeList as List, ListChildComponentProps } from "react-window";
 import PopupModal from "./PopupModel";
-
-interface DhanStock {
-  security_id: string;
-  symbol_name: string;
-  underlying_symbol: string;
-  instrument_type?: string;
-}
-
-interface AddStocksModalProps {
-  show: boolean;
-  onClose: () => void;
-  searchQuery: string;
-  filteredStocks: DhanStock[];
-  selectedStocks: DhanStock[];
-  onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onToggleStock: (stock: DhanStock) => void;
-  onAddStocks: () => void;
-}
+import { AddStocksModalProps } from "../interfaces";
 
 const AddStocksModal: React.FC<AddStocksModalProps> = ({
   show,
@@ -29,6 +12,8 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
   onSearchChange,
   onToggleStock,
   onAddStocks,
+  mode = "watchlist", // default mode
+  bucketName,
 }) => {
   if (!show) return null;
 
@@ -59,8 +44,15 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
     );
   };
 
+  const getModalTitle = () => {
+    if (mode === "bucket") {
+      return `Add Stocks to Bucket${bucketName ? `: ${bucketName}` : ""}`;
+    }
+    return "Add Stocks to Watchlist";
+  };
+
   return (
-    <PopupModal title="Add Stocks" width="500px" onClose={onClose}>
+    <PopupModal title={getModalTitle()} width="500px" onClose={onClose}>
       <input
         type="text"
         placeholder="Search stocks..."

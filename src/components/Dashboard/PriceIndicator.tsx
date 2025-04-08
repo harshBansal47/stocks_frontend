@@ -1,12 +1,8 @@
 import React from "react";
 import { ArrowUp, ArrowDown } from "lucide-react";
+import { PriceIndicatorProps } from "../interfaces";
 
-interface PriceIndicatorProps {
-    label: string;
-    currentPrice: number;
-    priceChange: number;
-    percentageChange: number;
-}
+
 
 const PriceIndicator: React.FC<PriceIndicatorProps> = ({
     label,

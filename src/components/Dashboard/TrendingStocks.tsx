@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { TrendingUp } from "lucide-react";
+import { TrendingStock } from "../interfaces";
 
 // UI Tabs and Filters
 const TABS = ['Gainers', 'Losers', 'Movers by volume', '52 week low', '52 week high'];
@@ -9,17 +10,6 @@ const FILTERS = [
   'Nifty FMCG', 'Bank Nifty', 'Nifty Metal', 'Nifty Midcap', 'Nifty Smallcap'
 ];
 
-// Trending Stock Format
-interface TrendingStock {
-  security_id: string;
-  symbol_name: string;
-  underlying_symbol: string;
-  instrument_type?: string;
-  price: number;
-  change: number;
-  percentage: number;
-  volume: string;
-}
 
 // Mock data for preview/demo
 const MOCK_DATA: TrendingStock[] = [

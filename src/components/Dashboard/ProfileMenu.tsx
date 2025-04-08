@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { User } from "lucide-react";
+import { ProfileMenuProps } from "../interfaces";
 
 // Define props interface
-interface ProfileMenuProps {
-    onLogout: () => void;
-}
 
 const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
     const [isOpen, setIsOpen] = useState<boolean>(false);

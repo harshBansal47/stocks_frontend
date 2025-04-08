@@ -11,6 +11,9 @@ import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
 import { host } from "../utilities/util";
 import { StockTag } from "./StockTooltipComponent";
+import { CalendarDays, Clock } from "lucide-react";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
@@ -18,6 +21,8 @@ export default function FilterInterface() {
   const [availableFilters, setAvailableFilters] = useState([]);
   const fetchFiltersCalled = useRef(false);
   const [applyMultiple, setApplyMultiple] = useState(false);
+  const [enableBacktest, setEnableBacktest] = useState(false);
+  const [backtestDate, setBacktestDate] = useState(null);
   const [codeInput, setCodeInput] = useState(`def evaluate_condition2():
     """
     Evaluates the given logical condition based on global variable values.
@@ -115,19 +120,19 @@ export default function FilterInterface() {
 
     // Extract all function definitions
     const functionDefs = codeInput
-  .split(/(?=^def\s+)/gm)
-  .map(def => def.trim())
-  .filter(def => def.startsWith("def"));
+      .split(/(?=^def\s+)/gm)
+      .map(def => def.trim())
+      .filter(def => def.startsWith("def"));
 
     if (!functionDefs || functionDefs.length === 0) {
       showToast("No valid function definitions found!", "warning");
       return;
     }
-  
+
     const functions = functionDefs.map(codeBlock => {
       const nameMatch = codeBlock.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
       const name = nameMatch?.[1] || "unknown_func";
-  
+
       const variables = extractVariablesFromFunctionCode(codeBlock, name);
       return {
         function_name: name,
@@ -135,32 +140,32 @@ export default function FilterInterface() {
         variables
       };
     });
-  
+
     // 🔹 Create group name by joining function names (can also be user-defined later)
     const groupName = functions.map(f => f.function_name).join("_");
-  
+
     const payload = applyMultiple
       ? {
-          apply_multiple: true,
-          function_name: groupName, // used as group_name in backend
-          functions
-        }
+        apply_multiple: true,
+        function_name: groupName, // used as group_name in backend
+        functions
+      }
       : {
-          function_name: functions[0].function_name,
-          function_code: functions[0].function_code,
-          variables: functions[0].variables,
-          apply_multiple: false
-        };
-  
+        function_name: functions[0].function_name,
+        function_code: functions[0].function_code,
+        variables: functions[0].variables,
+        apply_multiple: false
+      };
+
     try {
       showToast("Adding filter...", "info");
-  
+
       const response = await axios.post(`${host}save-filter`, payload);
       const { status, message, data } = response.data;
-  
+
       if (status === "success") {
         showToast(message || "Filter added successfully!", "success");
-  
+
         if (applyMultiple) {
           const newGroup = {
             _id: data.group_id,
@@ -181,32 +186,32 @@ export default function FilterInterface() {
           setAvailableFilters(prev => [...prev, newFilter]);
           setSelectedFilter(newFilter);
         }
-  
+
         setCodeInput("");
       } else {
         showToast(message || "Failed to add filter.", "error");
       }
-  
+
     } catch (error) {
       const msg = error?.response?.data?.message || "Unexpected error occurred while adding filter!";
       showToast(msg, "error");
     }
   };
-  
-  
+
+
   // Helper to extract variables
   const extractVariablesFromFunctionCode = (code, currentFunctionName) => {
     const noStrings = code
       .replace(/("""[\s\S]*?""")|('''[\s\S]*?''')|(["'])(?:(?!\3)[^\\]|\\.)*?\3/g, "");
-  
+
     const tokens = noStrings
       .split(/[^A-Za-z0-9_]+/)
       .filter((token) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(token));
-  
+
     const keywords = new Set([
       "def", "if", "else", "return", "and", "or", "not", "True", "False"
     ]);
-  
+
     return [...new Set(tokens.filter(
       (t) =>
         !keywords.has(t) &&
@@ -214,7 +219,7 @@ export default function FilterInterface() {
         t !== currentFunctionName
     ))];
   };
-  
+
 
 
   const handleFilterToggle = (filterId, function_code) => {
@@ -275,7 +280,15 @@ export default function FilterInterface() {
     showToast("Applying filters...", "info");
 
     try {
-      const response = await axios.post(`${host}apply-filters`, { filterIds: filters });
+      const payload = {
+        filterIds: filters,
+      };
+
+      if (enableBacktest && backtestDate) {
+        payload.backtest_at = backtestDate.toISOString();
+      }
+
+      const response = await axios.post(`${host}apply-filters`, payload);
       const { status, message, data } = response.data;
 
       if (status !== "success" || !data) {
@@ -291,7 +304,8 @@ export default function FilterInterface() {
       setFilteredStocks([]);
       setUnfilteredStocks([]);
       const msg =
-        error?.response?.data?.message || "Unexpected error occurred while applying filters!";
+        error?.response?.data?.message ||
+        "Unexpected error occurred while applying filters!";
       showToast(msg, "error");
     } finally {
       setLoading(false);
@@ -324,13 +338,26 @@ export default function FilterInterface() {
         )}
 
         {/* Available Filters */}
-        <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">
-          <div className="px-4 py-3 border-b">
+        <div className="bg-white rounded-lg shadow flex flex-col w-full h-[500px] overflow-hidden">
+          <div className="px-4 py-3 border-b flex justify-between items-center">
             <h2 className="text-lg md:text-xl font-semibold flex items-center">
               <Filter className="mr-2 h-5 w-5" />
               Available Filters
             </h2>
+            <div className="flex items-center space-x-2 text-xs text-gray-600">
+              <label htmlFor="enableBacktest" className="flex items-center cursor-pointer">
+                <input
+                  id="enableBacktest"
+                  type="checkbox"
+                  checked={enableBacktest}
+                  onChange={() => setEnableBacktest(!enableBacktest)}
+                  className="mr-2"
+                />
+                Backtest
+              </label>
+            </div>
           </div>
+
           <div className="p-3 space-y-2 flex-1 overflow-auto">
             {availableFilters.length > 0 ? (
               availableFilters.map((filter) => (
@@ -364,17 +391,71 @@ export default function FilterInterface() {
                 </pre>
               </div>
             )}
+
+            {/* 🧪 Backtest datetime picker */}
+            {enableBacktest && (
+              <div className="bg-gray-50 border rounded-md p-3 space-y-2 mt-2">
+                <label className="text-sm font-medium flex items-center text-gray-600">
+                  <CalendarDays className="mr-2 w-4 h-4" />
+                  Select Backtest Date & Time
+                </label>
+
+                {/* 🔧 Relative wrapper to help with placement */}
+                <div className="relative">
+                
+<DatePicker
+  selected={backtestDate}
+  onChange={(date) => setBacktestDate(date)}
+  showTimeSelect
+  timeFormat="HH:mm"
+  timeIntervals={15}
+  timeCaption="Time"
+  dateFormat="dd MMM yyyy, h:mm aa"
+  placeholderText="Select date and time"
+  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition"
+  maxDate={new Date()}
+  showMonthDropdown
+  showYearDropdown
+  dropdownMode="select"
+  yearDropdownItemNumber={80}
+  popperPlacement="bottom-start"
+  popperProps={{
+    modifiers: [
+      {
+        name: "preventOverflow",
+        options: {
+          boundary: "viewport",
+          padding: 10,
+        },
+      },
+      {
+        name: "offset",
+        options: {
+          offset: [0, 10],
+        },
+      },
+    ],
+  }}
+/>
+
+
+                </div>
+              </div>
+            )}
+
           </div>
+
           <div className="p-4 border-t">
             <button
               className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
               onClick={applyFilters}
             >
               <Filter className="mr-2 h-4 w-4" />
-              Apply Filters
+              {enableBacktest ? "Backtest Strategy" : "Apply Filters"}
             </button>
           </div>
         </div>
+
 
         {/* Create Filters */}
         <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">

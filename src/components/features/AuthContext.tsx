@@ -1,10 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { AuthContextType } from "../interfaces";
 
-interface AuthContextType {
-  isAuthenticated: boolean;
-  login: () => void;
-  logout: () => void;
-}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 

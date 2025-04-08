@@ -1,12 +1,7 @@
 import React, { ReactNode } from "react";
 import { X } from "lucide-react";
+import { PopupModalProps } from "../interfaces";
 
-interface PopupModalProps {
-    title: string;
-    width?: string;
-    onClose: () => void;
-    children: ReactNode;
-}
 
 const PopupModal: React.FC<PopupModalProps> = ({ title, width = "500px", onClose, children }) => {
     return (
