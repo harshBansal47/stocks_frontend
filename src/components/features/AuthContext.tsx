@@ -1,39 +1,96 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { AuthContextType } from "../interfaces";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from 'react';
+import { jwtDecode } from "jwt-decode";
 
+interface JwtPayload {
+  exp: number;
+  userId: string;
+  phone: string;
+  role: string;
+}
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+interface AuthContextType {
+  user: {
+    userId: string;
+    phone: string;
+    role: string;
+  } | null;
+  token: string | null;
+  login: (token: string, userData: { userId: string; phone: string; role: string }) => void;
+  logout: () => void;
+  isAuthenticated: boolean;
+}
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem("token") !== null; // Check for auth token
-  });
+const AuthContext = createContext<AuthContextType | null>(null);
 
-  const login = () => {
-    localStorage.setItem("token", "user-authenticated");
-    setIsAuthenticated(true);
+// Utility to decode JWT and check if expired
+const getDecodedToken = (token: string | null): JwtPayload | null => {
+  try {
+    if (!token) return null;
+    const decoded: JwtPayload = jwtDecode(token);
+    if (decoded.exp * 1000 < Date.now()) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+};
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [user, setUser] = useState<AuthContextType['user']>(null);
+
+  useEffect(() => {
+    const decoded = getDecodedToken(token);
+    if (decoded) {
+      setUser({
+        userId: decoded.userId,
+        phone: decoded.phone,
+        role: decoded.role,
+      });
+    } else {
+      logout(); // Remove invalid/expired token
+    }
+  }, [token]);
+
+  const login = (
+    newToken: string,
+    userData: { userId: string; phone: string; role: string }
+  ) => {
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    setUser(userData);
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
-    setIsAuthenticated(false);
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
   };
 
-  useEffect(() => {
-    setIsAuthenticated(localStorage.getItem("token") !== null);
-  }, []);
-
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        login,
+        logout,
+        isAuthenticated: !!token && !!user,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () => {
+export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };

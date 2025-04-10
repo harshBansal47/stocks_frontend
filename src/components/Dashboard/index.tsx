@@ -16,6 +16,9 @@ import { useAlertPanel } from "../hooks/useAlertPanel";
 import { useDashboardState } from "../hooks/useDashboardState";
 import { DhanStock } from "../interfaces";
 import { UseWatchlistManager } from "../hooks/useWatchListManager";
+import { useTokenManager } from "../hooks/useTokenManager";
+import { Button } from "@headlessui/react";
+import AddTokenModal from "../AddTokenModel";
 
 export default function ProfessionalInterface() {
   const navigate = useNavigate();
@@ -28,8 +31,17 @@ export default function ProfessionalInterface() {
   const [selectedBucketName, setSelectedBucketName] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [expandedBucketId, setExpandedBucketId] = useState<string | null>(null);
-
-
+  const [currentUserId, setCurrentUserId] = useState("32f32")
+  const [userRole,setUserRole] = useState("admin")
+  const {
+    isModalOpen,
+    openModal,
+    closeModal,
+    isAdmin,
+    formData,
+    handleChange,
+    submitToken,
+  } = useTokenManager(currentUserId, userRole);
   const {
     buckets,
     loadingBuckets,
@@ -164,6 +176,18 @@ export default function ProfessionalInterface() {
           <div className="flex-1 max-w-[45%]">
             <TrendingStocksSection />
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 px-6 pt-4">
+        <Button onClick={openModal}>Add Token </Button>
+        <AddTokenModal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        isAdmin={isAdmin}
+        formData={formData}
+        handleChange={handleChange}
+        submitToken={submitToken}
+      />
         </div>
       </div>
 

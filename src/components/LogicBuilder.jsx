@@ -12,8 +12,11 @@ import "ace-builds/src-noconflict/ext-language_tools";
 import { host } from "../utilities/util";
 import { StockTag } from "./StockTooltipComponent";
 import { CalendarDays, Clock } from "lucide-react";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers';
+import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
+import { TextField } from '@mui/material';
+
 
 export default function FilterInterface() {
   const navigate = useNavigate();
@@ -400,49 +403,26 @@ export default function FilterInterface() {
                   Select Backtest Date & Time
                 </label>
 
-                {/* 🔧 Relative wrapper to help with placement */}
-                <div className="relative">
-                
-<DatePicker
-  selected={backtestDate}
-  onChange={(date) => setBacktestDate(date)}
-  showTimeSelect
-  timeFormat="HH:mm"
-  timeIntervals={15}
-  timeCaption="Time"
-  dateFormat="dd MMM yyyy, h:mm aa"
-  placeholderText="Select date and time"
-  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition"
-  maxDate={new Date()}
-  showMonthDropdown
-  showYearDropdown
-  dropdownMode="select"
-  yearDropdownItemNumber={80}
-  popperPlacement="bottom-start"
-  popperProps={{
-    modifiers: [
-      {
-        name: "preventOverflow",
-        options: {
-          boundary: "viewport",
-          padding: 10,
-        },
-      },
-      {
-        name: "offset",
-        options: {
-          offset: [0, 10],
-        },
-      },
-    ],
-  }}
-/>
-
-
-                </div>
+                <LocalizationProvider dateAdapter={AdapterLuxon}>
+                  <DateTimePicker
+                    label={null}
+                    value={backtestDate}
+                    onChange={(newDate) => setBacktestDate(newDate)}
+                    maxDateTime={new Date()}
+                    minutesStep={15}
+                    ampm
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        fullWidth
+                        size="small"
+                        className="!text-sm !bg-white !rounded-md"
+                      />
+                    )}
+                  />
+                </LocalizationProvider>
               </div>
             )}
-
           </div>
 
           <div className="p-4 border-t">
