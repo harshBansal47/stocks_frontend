@@ -96,7 +96,10 @@ export interface AddStocksModalProps {
     onAddStocks: () => void;
     mode?: "watchlist" | "bucket";
     bucketName?: string;
+    selectedCategory?: string;
+    onCategoryChange?: (category: string) => void;
   }
+  
   export interface ConfirmationModalProps {
     title: string;
     message: string;

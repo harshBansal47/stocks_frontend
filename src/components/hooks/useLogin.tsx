@@ -9,8 +9,10 @@ export function useLoginFlow() {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showSetPinLink, setShowSetPinLink] = useState(false);
 
   const handleOtpRequest = async () => {
     setError('');
@@ -44,15 +46,25 @@ export function useLoginFlow() {
     }
   };
 
+
+
   const handlePinVerify = async () => {
     setError('');
     setLoading(true);
+    setShowSetPinLink(false); // reset on every attempt
     try {
       const res = await axios.post(`${host}verify-pin`, { phone, pin });
+      console.log("sdfsdfsdf")
       if (res.data.status === 'success') {
         login(res.data.data.token, res.data.data.user);
       } else {
+        console.log("Came here")
         setError(res.data.message);
+        const msg = res.data.message?.toLowerCase();
+        console.log("msg",msg)
+        if (msg?.includes('pin verification failed') || msg?.includes('wrong pin')) {
+          setShowSetPinLink(true);
+        }
       }
     } catch {
       setError('Login failed.');
@@ -60,14 +72,19 @@ export function useLoginFlow() {
       setLoading(false);
     }
   };
+  
 
   const handlePinSet = async () => {
     setError('');
+    if (pin !== confirmPin) {
+      setError('PINs do not match. Please try again.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await axios.post(`${host}set-pin`, { phone, pin });
       if (res.data.status === 'success') {
-        handlePinVerify();
+        await handlePinVerify();
       } else {
         setError(res.data.message);
       }
@@ -83,14 +100,19 @@ export function useLoginFlow() {
     phone,
     otp,
     pin,
+    confirmPin,
     error,
     loading,
+    setStep,
     setPhone,
     setOtp,
     setPin,
+    setConfirmPin,
     handleOtpRequest,
     handleOtpVerify,
     handlePinVerify,
     handlePinSet,
+    showSetPinLink,
+    setShowSetPinLink
   };
 }

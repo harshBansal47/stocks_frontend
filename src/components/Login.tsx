@@ -1,22 +1,45 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLoginFlow } from './hooks/useLogin';
+import { useAuth } from './features/AuthContext';
+import { useValidateTokenSession } from './hooks/useValidateTokenSession';
+
 
 export default function LoginScreen() {
+  const navigate = useNavigate();
+  const { token, user } = useAuth();
   const {
     step,
     phone,
     otp,
     pin,
+    confirmPin,
     error,
     loading,
     setPhone,
     setOtp,
     setPin,
+    setConfirmPin,
     handleOtpRequest,
     handleOtpVerify,
     handlePinVerify,
     handlePinSet,
+    setStep,
+    showSetPinLink,
+    setShowSetPinLink
   } = useLoginFlow();
+
+  // Automatically validate token and move to pin screen if token is valid
+  useValidateTokenSession(() => {
+    setPhone(user?.phone || '');
+    setStep('pin');
+  });
+
+  useEffect(() => {
+    if (token && user) {
+      navigate('/dashboard');
+    }
+  }, [token, user, navigate]);
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
@@ -33,12 +56,12 @@ export default function LoginScreen() {
 
         {step === 'phone' && (
           <>
-            <label className="block text-sm text-gray-600 mb-2">Phone Number</label>
+            <label className="block text-sm text-gray-600 mb-2">Email</label>
             <input
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Enter your phone"
+              placeholder="Enter your email address"
               className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
             />
             <button
@@ -88,8 +111,16 @@ export default function LoginScreen() {
             >
               {loading ? 'Logging in...' : 'Login'}
             </button>
+
+            {/* Show 'Set new PIN' link if PIN is incorrect */}
+            {showSetPinLink && (
+              <p className="text-sm text-center text-blue-600 mt-4 cursor-pointer hover:underline" onClick={() => setStep('setPin')}>
+                Forgot PIN? Set a new one
+              </p>
+            )}
           </>
         )}
+
 
         {step === 'setPin' && (
           <>
@@ -99,11 +130,19 @@ export default function LoginScreen() {
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               placeholder="Set 6-digit PIN"
+              className="w-full border rounded px-3 py-2 mb-2 focus:outline-none focus:ring focus:border-gray-400"
+            />
+            <label className="block text-sm text-gray-600 mb-2">Confirm PIN</label>
+            <input
+              type="password"
+              value={confirmPin}
+              onChange={(e) => setConfirmPin(e.target.value)}
+              placeholder="Re-enter 6-digit PIN"
               className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
             />
             <button
               onClick={handlePinSet}
-              disabled={loading || pin.length !== 6}
+              disabled={loading || pin.length !== 6 || confirmPin.length !== 6}
               className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition disabled:opacity-50"
             >
               {loading ? 'Saving PIN...' : 'Set PIN & Login'}

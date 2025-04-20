@@ -103,7 +103,7 @@ const TrendingStocksSection: React.FC = () => {
   };
 
   return (
-    <div className="mt-6 px-6 w-full">
+    <div className="mt-2 px-2 w-full">
       <div className="bg-white border border-gray-200 shadow rounded-lg p-4">
         <div className="flex items-center space-x-2 mb-3">
           <h2 className="text-lg font-semibold text-gray-800">Trending Stocks</h2>

@@ -54,9 +54,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         key={stock.security_id}
         className="group flex items-center justify-between text-[11px] px-1 py-1 hover:bg-gray-50 rounded-md transition-all"
       >
-        <div className="flex items-center w-2/5">
+        <div className="flex items-center w-3/5">
           <span className="font-medium text-gray-800 truncate">
-            {stock.underlying_symbol}
+            {stock.symbol_name}
           </span>
         </div>
         <div className="w-1/5 text-right">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -18,10 +18,12 @@ import { DhanStock } from "../interfaces";
 import { UseWatchlistManager } from "../hooks/useWatchListManager";
 import { useTokenManager } from "../hooks/useTokenManager";
 import { Button } from "@headlessui/react";
+import { useAuth } from "../features/AuthContext";
 import AddTokenModal from "../AddTokenModel";
 
 export default function ProfessionalInterface() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   const [showAddStocks, setShowAddStocks] = useState(false);
   const [showAddToBucketPopup, setShowAddToBucketPopup] = useState(false);
@@ -31,8 +33,16 @@ export default function ProfessionalInterface() {
   const [selectedBucketName, setSelectedBucketName] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [expandedBucketId, setExpandedBucketId] = useState<string | null>(null);
-  const [currentUserId, setCurrentUserId] = useState("32f32")
-  const [userRole,setUserRole] = useState("admin")
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setCurrentUserId(user.userId);
+      setUserRole(user.role);
+    }
+  }, [user]);
+
   const {
     isModalOpen,
     openModal,
@@ -41,7 +51,8 @@ export default function ProfessionalInterface() {
     formData,
     handleChange,
     submitToken,
-  } = useTokenManager(currentUserId, userRole);
+  } = useTokenManager(currentUserId || '', userRole || '');
+
   const {
     buckets,
     loadingBuckets,
@@ -66,6 +77,9 @@ export default function ProfessionalInterface() {
     onSearchChange,
     setSearchQuery,
     setFilteredStocks,
+    onCategoryChange,
+    selectedCategory,
+    setSelectedCategory
   } = useStockSearch();
 
   const allAlerts = [
@@ -126,30 +140,31 @@ export default function ProfessionalInterface() {
     setShowAddStocks(true);
   };
 
+
   return (
-    <div className="flex h-screen bg-gray-50">
-     <Sidebar
-  addedStocks={addedStocks}
-  stocksData={stocksData}
-  loadingAddStocks={loadingWatchlist}
-  handleShowAddStocks={handleShowAddStocks}
-  removeStock={removeFromWatchlist}
-  recentOrders={recentOrders}
-  pendingOrders={pendingOrders}
-  failedOrders={failedOrders}
-  setShowSettings={setShowSettings}
-  buckets={buckets}
-  loadingBuckets={loadingBuckets}
-  onCreateBucket={createBucket}
-  onAddToBucket={addStocksToBucket}
-  onRemoveFromBucket={removeStockFromBucket}
-  onDeleteBucket={deleteBucket}
-  showAddBucketPopup={showAddBucketPopup}
-  setShowAddBucketPopup={setShowAddBucketPopup}
-  expandedBucketId={expandedBucketId}
-  setExpandedBucketId={setExpandedBucketId}
-  openAddToBucketPopup={openAddToBucketPopup}
-/>
+    <div className="flex bg-gray-50">
+      <Sidebar
+        addedStocks={addedStocks}
+        stocksData={stocksData}
+        loadingAddStocks={loadingWatchlist}
+        handleShowAddStocks={handleShowAddStocks}
+        removeStock={removeFromWatchlist}
+        recentOrders={recentOrders}
+        pendingOrders={pendingOrders}
+        failedOrders={failedOrders}
+        setShowSettings={setShowSettings}
+        buckets={buckets}
+        loadingBuckets={loadingBuckets}
+        onCreateBucket={createBucket}
+        onAddToBucket={addStocksToBucket}
+        onRemoveFromBucket={removeStockFromBucket}
+        onDeleteBucket={deleteBucket}
+        showAddBucketPopup={showAddBucketPopup}
+        setShowAddBucketPopup={setShowAddBucketPopup}
+        expandedBucketId={expandedBucketId}
+        setExpandedBucketId={setExpandedBucketId}
+        openAddToBucketPopup={openAddToBucketPopup}
+      />
 
       {/* Main Content */}
       <div className="flex-1 h-full bg-white shadow">
@@ -169,26 +184,38 @@ export default function ProfessionalInterface() {
               );
             })}
           </div>
-          <ProfileMenu onLogout={() => console.log("Logging out")} />
+
+          {/* 🔐 Profile & Logout */}
+          <ProfileMenu onLogout={logout} />
         </div>
 
-        <div className="flex flex-wrap gap-2 px-6 pt-4">
-          <div className="flex-1 max-w-[45%]">
+        <div className="flex flex-row px-6 pt-4 gap-4">
+          {/* Left Side: Trending Stocks */}
+          <div className="w-1/2">
             <TrendingStocksSection />
+          </div>
+
+          {/* Right Side: Add Token Section */}
+          <div className="w-1/2">
+            <div className="flex justify-end mb-2">
+              <Button
+                onClick={openModal}
+                className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
+              >
+                Add Token
+              </Button>
+            </div>
+            <AddTokenModal
+              isOpen={isModalOpen}
+              onClose={closeModal}
+              isAdmin={isAdmin}
+              formData={formData}
+              handleChange={handleChange}
+              submitToken={submitToken}
+            />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 px-6 pt-4">
-        <Button onClick={openModal}>Add Token </Button>
-        <AddTokenModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        isAdmin={isAdmin}
-        formData={formData}
-        handleChange={handleChange}
-        submitToken={submitToken}
-      />
-        </div>
       </div>
 
       {/* Floating Buttons */}
@@ -227,6 +254,8 @@ export default function ProfessionalInterface() {
         onSearchChange={onSearchChange}
         onToggleStock={handleStockSelection}
         onAddStocks={handleAddStocks}
+        onCategoryChange={onCategoryChange}
+        selectedCategory={selectedCategory}
         mode="watchlist"
       />
 
@@ -239,9 +268,12 @@ export default function ProfessionalInterface() {
         onSearchChange={onSearchChange}
         onToggleStock={handleStockSelection}
         onAddStocks={handleAddToBucketStocks}
+        onCategoryChange={onCategoryChange}
+        selectedCategory={selectedCategory}
         mode="bucket"
         bucketName={selectedBucketName || ""}
       />
+
 
       <BucketAddModal
         show={showAddBucketPopup}

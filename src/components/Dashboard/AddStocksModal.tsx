@@ -14,12 +14,18 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
   onAddStocks,
   mode = "watchlist", // default mode
   bucketName,
+  onCategoryChange,
+  selectedCategory,
 }) => {
   if (!show) return null;
 
+  const categories = ["Equity", "FNO", "Currency", "Commodity"];
+
   const Row = ({ index, style }: ListChildComponentProps) => {
     const stock = filteredStocks[index];
-    const isSelected = selectedStocks.some((s) => s.security_id === stock.security_id);
+    const isSelected = selectedStocks.some(
+      (s) => s.security_id === stock.security_id
+    );
 
     return (
       <div
@@ -32,7 +38,8 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
         <div className="leading-tight">
           <div className="font-medium">{stock.symbol_name}</div>
           <div className="text-sm text-gray-500">
-            {stock.underlying_symbol} {stock.instrument_type && `• ${stock.instrument_type}`}
+            {stock.underlying_symbol}{" "}
+            {stock.instrument_type && `• ${stock.instrument_type}`}
           </div>
         </div>
         <input
@@ -53,6 +60,7 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
 
   return (
     <PopupModal title={getModalTitle()} width="500px" onClose={onClose}>
+      {/* Search Input */}
       <input
         type="text"
         placeholder="Search stocks..."
@@ -61,6 +69,24 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
         onChange={onSearchChange}
       />
 
+      {/* Category Tabs */}
+      <div className="flex flex-wrap gap-2 my-2">
+        {categories.map((category) => (
+          <button
+            key={category}
+            onClick={() => onCategoryChange?.(category)}
+            className={`px-3 py-1 text-sm rounded border ${
+              selectedCategory === category
+                ? "bg-blue-600 text-white border-blue-600"
+                : "bg-white text-gray-700 border-gray-300"
+            } hover:bg-blue-50`}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      {/* Stock List */}
       <div className="h-64 overflow-y-auto border mt-2">
         {filteredStocks.length > 0 ? (
           <List
@@ -78,6 +104,7 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
         )}
       </div>
 
+      {/* Action Buttons */}
       <div className="flex justify-end space-x-2 mt-4">
         <button
           className="px-4 py-2 text-sm bg-gray-100 rounded-md hover:bg-gray-200"

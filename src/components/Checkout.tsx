@@ -32,11 +32,11 @@ export default function Checkout() {
         const url = domain +"checkout?token=" + token
         axios.get(url).then((res) => {
             const response = res.data
-            console.log(response)
+      
             setSelectedPlan(response ?? responseData);
             setIsLoading(false);
         }).catch((err) => {
-            console.log(err);
+       
             setSelectedPlan(responseData);
             setIsLoading(false);
             setError("There is something wrong with your token please try again.")

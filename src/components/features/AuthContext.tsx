@@ -46,6 +46,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const decoded = getDecodedToken(token);
+    console.log("Got token",decoded)
     if (decoded) {
       setUser({
         userId: decoded.userId,
@@ -53,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         role: decoded.role,
       });
     } else {
-      logout(); // Remove invalid/expired token
+      logout(); 
     }
   }, [token]);
 
@@ -62,6 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     userData: { userId: string; phone: string; role: string }
   ) => {
     localStorage.setItem('token', newToken);
+    localStorage.setItem('userId',userData.userId)
     setToken(newToken);
     setUser(userData);
   };

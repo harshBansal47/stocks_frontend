@@ -1,53 +1,54 @@
 import React, { useEffect, useRef, useState } from "react";
-import { User } from "lucide-react";
+import { ChevronDown, LogOut, User2 } from "lucide-react";
+import { useAuth } from "../features/AuthContext";
 import { ProfileMenuProps } from "../interfaces";
 
-// Define props interface
-
 const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
-    const [isOpen, setIsOpen] = useState<boolean>(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handleClickOutside);
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, []);
-
-    const toggleMenu = () => {
-        setIsOpen((prev) => !prev);
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
     };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    return (
-        <div className="relative" ref={menuRef}>
-            <button
-                type="button"
-                onClick={toggleMenu}
-                className="inline-flex items-center p-1 rounded hover:bg-gray-100 focus:outline-none"
-            >
-                <User className="w-5 h-5 text-[#334155]" />
-            </button>
+  const toggleMenu = () => setIsOpen((prev) => !prev);
 
-            {isOpen && (
-                <div className="absolute right-0 mt-2 w-32 bg-white border border-gray-200 rounded shadow-md">
-                    <button
-                        onClick={onLogout}
-                        className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 focus:outline-none"
-                    >
-                        Logout
-                    </button>
-                </div>
-            )}
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        type="button"
+        onClick={toggleMenu}
+        className="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 hover:bg-gray-200 transition"
+      >
+        <User2 className="w-5 h-5 text-gray-700 mr-1" />
+        <ChevronDown className="w-4 h-4 text-gray-500" />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-50">
+          <div className="px-4 py-3 text-sm text-gray-700">
+            <div><strong>Phone:</strong> {user?.phone || "-"}</div>
+            <div><strong>Role:</strong> {user?.role || "-"}</div>
+          </div>
+          <hr className="my-1" />
+          <button
+            onClick={onLogout}
+            className="w-full flex items-center text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </button>
         </div>
-    );
+      )}
+    </div>
+  );
 };
 
 export default ProfileMenu;
