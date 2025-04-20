@@ -50,7 +50,6 @@ export default function RightSidebar() {
     }
   };
   
-
   return (
     <div className="w-full lg:w-[300px] bg-white shadow rounded-lg p-4 space-y-6 h-fit sticky top-4">
       {/* Buckets Section */}
