@@ -77,7 +77,7 @@ export const useSidebarData = () => {
       toast.error("User ID not found.");
       return;
     }
-
+  
     try {
       const res = await axios.post(`${host}sidebar-settings`, {
         userId,
@@ -85,9 +85,16 @@ export const useSidebarData = () => {
         selectedBots: selectedBot ? [selectedBot] : [],
         selectedFilters,
       });
-
+  
       if (res.data?.status === "success") {
         toast.success("Settings saved!");
+  
+        const { selectedBuckets, selectedBots, selectedFilters } = res.data.data || {};
+  
+        // ✅ Clear and reset all selections based on saved backend state
+        setSelectedBuckets(selectedBuckets || []);
+        setSelectedBot(selectedBots?.[0] || null); // Assuming single selection UI
+        setSelectedFilters(selectedFilters || []);
       } else {
         toast.error(res.data.message || "Submit failed.");
       }
@@ -95,7 +102,7 @@ export const useSidebarData = () => {
       console.error("❌ Submit settings failed:", err);
       toast.error("Submit failed!");
     }
-  };
+  };  
 
   const submitAutoRefresh = async () => {
     try {
@@ -123,8 +130,7 @@ export const useSidebarData = () => {
     selectedFilters,
     setSelectedBot,
     setSelectedFilters,
-    toggleBucket,
-    toggleFilter,
+    setSelectedBuckets,
     submitBucketsAndBots,
     submitAutoRefresh,
     refreshAll: fetchSidebarData,

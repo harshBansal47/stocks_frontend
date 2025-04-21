@@ -2,6 +2,7 @@ import { useSidebarData } from "./hooks/useSidebarHook";
 import toast, { Toaster } from "react-hot-toast";
 import axios from "axios";
 import { host } from "../utilities/util";
+import { useEffect } from "react";
 
 export default function RightSidebar() {
   const {
@@ -14,31 +15,37 @@ export default function RightSidebar() {
     selectedBot,
     selectedFilters,
     setSelectedBot,
-    toggleBucket,
-    toggleFilter,
+    setSelectedBuckets,
+    setSelectedFilters,
     submitBucketsAndBots,
     submitAutoRefresh,
   } = useSidebarData();
 
+
+  useEffect(() => {
+    console.log("Buckets", selectedBuckets)
+    console.log("Filters", selectedFilters)
+  }, [selectedBuckets, selectedFilters])
+
   const handleAutoOrderPlacement = async () => {
     try {
       const userId = localStorage.getItem("userId");
-  
+
       if (!userId) {
         toast.error("User not logged in.");
         return;
       }
-  
+
       if (!selectedBot) {
         toast.error("Please select a bot.");
         return;
       }
-  
+
       const res = await axios.post(`${host}auto-order`, {
         userId,
         selectedBots: [selectedBot],
       });
-  
+
       if (res.data.status === "success") {
         toast.success("✅ Auto order placement triggered!");
       } else {
@@ -49,7 +56,7 @@ export default function RightSidebar() {
       toast.error("❌ Auto order failed.");
     }
   };
-  
+
   return (
     <div className="w-full lg:w-[300px] bg-white shadow rounded-lg p-4 space-y-6 h-fit sticky top-4">
       {/* Buckets Section */}
@@ -61,11 +68,19 @@ export default function RightSidebar() {
               <input
                 type="checkbox"
                 checked={selectedBuckets.includes(bucket._id)}
-                onChange={() => toggleBucket(bucket._id)}
+                onChange={(e) => {
+                  const updated = e.target.checked
+                    ? [...selectedBuckets, bucket._id]
+                    : selectedBuckets.filter((id) => id !== bucket._id);
+                  setSelectedBuckets([...new Set(updated)]);
+                }}
               />
+
+
               <span className="text-sm">{bucket.name}</span>
             </label>
           ))}
+
         </div>
       </div>
 
@@ -97,8 +112,14 @@ export default function RightSidebar() {
               <input
                 type="checkbox"
                 checked={selectedFilters.includes(filter._id)}
-                onChange={() => toggleFilter(filter._id)}
+                onChange={(e) => {
+                  const updated = e.target.checked
+                    ? [...selectedFilters, filter._id]
+                    : selectedFilters.filter((id) => id !== filter._id);
+                  setSelectedFilters([...new Set(updated)]);
+                }}
               />
+
               <span className="text-sm">
                 {filter.function_name}
                 {filter.is_group && (
@@ -107,6 +128,7 @@ export default function RightSidebar() {
               </span>
             </label>
           ))}
+
         </div>
       </div>
 
