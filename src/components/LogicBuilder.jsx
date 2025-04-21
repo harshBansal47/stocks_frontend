@@ -17,10 +17,23 @@ import ManualOrderPopup from "./ManualOrderPopup";
 import { useFilters } from "./hooks/useFilters";
 import OrderSettingsSection from "./OrderSettingsSection";
 import RightSidebar from "./LogicBuilderSidebar";
+import axios from "axios";
+import { host } from "../utilities/util";
+import {
+  Select,
+  MenuItem,
+  Checkbox,
+  ListItemText,
+  InputLabel,
+  FormControl
+} from "@mui/material";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
   const [selectedStock, setSelectedStock] = useState(null);
+  const [buckets, setBuckets] = useState([]);
+  const [selectedBucketIds, setSelectedBucketIds] = useState([]);
+
 
   const {
     filters,
@@ -63,6 +76,20 @@ export default function FilterInterface() {
     langTools.addCompleter(customCompleter);
   }, [variableSuggestions]);
 
+  useEffect(() => {
+    const fetchBuckets = async () => {
+      try {
+        const response = await axios.get(`${host}get-buckets`);
+        const data = response.data;
+        setBuckets(data.data || []);
+      } catch (err) {
+        console.error("Error fetching buckets:", err);
+      }
+    };
+    fetchBuckets();
+  }, []);
+
+
   const classNames = (...classes) => classes.filter(Boolean).join(" ");
 
   return (
@@ -91,12 +118,44 @@ export default function FilterInterface() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
               {/* Available Filters */}
               <div className="bg-white rounded-lg shadow flex flex-col w-full h-[400px] overflow-hidden">
-                <div className="px-4 py-3 border-b flex justify-between items-center">
+                <div className="px-4 py-3 border-b flex flex-col md:flex-row md:justify-between md:items-center space-y-2 md:space-y-0">
                   <h2 className="text-lg md:text-xl font-semibold flex items-center">
                     <Filter className="mr-2 h-5 w-5" /> Available Filters
                   </h2>
-                  <div className="flex items-center space-x-2 text-xs text-gray-600">
-                    <label htmlFor="enableBacktest" className="flex items-center cursor-pointer">
+
+                  <div className="flex items-center space-x-3">
+                    {/* ⬇ Bucket Multi-Select */}
+                    <FormControl sx={{ minWidth: 180 }} size="small">
+                      <InputLabel id="bucket-multi-select-label" className="text-sm">
+                        Select Buckets
+                      </InputLabel>
+                      <Select
+                        labelId="bucket-multi-select-label"
+                        id="bucket-multi-select"
+                        multiple
+                        value={selectedBucketIds}
+                        onChange={(e) => setSelectedBucketIds(e.target.value)}
+                        renderValue={(selected) =>
+                          selected.length === 0
+                            ? "None Selected"
+                            : `${selected.length} selected`
+                        }
+                        label="Select Buckets"
+                        className="bg-white text-xs"
+                      >
+                        {buckets.map((bucket) => (
+                          <MenuItem key={bucket._id} value={bucket._id}>
+                            <Checkbox checked={selectedBucketIds.includes(bucket._id)} />
+                            <ListItemText primary={bucket.name} />
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+
+
+
+                    {/* Backtest Toggle */}
+                    <label htmlFor="enableBacktest" className="flex items-center cursor-pointer text-xs text-gray-600">
                       <input
                         id="enableBacktest"
                         type="checkbox"
@@ -107,6 +166,7 @@ export default function FilterInterface() {
                     </label>
                   </div>
                 </div>
+
 
                 <div className="p-3 space-y-2 flex-1 overflow-auto">
                   {availableFilters.length > 0 ? (
@@ -167,7 +227,7 @@ export default function FilterInterface() {
                 <div className="p-4 border-t">
                   <button
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
-                    onClick={applyFilters}
+                    onClick={() => applyFilters(selectedBucketIds)}
                   >
                     <Filter className="mr-2 h-4 w-4" /> {enableBacktest ? "Backtest Strategy" : "Apply Filters"}
                   </button>

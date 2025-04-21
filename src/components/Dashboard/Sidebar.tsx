@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Loader, Plus, Settings, X } from "lucide-react";
 import { Bucket, ConfirmationModalProps, DhanStock, Order, SidebarProps } from "../interfaces";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+
 
 const Sidebar: React.FC<SidebarProps> = ({
   addedStocks,
@@ -214,35 +214,22 @@ const Sidebar: React.FC<SidebarProps> = ({
                       {bucket.stocks.length === 0 ? (
                         <div className="text-gray-400 italic text-xs mt-2">No stocks in this bucket</div>
                       ) : (
-                        <DragDropContext
-                          onDragEnd={(result) => handleDragEnd(result, bucket.id)}
-                        >
-                          <Droppable droppableId={bucket.id}>
-                            {(provided) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.droppableProps}
-                              >
-                                {bucket.stocks.map((stock, index) => (
-                                  <Draggable draggableId={stock.security_id} index={index} key={stock.security_id}>
-                                    {(provided) => (
-                                      <div
-                                        ref={provided.innerRef}
-                                        {...provided.draggableProps}
-                                        {...provided.dragHandleProps}
-                                      >
-                                        {renderStockRow(stock, () =>
-                                          onRemoveFromBucket(bucket.id, stock.security_id)
-                                        )}
-                                      </div>
-                                    )}
-                                  </Draggable>
-                                ))}
-                                {provided.placeholder}
-                              </div>
-                            )}
-                          </Droppable>
-                        </DragDropContext>
+                        <div className="space-y-1">
+                        {bucket.stocks.length === 0 ? (
+                          <div className="text-gray-400 italic text-xs mt-2">
+                            No stocks in this bucket
+                          </div>
+                        ) : (
+                          bucket.stocks.map((stock) =>
+                            <div key={stock.security_id}>
+                              {renderStockRow(stock, () =>
+                                onRemoveFromBucket(bucket.id, stock.security_id)
+                              )}
+                            </div>
+                          )
+                        )}
+                      </div>
+                      
                       )}
                     </div>
                   )}

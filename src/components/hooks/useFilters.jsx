@@ -146,26 +146,38 @@ export function useFilters() {
     setSelectedFilter(prev => prev && prev._id === filterId ? null : { _id: filterId, function_code });
   };
 
-  const applyFilters = async () => {
+  const applyFilters = async (selected_buckets) => {
     if (filters.length === 0) {
       toast.warning("Please select at least one filter!");
       return;
     }
+  
+    if (!selected_buckets || selected_buckets.length === 0) {
+      toast.warning("Please select at least one bucket!");
+      return;
+    }
+  
     setLoading(true);
     toast.info("Applying filters...");
-
+  
     try {
-      const payload = { filterIds: filters };
-      if (enableBacktest && backtestDate) payload.backtest_at = backtestDate.toISOString();
-
+      const payload = {
+        filterIds: filters,
+        bucketIds: selected_buckets,
+      };
+  
+      if (enableBacktest && backtestDate) {
+        payload.backtest_at = backtestDate.toISOString();
+      }
+  
       const response = await axios.post(`${host}apply-filters`, payload);
       const { status, message, data } = response.data;
-
+  
       if (status !== "success" || !data) {
         toast.error(message || "Invalid response from server!");
         return;
       }
-
+  
       setFilteredStocks(data.passed_stocks || []);
       setUnfilteredStocks(data.failed_stocks || []);
       toast.success(message || "Filters applied successfully!");
@@ -177,6 +189,7 @@ export function useFilters() {
       setLoading(false);
     }
   };
+  
 
   return {
     filters,
