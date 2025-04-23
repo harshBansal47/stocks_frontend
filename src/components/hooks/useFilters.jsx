@@ -16,7 +16,7 @@ export function useFilters() {
   const [loading, setLoading] = useState(false);
   const [enableBacktest, setEnableBacktest] = useState(false);
   const [backtestDate, setBacktestDate] = useState(null);
-
+  const [applyingFilter, setApplyingFilter] = useState(false);
   const fetchFiltersCalled = useRef(false);
 
   useEffect(() => {
@@ -142,10 +142,30 @@ export function useFilters() {
   };
 
   const handleFilterToggle = (filterId, function_code) => {
-    setFilters(prev => prev.includes(filterId) ? prev.filter(id => id !== filterId) : [...prev, filterId]);
-    setSelectedFilter(prev => prev && prev._id === filterId ? null : { _id: filterId, function_code });
-  };
 
+    setFilters(prev => {
+      
+      const isSelected = prev.includes(filterId);
+      const newFilters = isSelected
+        ? prev.filter(id => id !== filterId)
+        : [...prev, filterId];
+        console.log('DATA ', prev)
+      if (selectedFilter && selectedFilter._id === filterId) {
+        if (newFilters.length > 0) {
+          const lastId = newFilters[newFilters.length - 1];
+          const lastCode = availableFilters.find(filter => filter._id === lastId)?.function_code;
+          setSelectedFilter({ _id: lastId, function_code: lastCode });
+        } else {
+          setSelectedFilter(null);
+        }
+      } else if (!isSelected) {
+        setSelectedFilter({ _id: filterId, function_code });
+      }
+  
+      return newFilters;
+    });
+  };
+  
   const applyFilters = async (selected_buckets) => {
     if (filters.length === 0) {
       toast.warning("Please select at least one filter!");
@@ -157,9 +177,9 @@ export function useFilters() {
       return;
     }
   
-    setLoading(true);
-    toast.info("Applying filters...");
-  
+    // setLoading(true);
+    // toast.info("Applying filters...");
+    setApplyingFilter(true);
     try {
       const payload = {
         filterIds: filters,
@@ -186,6 +206,7 @@ export function useFilters() {
       setUnfilteredStocks([]);
       toast.error(error?.response?.data?.message || "Unexpected error occurred while applying filters!");
     } finally {
+      setApplyingFilter(false);
       setLoading(false);
     }
   };
@@ -208,6 +229,8 @@ export function useFilters() {
     setUnfilteredStocks,
     loading,
     setLoading,
+    applyingFilter,
+    setApplyingFilter,
     enableBacktest,
     setEnableBacktest,
     backtestDate,

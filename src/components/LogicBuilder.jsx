@@ -52,13 +52,14 @@ export default function FilterInterface() {
     enableBacktest,
     setEnableBacktest,
     backtestDate,
+    applyingFilter,
     setBacktestDate,
     handleAddFilter,
     handleRemoveFilter,
     handleFilterToggle,
     applyFilters
   } = useFilters();
-
+ 
   const customCompleter = {
     getCompletions: (editor, session, pos, prefix, callback) => {
       if (!prefix) return callback(null, []);
@@ -167,7 +168,6 @@ export default function FilterInterface() {
                   </div>
                 </div>
 
-
                 <div className="p-3 space-y-2 flex-1 overflow-auto">
                   {availableFilters.length > 0 ? (
                     availableFilters.map(filter => (
@@ -188,7 +188,8 @@ export default function FilterInterface() {
                     </div>
                   )}
 
-                  {selectedFilter && (
+                  {
+                  selectedFilter && (
                     <div className="bg-white rounded-lg shadow p-4 mt-4">
                       <h3 className="text-lg md:text-xl font-semibold mb-2">Function Code</h3>
                       <pre className="bg-gray-100 p-4 rounded-md whitespace-pre-wrap max-h-60 overflow-auto text-sm">
@@ -230,7 +231,9 @@ export default function FilterInterface() {
                     onClick={() => applyFilters(selectedBucketIds)}
                   >
                     <Filter className="mr-2 h-4 w-4" /> {enableBacktest ? "Backtest Strategy" : "Apply Filters"}
-                  </button>
+                    {applyingFilter && ' ...'}
+                    {applyingFilter && <Loader className="animate-spin h-4 w-4 ml-2" />}
+                  </button>                                
                 </div>
               </div>
 
