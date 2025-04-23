@@ -13,6 +13,7 @@ export interface DhanStock {
     price?: number;
     change?: number;
     percent_change?: number;
+    fno_true:boolean;
 }
 
 // Trending Stock Format (extended with volume)

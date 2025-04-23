@@ -7,6 +7,7 @@ import {
 } from "@mui/material";
 import { host } from "../utilities/util";
 import toast from "react-hot-toast";
+import OptionChainTable from "./OptionChainComponents";
 
 const ORDER_TYPES = ["MARKET", "LIMIT", "STOP_LOSS", "STOP_LOSS_MARKET"];
 const PRODUCT_TYPES = ["INTRADAY", "CNC", "MARGIN", "MTF", "BO"];
@@ -18,6 +19,9 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   const [tabIndex, setTabIndex] = useState(0);
   const [livePrice, setLivePrice] = useState(null);
   const hasFetchedRef = useRef(false);
+  const [optionChain, setOptionChain] = useState(null);
+  const [expiryList, setExpiryList] = useState([]);
+  const [selectedExpiry, setSelectedExpiry] = useState("");
   const [form, setForm] = useState({
     transactionType: "BUY",
     orderType: "MARKET",
@@ -52,15 +56,55 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
     }
   };
 
+  const fetchOptionChain = async (expiry) => {
+    try {
+      const userId = localStorage.getItem("userId");
+      const { data } = await axios.post(`${host}option-chain`, {
+        securityId: selectedStock.security_id,
+        userId,
+        expiry
+      });
+      setOptionChain(data?.data || null);
+    } catch (err) {
+      console.error("Failed to fetch option chain", err);
+      setOptionChain(null);
+    }
+  };
+
+  const fetchExpiryList = async () => {
+    try {
+      const userId = localStorage.getItem("userId");
+      const { data } = await axios.post(`${host}expiry-list`, {
+        securityId: selectedStock.security_id,
+        userId,
+      });
+      const expiries = data?.data || [];
+      setExpiryList(expiries);
+      if (expiries.length > 0) {
+        setSelectedExpiry(expiries[0]);
+        fetchOptionChain(expiries[0]);
+      }
+    } catch (err) {
+      console.error("Failed to fetch expiry list", err);
+      setExpiryList([]);
+    }
+  };
+
   useEffect(() => {
     if (isOpen && selectedStock?.security_id && !hasFetchedRef.current) {
       hasFetchedRef.current = true;
       fetchLivePrice(selectedStock.security_id);
+      if (selectedStock?.fno_active) {
+        fetchExpiryList();
+      }
     }
 
     if (!isOpen) {
       hasFetchedRef.current = false;
       setLivePrice(null);
+      setOptionChain(null);
+      setExpiryList([]);
+      setSelectedExpiry("");
       toast.dismiss();
     }
   }, [isOpen, selectedStock?.security_id]);
@@ -116,7 +160,6 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
         onClose();
       }, 3000);
 
-
     } catch (err) {
       console.error("Order Failed", err);
       setError("Failed to place order.");
@@ -135,6 +178,7 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
           {form.transactionType} – {selectedStock.symbol}
         </Typography>
       </DialogTitle>
+
       <Tabs
         value={tabIndex}
         onChange={(e, val) => setTabIndex(val)}
@@ -145,6 +189,7 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
       >
         <Tab label="Order Info" sx={{ fontSize: 14 }} />
       </Tabs>
+
 
       <DialogContent dividers>
         {tabIndex === 0 && (
@@ -323,6 +368,12 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
               </>
             )}
           </Grid>
+        )}
+
+        
+
+        {selectedStock?.fno_active && optionChain && (
+          <OptionChainTable optionChain={optionChain} />
         )}
 
         {error && <FormHelperText error sx={{ pt: 2 }}>{error}</FormHelperText>}

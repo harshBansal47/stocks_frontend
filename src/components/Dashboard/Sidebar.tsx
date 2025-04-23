@@ -171,70 +171,68 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="text-gray-400 italic text-xs mt-2">No buckets yet</div>
           ) : (
             <div className="mt-2 space-y-2 max-h-40 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-              {buckets.map((bucket) => (
-                <div
-                  key={bucket.id}
-                  className="bg-white shadow-sm rounded-md px-2 py-1 max-h-28 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
-                >
-                  <div
-                    className="flex justify-between items-center cursor-pointer py-1 border-b"
-                    onClick={() =>
-                      setExpandedBucketId(
-                        expandedBucketId === bucket.id ? null : bucket.id
-                      )
-                    }
-                  >
-                    <span className="text-sm font-semibold text-gray-800 truncate">
-                      {bucket.name}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openAddToBucketPopup(bucket.id, bucket.name);
-                        }}
-                        className="text-blue-600 hover:text-blue-800"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBucketToDelete(bucket);
-                        }}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
+              {[...buckets] // clone to avoid mutating original
+  .sort((a, b) => a.name.localeCompare(b.name)) // sort alphabetically by name
+  .map((bucket) => (
+    <div
+      key={bucket.id}
+      className="bg-white shadow-sm rounded-md px-2 py-1 max-h-28 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+    >
+      <div
+        className="flex justify-between items-center cursor-pointer py-1 border-b"
+        onClick={() =>
+          setExpandedBucketId(
+            expandedBucketId === bucket.id ? null : bucket.id
+          )
+        }
+      >
+        <span className="text-sm font-semibold text-gray-800 truncate">
+          {bucket.name}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              openAddToBucketPopup(bucket.id, bucket.name);
+            }}
+            className="text-blue-600 hover:text-blue-800"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setBucketToDelete(bucket);
+            }}
+            className="text-red-500 hover:text-red-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
 
-                  {expandedBucketId === bucket.id && (
-                    <div className="mt-2">
-                      {bucket.stocks.length === 0 ? (
-                        <div className="text-gray-400 italic text-xs mt-2">No stocks in this bucket</div>
-                      ) : (
-                        <div className="space-y-1">
-                        {bucket.stocks.length === 0 ? (
-                          <div className="text-gray-400 italic text-xs mt-2">
-                            No stocks in this bucket
-                          </div>
-                        ) : (
-                          bucket.stocks.map((stock) =>
-                            <div key={stock.security_id}>
-                              {renderStockRow(stock, () =>
-                                onRemoveFromBucket(bucket.id, stock.security_id)
-                              )}
-                            </div>
-                          )
-                        )}
-                      </div>
-                      
-                      )}
-                    </div>
+      {expandedBucketId === bucket.id && (
+        <div className="mt-2">
+          {bucket.stocks.length === 0 ? (
+            <div className="text-gray-400 italic text-xs mt-2">
+              No stocks in this bucket
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {bucket.stocks.map((stock) => (
+                <div key={stock.security_id}>
+                  {renderStockRow(stock, () =>
+                    onRemoveFromBucket(bucket.id, stock.security_id)
                   )}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+))}
+
             </div>
           )}
         </section>

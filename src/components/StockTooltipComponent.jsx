@@ -12,9 +12,13 @@ export const StockTag = ({ stock, isPassed }) => {
     </div>
   );
 
-  const bgColor = isPassed
-    ? "bg-green-100 hover:bg-green-200"
+  let bgColor = isPassed
+    ? "bg-yellow-100 hover:bg-yellow-200"
     : "bg-red-100 hover:bg-red-200";
+
+  if (stock.fno_active) {
+    bgColor = "bg-green-100 hover:bg-green-200"; // You can choose your own brand color here
+  }
 
   return (
     <CustomTooltip content={tooltipContent}>
@@ -26,3 +30,4 @@ export const StockTag = ({ stock, isPassed }) => {
     </CustomTooltip>
   );
 };
+

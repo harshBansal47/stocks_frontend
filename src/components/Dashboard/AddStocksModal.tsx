@@ -31,12 +31,18 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
       <div
         key={stock.security_id}
         style={style}
-        className={`flex items-center justify-between px-4 py-2 ${
-          isSelected ? "bg-blue-50" : "hover:bg-gray-50"
-        }`}
+        className={`flex items-center justify-between px-4 py-2 ${isSelected ? "bg-blue-50" : "hover:bg-gray-50"
+          }`}
       >
         <div className="leading-tight">
-          <div className="font-medium">{stock.symbol_name}</div>
+          <div className="font-medium flex items-center gap-2">
+            {stock.symbol_name}
+            {stock.fno_true && (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300">
+                FNO
+              </span>
+            )}
+          </div>
           <div className="text-sm text-gray-500">
             {stock.underlying_symbol}{" "}
             {stock.instrument_type && `• ${stock.instrument_type}`}
@@ -75,11 +81,10 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
           <button
             key={category}
             onClick={() => onCategoryChange?.(category)}
-            className={`px-3 py-1 text-sm rounded border ${
-              selectedCategory === category
+            className={`px-3 py-1 text-sm rounded border ${selectedCategory === category
                 ? "bg-blue-600 text-white border-blue-600"
                 : "bg-white text-gray-700 border-gray-300"
-            } hover:bg-blue-50`}
+              } hover:bg-blue-50`}
           >
             {category}
           </button>
