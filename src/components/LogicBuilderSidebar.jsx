@@ -3,11 +3,13 @@ import toast, { Toaster } from "react-hot-toast";
 import axios from "axios";
 import { host } from "../utilities/util";
 import { useEffect } from "react";
+import { X } from "lucide-react";
 
 export default function RightSidebar() {
   const {
     buckets,
     bots,
+    setBots,
     filters,
     autoRefresh,
     setAutoRefresh,
@@ -21,25 +23,43 @@ export default function RightSidebar() {
     submitAutoRefresh,
   } = useSidebarData();
 
-
   useEffect(() => {
-    console.log("Buckets", selectedBuckets)
-    console.log("Filters", selectedFilters)
-  }, [selectedBuckets, selectedFilters])
+    console.log("Buckets", selectedBuckets);
+    console.log("Filters", selectedFilters);
+    console.log("bots",bots)
+  }, [selectedBuckets, selectedFilters]);
+
+  const handleDeleteBot = async (bot) => {
+    try {
+      const userId = localStorage.getItem("userId");
+      if (!userId) return toast.error("User not logged in.");
+
+      const res = await axios.post(`${host}order-settings/delete`, {
+        userId,
+        settingName: bot.settingName,
+      });
+
+      if (res.data.status === "success") {
+        toast.success(`Deleted bot '${bot.settingName}'`);
+        setBots(prev => prev.filter(b => b.settingName !== bot.settingName));
+        if (selectedBot === bot.id) setSelectedBot(null); // deselect if needed
+      }
+    } catch (err) {
+      console.error("Delete bot failed:", err);
+      toast.error("Failed to delete bot.");
+    }
+  };
+
+
+
+
+
 
   const handleAutoOrderPlacement = async () => {
     try {
       const userId = localStorage.getItem("userId");
-
-      if (!userId) {
-        toast.error("User not logged in.");
-        return;
-      }
-
-      if (!selectedBot) {
-        toast.error("Please select a bot.");
-        return;
-      }
+      if (!userId) return toast.error("User not logged in.");
+      if (!selectedBot) return toast.error("Please select a bot.");
 
       const res = await axios.post(`${host}auto-order`, {
         userId,
@@ -75,12 +95,9 @@ export default function RightSidebar() {
                   setSelectedBuckets([...new Set(updated)]);
                 }}
               />
-
-
               <span className="text-sm">{bucket.name}</span>
             </label>
           ))}
-
         </div>
       </div>
 
@@ -89,16 +106,21 @@ export default function RightSidebar() {
         <h3 className="font-semibold text-gray-800 mb-2">🤖 Select Bot</h3>
         <div className="space-y-2 max-h-40 overflow-auto">
           {bots.map((bot) => (
-            <label key={bot.id} className="flex items-center space-x-2">
-              <input
-                type="radio"
-                name="selectedBot"
-                value={bot.id}
-                checked={selectedBot === bot.id}
-                onChange={() => setSelectedBot(bot.id)}
-              />
-              <span className="text-sm">{bot.settingName}</span>
-            </label>
+            <div key={bot.id} className="flex items-center justify-between gap-2">
+              <label className="flex items-center space-x-2">
+                <input
+                  type="radio"
+                  name="selectedBot"
+                  value={bot.id}
+                  checked={selectedBot === bot.id}
+                  onChange={() => setSelectedBot(bot.id)}
+                />
+                <span className="text-sm">{bot.settingName}</span>
+              </label>
+              <button onClick={() => handleDeleteBot(bot)} className="text-red-500 hover:text-red-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           ))}
         </div>
       </div>
@@ -119,7 +141,6 @@ export default function RightSidebar() {
                   setSelectedFilters([...new Set(updated)]);
                 }}
               />
-
               <span className="text-sm">
                 {filter.function_name}
                 {filter.is_group && (
@@ -128,7 +149,6 @@ export default function RightSidebar() {
               </span>
             </label>
           ))}
-
         </div>
       </div>
 

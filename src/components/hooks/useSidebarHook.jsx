@@ -122,6 +122,7 @@ export const useSidebarData = () => {
   return {
     buckets,
     bots,
+    setBots,
     filters,
     autoRefresh,
     setAutoRefresh,
