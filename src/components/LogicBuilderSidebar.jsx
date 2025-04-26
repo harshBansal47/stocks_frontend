@@ -26,7 +26,7 @@ export default function RightSidebar() {
   useEffect(() => {
     console.log("Buckets", selectedBuckets);
     console.log("Filters", selectedFilters);
-    console.log("bots",bots)
+    console.log("bots", bots)
   }, [selectedBuckets, selectedFilters]);
 
   const handleDeleteBot = async (bot) => {
@@ -50,11 +50,26 @@ export default function RightSidebar() {
     }
   };
 
-
-
-
-
-
+  const handleStopAutoOrder = async () => {
+    try {
+      const userId = localStorage.getItem("userId");
+      if (!userId) return toast.error("User not logged in.");
+  
+      const res = await axios.post(`${host}auto-order/stop`, {
+        userId,
+      });
+  
+      if (res.data.status === "success") {
+        toast.success("🛑 Auto order stopped!");
+      } else {
+        toast.error(res.data.message || "Failed to stop auto order.");
+      }
+    } catch (err) {
+      console.error("Stop auto order failed:", err);
+      toast.error("❌ Failed to stop auto order.");
+    }
+  };
+  
   const handleAutoOrderPlacement = async () => {
     try {
       const userId = localStorage.getItem("userId");
@@ -188,6 +203,14 @@ export default function RightSidebar() {
         >
           🚀 Trigger Auto Order
         </button>
+
+        <button
+          onClick={handleStopAutoOrder}
+          className="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-md text-sm font-medium"
+        >
+          🛑 Stop Auto Order
+        </button>
+
       </div>
 
       <Toaster position="top-right" reverseOrder={false} />
