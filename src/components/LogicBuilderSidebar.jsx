@@ -23,6 +23,44 @@ export default function RightSidebar() {
     submitAutoRefresh,
   } = useSidebarData();
 
+  // Generic Multi-Selection Cleaner
+function cleanSelected(selectedList, availableList, setSelected) {
+  const availableIds = availableList.map(item => item._id);
+  const cleaned = selectedList.filter(id => availableIds.includes(id));
+  if (cleaned.length !== selectedList.length) {
+    setSelected(cleaned);
+  }
+}
+
+// Generic Single-Selection Cleaner
+function cleanSingleSelected(selectedId, availableList, setSelected) {
+  const availableIds = availableList.map(item => item._id || item.id);
+  if (!availableIds.includes(selectedId)) {
+    setSelected(null);
+  }
+}
+
+// --- inside RightSidebar ---
+
+useEffect(() => {
+  if (filters.length > 0 && selectedFilters.length > 0) {
+    cleanSelected(selectedFilters, filters, setSelectedFilters);
+  }
+}, [filters]);
+
+useEffect(() => {
+  if (buckets.length > 0 && selectedBuckets.length > 0) {
+    cleanSelected(selectedBuckets, buckets, setSelectedBuckets);
+  }
+}, [buckets]);
+
+useEffect(() => {
+  if (bots.length > 0 && selectedBot) {
+    cleanSingleSelected(selectedBot, bots, setSelectedBot);
+  }
+}, [bots]);
+
+
   useEffect(() => {
     console.log("Buckets", selectedBuckets);
     console.log("Filters", selectedFilters);

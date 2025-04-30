@@ -59,25 +59,25 @@ export const useSidebarData = () => {
     fetchSidebarData();
   }, [fetchSidebarData]);
 
-  // Toggle functions
-  const toggleBucket = (id) => {
-    setSelectedBuckets((prev) =>
-      prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]
-    );
-  };
+  // // Toggle functions
+  // const toggleBucket = (id) => {
+  //   setSelectedBuckets((prev) =>
+  //     prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]
+  //   );
+  // };
 
-  const toggleFilter = (id) => {
-    setSelectedFilters((prev) =>
-      prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]
-    );
-  };
+  // const toggleFilter = (id) => {
+  //   setSelectedFilters((prev) =>
+  //     prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]
+  //   );
+  // };
 
   const submitBucketsAndBots = async () => {
     if (!userId) {
       toast.error("User ID not found.");
       return;
     }
-  
+
     try {
       const res = await axios.post(`${host}sidebar-settings`, {
         userId,
@@ -85,12 +85,12 @@ export const useSidebarData = () => {
         selectedBots: selectedBot ? [selectedBot] : [],
         selectedFilters,
       });
-  
+
       if (res.data?.status === "success") {
         toast.success("Settings saved!");
-  
+
         const { selectedBuckets, selectedBots, selectedFilters } = res.data.data || {};
-  
+
         // ✅ Clear and reset all selections based on saved backend state
         setSelectedBuckets(selectedBuckets || []);
         setSelectedBot(selectedBots?.[0] || null); // Assuming single selection UI
@@ -102,14 +102,17 @@ export const useSidebarData = () => {
       console.error("❌ Submit settings failed:", err);
       toast.error("Submit failed!");
     }
-  };  
+  };
 
   const submitAutoRefresh = async () => {
     try {
-      const res = await axios.post(`${host}auto-refresh`, { autoRefresh });
+      const userId = localStorage.getItem("userId");  // ✅ fixed getItem
+      // Make sure autoRefresh and host are defined properly in the scope
+      const res = await axios.post(`${host}auto-refresh`, { autoRefresh, userId });
 
       if (res.data?.status === "success") {
         toast.success("Auto-refresh updated!");
+        setAutoRefresh(autoRefresh)
       } else {
         toast.error(res.data.message || "Submit failed.");
       }
@@ -118,6 +121,7 @@ export const useSidebarData = () => {
       toast.error("Submit failed!");
     }
   };
+
 
   return {
     buckets,
