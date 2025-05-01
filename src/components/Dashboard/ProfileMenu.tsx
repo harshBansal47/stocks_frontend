@@ -7,7 +7,8 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-
+  const email = localStorage.getItem("email");
+  const role = localStorage.getItem("role");
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -32,10 +33,14 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-50">
+        <div className="absolute right-0 mt-2 w-60 bg-white border border-gray-200 rounded-md shadow-lg z-50">
           <div className="px-4 py-3 text-sm text-gray-700">
-            <div><strong>Phone:</strong> {user?.phone || "-"}</div>
-            <div><strong>Role:</strong> {user?.role || "-"}</div>
+            <div>
+              <strong>Email:</strong> {email || "NA"}
+            </div>
+            <div>
+              <strong>Role:</strong> {role || "NA"}
+            </div>
           </div>
           <hr className="my-1" />
           <button

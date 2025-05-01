@@ -20,17 +20,20 @@ import { useTokenManager } from "../hooks/useTokenManager";
 import { Button } from "@headlessui/react";
 import { useAuth } from "../features/AuthContext";
 import AddTokenModal from "../AddTokenModel";
+import CreateUserNewModal from "./CreateNewUserModal";
+import { createNewUser } from "../apis/createNewUser";
 
 export default function ProfessionalInterface() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-
   const [showAddStocks, setShowAddStocks] = useState(false);
   const [showAddToBucketPopup, setShowAddToBucketPopup] = useState(false);
   const [showAddBucketPopup, setShowAddBucketPopup] = useState(false);
   const [selectedStocks, setSelectedStocks] = useState<DhanStock[]>([]);
   const [selectedBucketId, setSelectedBucketId] = useState<string | null>(null);
-  const [selectedBucketName, setSelectedBucketName] = useState<string | null>(null);
+  const [selectedBucketName, setSelectedBucketName] = useState<string | null>(
+    null
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [expandedBucketId, setExpandedBucketId] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export default function ProfessionalInterface() {
     formData,
     handleChange,
     submitToken,
-  } = useTokenManager(currentUserId || '', userRole || '');
+  } = useTokenManager(currentUserId || "", userRole || "");
 
   const {
     buckets,
@@ -79,13 +82,28 @@ export default function ProfessionalInterface() {
     setFilteredStocks,
     onCategoryChange,
     selectedCategory,
-    setSelectedCategory
+    setSelectedCategory,
   } = useStockSearch();
 
   const allAlerts = [
-    { id: 1, type: "Order Executed", message: "Order #12345 was executed.", timestamp: "2025-03-10 10:30:00" },
-    { id: 2, type: "Order Canceled", message: "Order #54321 was canceled.", timestamp: "2025-03-10 11:00:00" },
-    { id: 3, type: "Filter Applied", message: "Applied filter: 'Nifty 50'.", timestamp: "2025-03-10 11:05:00" },
+    {
+      id: 1,
+      type: "Order Executed",
+      message: "Order #12345 was executed.",
+      timestamp: "2025-03-10 10:30:00",
+    },
+    {
+      id: 2,
+      type: "Order Canceled",
+      message: "Order #54321 was canceled.",
+      timestamp: "2025-03-10 11:00:00",
+    },
+    {
+      id: 3,
+      type: "Filter Applied",
+      message: "Applied filter: 'Nifty 50'.",
+      timestamp: "2025-03-10 11:05:00",
+    },
   ];
 
   const {
@@ -110,7 +128,7 @@ export default function ProfessionalInterface() {
   const handleAddStocks = async () => {
     await addToWatchlist(selectedStocks);
     setSelectedStocks([]);
-    setSearchQuery('');
+    setSearchQuery("");
     setShowAddStocks(false);
   };
 
@@ -118,7 +136,7 @@ export default function ProfessionalInterface() {
     if (!selectedBucketId) return;
     await addStocksToBucket(selectedBucketId, selectedStocks);
     setSelectedStocks([]);
-    setSearchQuery('');
+    setSearchQuery("");
     setShowAddToBucketPopup(false);
   };
 
@@ -139,7 +157,6 @@ export default function ProfessionalInterface() {
   const handleShowAddStocks = () => {
     setShowAddStocks(true);
   };
-
 
   return (
     <div className="flex bg-gray-50">
@@ -197,14 +214,25 @@ export default function ProfessionalInterface() {
 
           {/* Right Side: Add Token Section */}
           <div className="w-1/2">
-            <div className="flex justify-end mb-2">
-              <Button
-                onClick={openModal}
-                className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
-              >
-                Add Token
-              </Button>
+            <div className="flex justify-end mb-2 space-x-4">
+              <div className="">
+                <Button
+                  onClick={() => navigate("/manage-users")}
+                  className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
+                >
+                  Manage Users
+                </Button>
+              </div>
+              <div className="">
+                <Button
+                  onClick={openModal}
+                  className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
+                >
+                  Add Token
+                </Button>
+              </div>
             </div>
+
             <AddTokenModal
               isOpen={isModalOpen}
               onClose={closeModal}
@@ -215,14 +243,13 @@ export default function ProfessionalInterface() {
             />
           </div>
         </div>
-
       </div>
 
       {/* Floating Buttons */}
       <div className="fixed right-16 bottom-16 flex space-x-4">
         <button
           className="w-44 px-6 py-3 text-sm font-medium text-white rounded-lg shadow-lg bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 transition duration-300"
-          onClick={() => navigate('/logic-builder')}
+          onClick={() => navigate("/logic-builder")}
         >
           🔍 Logic Builder
         </button>
@@ -274,7 +301,6 @@ export default function ProfessionalInterface() {
         bucketName={selectedBucketName || ""}
       />
 
-
       <BucketAddModal
         show={showAddBucketPopup}
         onClose={() => setShowAddBucketPopup(false)}
@@ -283,7 +309,9 @@ export default function ProfessionalInterface() {
 
       {showSettings && (
         <PopupModal title="Settings" onClose={() => setShowSettings(false)}>
-          <div className="space-y-4 text-sm text-gray-500">Settings content goes here.</div>
+          <div className="space-y-4 text-sm text-gray-500">
+            Settings content goes here.
+          </div>
         </PopupModal>
       )}
 
@@ -291,9 +319,6 @@ export default function ProfessionalInterface() {
     </div>
   );
 }
-
-
-
 
 // const handleGenerateRequestToken = async (url = "") => {
 //     // Open the login URL in a new window
@@ -304,7 +329,6 @@ export default function ProfessionalInterface() {
 
 //     const newWindow = window.open("http://localhost:3000/", "_blank", "width=600,height=400");
 //     setWindowReference(newWindow);
-
 
 //     window.addEventListener("message", (event) => {
 //         try {
@@ -324,9 +348,6 @@ export default function ProfessionalInterface() {
 //             setTimeout(() => {
 //                 newWindow.location.href = "https://waliachandan.com/?action=login&type=login&status=success&request_token=jdb43RzZpEYgJXt4g4CBB4pOgH78Q7xA"
 //             }, 5000)
-
-
-
 
 //             if (currentURL.includes("request_token")) {
 //                 console.log("🔄 request_token not detected, waiting for request token...");

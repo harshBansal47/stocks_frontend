@@ -11,6 +11,7 @@ import DetailedMACDChart from "./components/DetailedMacdChart";
 import FilterInterface from "./components/LogicBuilder";
 import NotFound from "./components/ErrorPage";
 import ProfessionalInterface from "./components/Dashboard";
+import ManageUsers from "./components/ManageUsers";
 
 const router = createBrowserRouter([
   {
@@ -23,22 +24,25 @@ const router = createBrowserRouter([
         element: <LandingPage />,
       },
       {
-        path:'/login',
-        element:<Login/>
+        path: "/login",
+        element: <Login />,
       },
       {
         path: "/macd-detailed-view",
-        element: <DetailedMACDChart />
+        element: <DetailedMACDChart />,
       },
       {
-        path: '/logic-builder',
-        element: <FilterInterface />
+        path: "/logic-builder",
+        element: <FilterInterface />,
       },
       {
         path: "/dashboard",
-        element: <ProfessionalInterface />
+        element: <ProfessionalInterface />,
       },
-
+      {
+        path: "/manage-users",
+        element: <ManageUsers />,
+      },
     ],
   },
 ]);

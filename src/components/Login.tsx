@@ -1,51 +1,81 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useLoginFlow } from './hooks/useLogin';
-import { useAuth } from './features/AuthContext';
-import { useValidateTokenSession } from './hooks/useValidateTokenSession';
-
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "./features/AuthContext";
+import { login } from "./apis/login";
 
 export default function LoginScreen() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
-  const {
-    step,
-    phone,
-    otp,
-    pin,
-    confirmPin,
-    error,
-    loading,
-    setPhone,
-    setOtp,
-    setPin,
-    setConfirmPin,
-    handleOtpRequest,
-    handleOtpVerify,
-    handlePinVerify,
-    handlePinSet,
-    setStep,
-    showSetPinLink,
-    setShowSetPinLink
-  } = useLoginFlow();
 
-  // Automatically validate token and move to pin screen if token is valid
-  useValidateTokenSession(() => {
-    setPhone(user?.phone || '');
-    setStep('pin');
-  });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const validateEmail = (email: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   useEffect(() => {
     if (token && user) {
-      navigate('/dashboard');
+      navigate("/dashboard");
     }
   }, [token, user, navigate]);
+  const data = {
+    status: "success",
+    message: "Login successfully.",
+    data: {
+      userId: "681217fa2f67c87225413e73",
+      email: "carryadder@gmail.com",
+      phone: "",
+      role: "admin",
+    },
+  };
+  const handleLoginRequest = async () => {
+    setError("");
+
+    if (!validateEmail(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+    try {
+      setLoading(true);
+      // TODO: Replace with actual login logic, e.g., API call
+      console.log("Logging in with:", { email, password });
+      const loginData = { username: email, password: password };
+      const response = await login(loginData);
+      console.log("Login response:", response.data);
+      localStorage.setItem("userId", response.data.userId);
+      localStorage.setItem("email", response.data.email);
+      localStorage.setItem("token", response.data.token);
+      localStorage.setItem("role", response.data.role);
+      if (response.expired) {
+        localStorage.setItem("expired", response.expired);
+      } else {
+        localStorage.setItem("expired", "false");
+      }
+
+      // Simulate successful login
+      setTimeout(() => {
+        setLoading(false);
+        navigate("/dashboard"); // Fake redirect
+      }, 1000);
+    } catch (err: any) {
+      setLoading(false);
+      setError("Login failed. Please check your credentials.");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md bg-white shadow-xl rounded-xl p-8">
         <h2 className="text-2xl font-semibold text-center text-gray-800 mb-6">
-          🔐 Welcome to <span className="text-indigo-700">waliachandan.com</span>
+          🔐 Welcome to{" "}
+          <span className="text-indigo-700">waliachandan.com</span>
         </h2>
 
         {error && (
@@ -54,101 +84,31 @@ export default function LoginScreen() {
           </div>
         )}
 
-        {step === 'phone' && (
-          <>
-            <label className="block text-sm text-gray-600 mb-2">Email</label>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Enter your email address"
-              className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
-            />
-            <button
-              onClick={handleOtpRequest}
-              disabled={loading || !phone}
-              className="w-full bg-gray-800 text-white py-2 rounded hover:bg-gray-700 transition disabled:opacity-50"
-            >
-              {loading ? 'Sending OTP...' : 'Send OTP'}
-            </button>
-          </>
-        )}
+        <label className="block text-sm text-gray-600 mb-2">Email</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your email"
+          className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
+        />
 
-        {step === 'otp' && (
-          <>
-            <label className="block text-sm text-gray-600 mb-2">OTP</label>
-            <input
-              type="text"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Enter OTP"
-              className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
-            />
-            <button
-              onClick={handleOtpVerify}
-              disabled={loading || otp.length < 6}
-              className="w-full bg-gray-800 text-white py-2 rounded hover:bg-gray-700 transition disabled:opacity-50"
-            >
-              {loading ? 'Verifying...' : 'Verify OTP'}
-            </button>
-          </>
-        )}
+        <label className="block text-sm text-gray-600 mb-2">Password</label>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          className="w-full border rounded px-3 py-2 mb-6 focus:outline-none focus:ring focus:border-gray-400"
+        />
 
-        {step === 'pin' && (
-          <>
-            <label className="block text-sm text-gray-600 mb-2">Enter PIN</label>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="6-digit PIN"
-              className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
-            />
-            <button
-              onClick={handlePinVerify}
-              disabled={loading || pin.length !== 6}
-              className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 transition disabled:opacity-50"
-            >
-              {loading ? 'Logging in...' : 'Login'}
-            </button>
-
-            {/* Show 'Set new PIN' link if PIN is incorrect */}
-            {showSetPinLink && (
-              <p className="text-sm text-center text-blue-600 mt-4 cursor-pointer hover:underline" onClick={() => setStep('setPin')}>
-                Forgot PIN? Set a new one
-              </p>
-            )}
-          </>
-        )}
-
-
-        {step === 'setPin' && (
-          <>
-            <label className="block text-sm text-gray-600 mb-2">Create PIN</label>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="Set 6-digit PIN"
-              className="w-full border rounded px-3 py-2 mb-2 focus:outline-none focus:ring focus:border-gray-400"
-            />
-            <label className="block text-sm text-gray-600 mb-2">Confirm PIN</label>
-            <input
-              type="password"
-              value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value)}
-              placeholder="Re-enter 6-digit PIN"
-              className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
-            />
-            <button
-              onClick={handlePinSet}
-              disabled={loading || pin.length !== 6 || confirmPin.length !== 6}
-              className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition disabled:opacity-50"
-            >
-              {loading ? 'Saving PIN...' : 'Set PIN & Login'}
-            </button>
-          </>
-        )}
+        <button
+          onClick={handleLoginRequest}
+          disabled={loading || !email || !password}
+          className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition disabled:opacity-50"
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
       </div>
     </div>
   );
