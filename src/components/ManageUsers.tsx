@@ -9,6 +9,11 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { allUsers } from "./apis/allUsers";
 import { changePassword } from "./apis/changePassword";
+import { FaTrash } from "react-icons/fa";
+//import { TrashIcon } from "@heroicons/react/24/outline";
+import DeleteUserModal from "./DeleteUserModal";
+import { deleteUserAPI } from "./apis/deleteUser"; // Assuming you have a deleteUserAPI function
+import deleteUserIcon from "../images/deleteUserIcon.svg"; // Assuming you have a delete user icon
 interface User {
   id: number;
   email: string;
@@ -27,7 +32,7 @@ export default function ManageUsers() {
   const [newPassword, setNewPassword] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [createUserModal, setCreateUserModal] = useState(false);
-
+  const [deleteUser, setDeleteUser] = useState<User | any>(null);
   const handleOpenModal = (user: User) => {
     setSelectedUser(user);
     setShowModal(true);
@@ -36,7 +41,7 @@ export default function ManageUsers() {
     try {
       const response = await allUsers();
       const usersData = response.data.map((user: any) => ({
-        id: user._id,
+        id: user.userId,
         email: user.email,
         role: user.role,
       }));
@@ -91,6 +96,23 @@ export default function ManageUsers() {
       console.error("Error creating user:", error);
     }
   };
+  const handleDeleteUser = async () => {
+    if (!deleteUser) return;
+    console.log("Deleting user:", deleteUser);
+    try {
+      // Replace this with actual API logic if needed
+
+      const response = await deleteUserAPI(deleteUser.id);
+      setUsers((prev) => prev.filter((user) => user.id !== deleteUser.id));
+      toast.success(response.message);
+      //window.location.reload();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      toast.error("Failed to delete user.");
+    } finally {
+      setDeleteUser(null);
+    }
+  };
   return (
     <>
       <div className="p-8 max-w-4xl mx-auto">
@@ -122,12 +144,27 @@ export default function ManageUsers() {
                 <td className="py-2 px-4 border-b">{user.email}</td>
                 <td className="py-2 px-4 border-b">{user.role}</td>
                 <td className="py-2 px-4 border-b">
-                  <button
-                    onClick={() => handleOpenModal(user)}
-                    className="bg-gray-100 text-gray-800 px-3 py-1 rounded-md hover:bg-gray-400 text-sm"
-                  >
-                    Change Password
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleOpenModal(user)}
+                      className="bg-gray-100 text-gray-800 px-3 py-1 rounded-md hover:bg-gray-400 text-sm"
+                    >
+                      Change Password
+                    </button>
+                    {/* <button
+                      
+                      className="text-red-500 hover:text-red-700"
+                      title="Delete user"
+                    > */}
+                    {/* <TrashIcon className="h-5 w-5" /> */}
+                    <img
+                      src={deleteUserIcon}
+                      onClick={() => setDeleteUser(user)}
+                      height={20}
+                      width={20}
+                    />
+                    {/* </button> */}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -140,6 +177,13 @@ export default function ManageUsers() {
             setNewPassword={setNewPassword}
             onClose={() => setShowModal(false)}
             onChangePassword={handleChangePassword}
+          />
+        )}
+        {deleteUser && (
+          <DeleteUserModal
+            userEmail={deleteUser.email}
+            onConfirm={handleDeleteUser}
+            onCancel={() => setDeleteUser(null)}
           />
         )}
       </div>

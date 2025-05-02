@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
-import { Check, X, Filter, Plus, Minus, Loader, ArrowLeft, CalendarDays } from "lucide-react";
-import { Switch } from '@headlessui/react';
-import { useNavigate } from 'react-router-dom';
+import {
+  Check,
+  X,
+  Filter,
+  Plus,
+  Minus,
+  Loader,
+  ArrowLeft,
+  CalendarDays,
+} from "lucide-react";
+import { Switch } from "@headlessui/react";
+import { useNavigate } from "react-router-dom";
 import AceEditor from "react-ace";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
-import { TextField } from '@mui/material';
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterLuxon } from "@mui/x-date-pickers/AdapterLuxon";
+import { TextField } from "@mui/material";
 import { StockTag } from "./StockTooltipComponent";
 import ManualOrderPopup from "./ManualOrderPopup";
 import { useFilters } from "./hooks/useFilters";
@@ -25,7 +34,7 @@ import {
   Checkbox,
   ListItemText,
   InputLabel,
-  FormControl
+  FormControl,
 } from "@mui/material";
 
 export default function FilterInterface() {
@@ -33,7 +42,6 @@ export default function FilterInterface() {
   const [selectedStock, setSelectedStock] = useState(null);
   const [buckets, setBuckets] = useState([]);
   const [selectedBucketIds, setSelectedBucketIds] = useState([]);
-
 
   const {
     filters,
@@ -57,19 +65,21 @@ export default function FilterInterface() {
     handleAddFilter,
     handleRemoveFilter,
     handleFilterToggle,
-    applyFilters
+    applyFilters,
   } = useFilters();
- 
+
   const customCompleter = {
     getCompletions: (editor, session, pos, prefix, callback) => {
       if (!prefix) return callback(null, []);
-      const suggestions = (Array.isArray(variableSuggestions) ? variableSuggestions : []).map(variable => ({
+      const suggestions = (
+        Array.isArray(variableSuggestions) ? variableSuggestions : []
+      ).map((variable) => ({
         caption: variable,
         value: variable,
-        meta: "variable"
+        meta: "variable",
       }));
       callback(null, suggestions);
-    }
+    },
   };
 
   useEffect(() => {
@@ -90,18 +100,19 @@ export default function FilterInterface() {
     fetchBuckets();
   }, []);
 
-
   const classNames = (...classes) => classes.filter(Boolean).join(" ");
 
   return (
     <>
       <div className="min-h-screen bg-gray-50 p-4 md:p-6 overflow-auto">
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-6">
-
           {/* 🔁 Main Content Section */}
           <div className="space-y-6">
             <div className="absolute top-2 left-4 z-50">
-              <button onClick={() => navigate("/dashboard")} className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="text-blue-600 hover:text-blue-800 flex items-center space-x-1"
+              >
                 <ArrowLeft size={18} />
                 <span className="text-sm md:text-base">Back to Dashboard</span>
               </button>
@@ -127,7 +138,10 @@ export default function FilterInterface() {
                   <div className="flex items-center space-x-3">
                     {/* ⬇ Bucket Multi-Select */}
                     <FormControl sx={{ minWidth: 180 }} size="small">
-                      <InputLabel id="bucket-multi-select-label" className="text-sm">
+                      <InputLabel
+                        id="bucket-multi-select-label"
+                        className="text-sm"
+                      >
                         Select Buckets
                       </InputLabel>
                       <Select
@@ -146,38 +160,52 @@ export default function FilterInterface() {
                       >
                         {buckets.map((bucket) => (
                           <MenuItem key={bucket._id} value={bucket._id}>
-                            <Checkbox checked={selectedBucketIds.includes(bucket._id)} />
+                            <Checkbox
+                              checked={selectedBucketIds.includes(bucket._id)}
+                            />
                             <ListItemText primary={bucket.name} />
                           </MenuItem>
                         ))}
                       </Select>
                     </FormControl>
 
-
-
                     {/* Backtest Toggle */}
-                    <label htmlFor="enableBacktest" className="flex items-center cursor-pointer text-xs text-gray-600">
+                    <label
+                      htmlFor="enableBacktest"
+                      className="flex items-center cursor-pointer text-xs text-gray-600"
+                    >
                       <input
                         id="enableBacktest"
                         type="checkbox"
                         checked={enableBacktest}
                         onChange={() => setEnableBacktest(!enableBacktest)}
                         className="mr-2"
-                      /> Backtest
+                      />{" "}
+                      Backtest
                     </label>
                   </div>
                 </div>
 
                 <div className="p-3 space-y-2 flex-1 overflow-auto">
                   {availableFilters.length > 0 ? (
-                    availableFilters.map(filter => (
+                    availableFilters.map((filter) => (
                       <div
                         key={filter._id}
                         className="flex items-center p-2 rounded-md hover:bg-gray-50 cursor-pointer"
-                        onClick={() => handleFilterToggle(filter._id, filter.function_code)}
+                        onClick={() =>
+                          handleFilterToggle(filter._id, filter.function_code)
+                        }
                       >
-                        <div className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${filters.includes(filter._id) ? "bg-blue-500 border-blue-500" : "bg-white border-gray-300"}`}>
-                          {filters.includes(filter._id) && <Check className="h-4 w-4 text-white" />}
+                        <div
+                          className={`w-5 h-5 border rounded-md mr-3 flex items-center justify-center ${
+                            filters.includes(filter._id)
+                              ? "bg-blue-500 border-blue-500"
+                              : "bg-white border-gray-300"
+                          }`}
+                        >
+                          {filters.includes(filter._id) && (
+                            <Check className="h-4 w-4 text-white" />
+                          )}
                         </div>
                         <span className="text-sm">{filter.function_name}</span>
                       </div>
@@ -188,10 +216,11 @@ export default function FilterInterface() {
                     </div>
                   )}
 
-                  {
-                  selectedFilter && (
+                  {selectedFilter && (
                     <div className="bg-white rounded-lg shadow p-4 mt-4">
-                      <h3 className="text-lg md:text-xl font-semibold mb-2">Function Code</h3>
+                      <h3 className="text-lg md:text-xl font-semibold mb-2">
+                        Function Code
+                      </h3>
                       <pre className="bg-gray-100 p-4 rounded-md whitespace-pre-wrap max-h-60 overflow-auto text-sm">
                         {selectedFilter.function_code}
                       </pre>
@@ -201,17 +230,18 @@ export default function FilterInterface() {
                   {enableBacktest && (
                     <div className="bg-gray-50 border rounded-md p-3 space-y-2 mt-2">
                       <label className="text-sm font-medium flex items-center text-gray-600">
-                        <CalendarDays className="mr-2 w-4 h-4" /> Select Backtest Date & Time
+                        <CalendarDays className="mr-2 w-4 h-4" /> Select
+                        Backtest Date & Time
                       </label>
                       <LocalizationProvider dateAdapter={AdapterLuxon}>
                         <DateTimePicker
                           label={null}
                           value={backtestDate}
-                          onChange={newDate => setBacktestDate(newDate)}
+                          onChange={(newDate) => setBacktestDate(newDate)}
                           maxDateTime={new Date()}
                           minutesStep={15}
                           ampm
-                          renderInput={params => (
+                          renderInput={(params) => (
                             <TextField
                               {...params}
                               fullWidth
@@ -230,10 +260,13 @@ export default function FilterInterface() {
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md flex items-center justify-center"
                     onClick={() => applyFilters(selectedBucketIds)}
                   >
-                    <Filter className="mr-2 h-4 w-4" /> {enableBacktest ? "Backtest Strategy" : "Apply Filters"}
-                    {applyingFilter && ' ...'}
-                    {applyingFilter && <Loader className="animate-spin h-4 w-4 ml-2" />}
-                  </button>                                
+                    <Filter className="mr-2 h-4 w-4" />{" "}
+                    {enableBacktest ? "Backtest Strategy" : "Apply Filters"}
+                    {applyingFilter && " ..."}
+                    {applyingFilter && (
+                      <Loader className="animate-spin h-4 w-4 ml-2" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -245,16 +278,23 @@ export default function FilterInterface() {
                       <Plus className="mr-2 h-5 w-5" /> Create Filters
                     </h2>
                     <div className="flex items-center space-x-3">
-                      <span className="text-sm text-gray-800">Apply Multiple</span>
+                      <span className="text-sm text-gray-800">
+                        Apply Multiple
+                      </span>
                       <Switch
                         checked={applyMultiple}
                         onChange={setApplyMultiple}
                         className={classNames(
-                          applyMultiple ? 'bg-blue-600' : 'bg-gray-300',
-                          'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none'
+                          applyMultiple ? "bg-blue-600" : "bg-gray-300",
+                          "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none"
                         )}
                       >
-                        <span className={classNames(applyMultiple ? 'translate-x-6' : 'translate-x-1', 'inline-block h-4 w-4 transform rounded-full bg-white transition-transform')} />
+                        <span
+                          className={classNames(
+                            applyMultiple ? "translate-x-6" : "translate-x-1",
+                            "inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
+                          )}
+                        />
                       </Switch>
                     </div>
                   </div>
@@ -267,7 +307,7 @@ export default function FilterInterface() {
                       mode="python"
                       theme="github"
                       name="pythonEditor"
-                      onChange={newCode => setCodeInput(newCode)}
+                      onChange={(newCode) => setCodeInput(newCode)}
                       fontSize={14}
                       showPrintMargin
                       showGutter
@@ -285,10 +325,16 @@ export default function FilterInterface() {
                     />
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 mt-4">
-                    <button className="w-full sm:w-auto px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center justify-center" onClick={handleAddFilter}>
+                    <button
+                      className="w-full sm:w-auto px-4 py-2 text-sm bg-green-600 hover:bg-green-700 text-white rounded-md flex items-center justify-center"
+                      onClick={handleAddFilter}
+                    >
                       <Plus className="mr-2 h-4 w-4" /> Add
                     </button>
-                    <button className="w-full sm:w-auto px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md flex items-center justify-center" onClick={handleRemoveFilter}>
+                    <button
+                      className="w-full sm:w-auto px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md flex items-center justify-center"
+                      onClick={handleRemoveFilter}
+                    >
                       <Minus className="mr-2 h-4 w-4" /> Remove
                     </button>
                   </div>
@@ -306,8 +352,11 @@ export default function FilterInterface() {
                 </div>
                 <div className="p-3 pt-6">
                   <div className="flex flex-wrap gap-2 ml-4 mb-4">
-                    {filteredStocks.map(stock => (
-                      <div key={stock.symbol} onClick={() => setSelectedStock(stock)}>
+                    {filteredStocks.map((stock) => (
+                      <div
+                        key={stock.symbol}
+                        onClick={() => setSelectedStock(stock)}
+                      >
                         <StockTag stock={stock} isPassed={true} />
                       </div>
                     ))}
@@ -331,13 +380,18 @@ export default function FilterInterface() {
               <div className="bg-white rounded-lg shadow max-h-[300px] overflow-auto">
                 <div className="px-4 py-3 border-b sticky top-0 bg-white z-10">
                   <h2 className="text-lg md:text-xl font-semibold flex items-center">
-                    <X className="mr-2 h-5 w-5" /> Stocks That Do Not Match Filter Criteria
+                    <X className="mr-2 h-5 w-5" /> Stocks That Do Not Match
+                    Filter Criteria
                   </h2>
                 </div>
                 <div className="p-3 pt-6 pb-6">
                   <div className="flex flex-wrap gap-2 ml-4 mb-4">
-                    {unfilteredStocks.map(stock => (
-                      <StockTag key={stock.symbol} stock={stock} isPassed={false} />
+                    {unfilteredStocks.map((stock) => (
+                      <StockTag
+                        key={stock.symbol}
+                        stock={stock}
+                        isPassed={false}
+                      />
                     ))}
                   </div>
                 </div>
@@ -347,7 +401,6 @@ export default function FilterInterface() {
 
           {/* ⏩ Sidebar Column */}
           <RightSidebar />
-
         </div>
       </div>
 

@@ -21,7 +21,10 @@ export const UseWatchlistManager = () => {
       setStocksData(watchlist);
       toast.success("✅ Watchlist loaded successfully!");
     } catch (error: any) {
-      console.error("❌ Error fetching watchlist:", error.response?.data || error.message);
+      console.error(
+        "❌ Error fetching watchlist:",
+        error.response?.data || error.message
+      );
       toast.error("Failed to load watchlist.");
     } finally {
       setLoadingWatchlist(false);
@@ -36,14 +39,18 @@ export const UseWatchlistManager = () => {
 
     toast.info("📤 Adding stocks to watchlist...");
     try {
-      const response = await axios.post(`${host}add-to-watchlist-dhan_format`, stocks);
+      const response = await axios.post(
+        `${host}add-to-watchlist-dhan_format`,
+        stocks
+      );
 
       if (response.status === 201) {
         setAddedStocks((prev) => {
           const all = [...prev, ...stocks];
           const unique = all.filter(
             (stock, index, self) =>
-              index === self.findIndex((s) => s.security_id === stock.security_id)
+              index ===
+              self.findIndex((s) => s.security_id === stock.security_id)
           );
           return unique;
         });
@@ -52,7 +59,10 @@ export const UseWatchlistManager = () => {
         toast.warning("⚠️ Unexpected response while adding stocks.");
       }
     } catch (error: any) {
-      console.error("❌ Error adding to watchlist:", error.response?.data || error.message);
+      console.error(
+        "❌ Error adding to watchlist:",
+        error.response?.data || error.message
+      );
       toast.error("Failed to add stocks.");
     }
   };
@@ -65,13 +75,18 @@ export const UseWatchlistManager = () => {
       });
 
       if (response.status === 200) {
-        setAddedStocks((prev) => prev.filter((stock) => stock.security_id !== securityId));
+        setAddedStocks((prev) =>
+          prev.filter((stock) => stock.security_id !== securityId)
+        );
         toast.success("✅ Stock removed from watchlist.");
       } else {
         toast.warning("⚠️ Failed to remove stock.");
       }
     } catch (error: any) {
-      console.error("❌ Error removing stock:", error.response?.data || error.message);
+      console.error(
+        "❌ Error removing stock:",
+        error.response?.data || error.message
+      );
       toast.error("Failed to remove stock.");
     }
   };

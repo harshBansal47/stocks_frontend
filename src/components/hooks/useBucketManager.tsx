@@ -4,7 +4,6 @@ import { host } from "../../utilities/util";
 import { toast } from "react-toastify";
 import { Bucket, DhanStock } from "../interfaces";
 
-
 export const useBucketManager = () => {
   const [buckets, setBuckets] = useState<Bucket[]>([]);
   const [loadingBuckets, setLoadingBuckets] = useState(false);
@@ -48,11 +47,14 @@ export const useBucketManager = () => {
         setBuckets((prev) => [...prev, newBucket]);
         toast.success("✅ Bucket created");
       } else {
-        toast.error(`❌ Failed to create bucket: ${message || "Unknown error"}`);
+        toast.error(
+          `❌ Failed to create bucket: ${message || "Unknown error"}`
+        );
         console.warn("Unexpected response:", res.data);
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || "Server error while creating bucket";
+      const msg =
+        err?.response?.data?.message || "Server error while creating bucket";
       toast.error(`❌ ${msg}`);
       console.error("Create bucket error:", err);
     }
@@ -78,11 +80,17 @@ export const useBucketManager = () => {
   };
 
   // ❌ Remove stock from a bucket
-  const removeStockFromBucket = async (bucketId: string, security_id: string) => {
+  const removeStockFromBucket = async (
+    bucketId: string,
+    security_id: string
+  ) => {
     try {
-      const res = await axios.delete(`${host}remove-stock-from-bucket/${bucketId}`, {
-        data: { security_id },
-      });
+      const res = await axios.delete(
+        `${host}remove-stock-from-bucket/${bucketId}`,
+        {
+          data: { security_id },
+        }
+      );
       const { status, message } = res.data;
 
       if (status === "success") {
@@ -120,7 +128,6 @@ export const useBucketManager = () => {
   useEffect(() => {
     fetchBuckets();
   }, []);
-
 
   return {
     buckets,

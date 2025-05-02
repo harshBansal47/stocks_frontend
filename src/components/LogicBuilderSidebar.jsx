@@ -24,47 +24,46 @@ export default function RightSidebar() {
   } = useSidebarData();
 
   // Generic Multi-Selection Cleaner
-function cleanSelected(selectedList, availableList, setSelected) {
-  const availableIds = availableList.map(item => item._id);
-  const cleaned = selectedList.filter(id => availableIds.includes(id));
-  if (cleaned.length !== selectedList.length) {
-    setSelected(cleaned);
+  function cleanSelected(selectedList, availableList, setSelected) {
+    const availableIds = availableList.map((item) => item._id);
+    const cleaned = selectedList.filter((id) => availableIds.includes(id));
+    if (cleaned.length !== selectedList.length) {
+      setSelected(cleaned);
+    }
   }
-}
 
-// Generic Single-Selection Cleaner
-function cleanSingleSelected(selectedId, availableList, setSelected) {
-  const availableIds = availableList.map(item => item._id || item.id);
-  if (!availableIds.includes(selectedId)) {
-    setSelected(null);
+  // Generic Single-Selection Cleaner
+  function cleanSingleSelected(selectedId, availableList, setSelected) {
+    const availableIds = availableList.map((item) => item._id || item.id);
+    if (!availableIds.includes(selectedId)) {
+      setSelected(null);
+    }
   }
-}
 
-// --- inside RightSidebar ---
+  // --- inside RightSidebar ---
 
-useEffect(() => {
-  if (filters.length > 0 && selectedFilters.length > 0) {
-    cleanSelected(selectedFilters, filters, setSelectedFilters);
-  }
-}, [filters]);
+  useEffect(() => {
+    if (filters.length > 0 && selectedFilters.length > 0) {
+      cleanSelected(selectedFilters, filters, setSelectedFilters);
+    }
+  }, [filters]);
 
-useEffect(() => {
-  if (buckets.length > 0 && selectedBuckets.length > 0) {
-    cleanSelected(selectedBuckets, buckets, setSelectedBuckets);
-  }
-}, [buckets]);
+  useEffect(() => {
+    if (buckets.length > 0 && selectedBuckets.length > 0) {
+      cleanSelected(selectedBuckets, buckets, setSelectedBuckets);
+    }
+  }, [buckets]);
 
-useEffect(() => {
-  if (bots.length > 0 && selectedBot) {
-    cleanSingleSelected(selectedBot, bots, setSelectedBot);
-  }
-}, [bots]);
-
+  useEffect(() => {
+    if (bots.length > 0 && selectedBot) {
+      cleanSingleSelected(selectedBot, bots, setSelectedBot);
+    }
+  }, [bots]);
 
   useEffect(() => {
     console.log("Buckets", selectedBuckets);
     console.log("Filters", selectedFilters);
-    console.log("bots", bots)
+    console.log("bots", bots);
   }, [selectedBuckets, selectedFilters]);
 
   const handleDeleteBot = async (bot) => {
@@ -79,7 +78,9 @@ useEffect(() => {
 
       if (res.data.status === "success") {
         toast.success(`Deleted bot '${bot.settingName}'`);
-        setBots(prev => prev.filter(b => b.settingName !== bot.settingName));
+        setBots((prev) =>
+          prev.filter((b) => b.settingName !== bot.settingName)
+        );
         if (selectedBot === bot.id) setSelectedBot(null); // deselect if needed
       }
     } catch (err) {
@@ -92,11 +93,11 @@ useEffect(() => {
     try {
       const userId = localStorage.getItem("userId");
       if (!userId) return toast.error("User not logged in.");
-  
+
       const res = await axios.post(`${host}auto-order/stop`, {
         userId,
       });
-  
+
       if (res.data.status === "success") {
         toast.success("🛑 Auto order stopped!");
       } else {
@@ -107,7 +108,7 @@ useEffect(() => {
       toast.error("❌ Failed to stop auto order.");
     }
   };
-  
+
   const handleAutoOrderPlacement = async () => {
     try {
       const userId = localStorage.getItem("userId");
@@ -159,7 +160,10 @@ useEffect(() => {
         <h3 className="font-semibold text-gray-800 mb-2">🤖 Select Bot</h3>
         <div className="space-y-2 max-h-40 overflow-auto">
           {bots.map((bot) => (
-            <div key={bot.id} className="flex items-center justify-between gap-2">
+            <div
+              key={bot.id}
+              className="flex items-center justify-between gap-2"
+            >
               <label className="flex items-center space-x-2">
                 <input
                   type="radio"
@@ -170,7 +174,10 @@ useEffect(() => {
                 />
                 <span className="text-sm">{bot.settingName}</span>
               </label>
-              <button onClick={() => handleDeleteBot(bot)} className="text-red-500 hover:text-red-700">
+              <button
+                onClick={() => handleDeleteBot(bot)}
+                className="text-red-500 hover:text-red-700"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -217,7 +224,9 @@ useEffect(() => {
 
       {/* Auto Refresh */}
       <div>
-        <h3 className="font-semibold text-gray-800 mb-2">⏱ Auto Refresh (sec)</h3>
+        <h3 className="font-semibold text-gray-800 mb-2">
+          ⏱ Auto Refresh (sec)
+        </h3>
         <input
           type="number"
           className="w-full border rounded px-3 py-1 text-sm"
@@ -248,7 +257,6 @@ useEffect(() => {
         >
           🛑 Stop Auto Order
         </button>
-
       </div>
 
       <Toaster position="top-right" reverseOrder={false} />

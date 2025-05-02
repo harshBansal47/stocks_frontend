@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { BucketAddModalProps } from "../interfaces";
 
-
-
-const BucketAddModal: React.FC<BucketAddModalProps> = ({ show, onClose, onCreate }) => {
+const BucketAddModal: React.FC<BucketAddModalProps> = ({
+  show,
+  onClose,
+  onCreate,
+}) => {
   const [bucketName, setBucketName] = useState("");
 
   const handleSubmit = () => {
