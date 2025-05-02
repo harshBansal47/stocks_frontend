@@ -9,6 +9,7 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
   const [userEmail, setUserEmail] = useState("");
   const [userPassword, setUserPassword] = useState("");
   const [userRole, setUserRole] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "", role: "" });
 
   const validateEmail = (email: string) =>
@@ -34,6 +35,7 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
     setErrors(newErrors);
     return !Object.values(newErrors).some(Boolean);
   };
+
   const handleSubmit = () => {
     if (!validateForm()) return;
     onCreate({
@@ -62,21 +64,30 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
             className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-1 focus:outline-none focus:ring focus:border-blue-400"
           />
           {errors.email && (
-            <p className="text-red-500 text-xsm m-0">{errors.email}</p>
+            <p className="text-red-500 text-xs m-0">{errors.email}</p>
           )}
-        </div>{" "}
-        <div className="mb-3">
+        </div>
+
+        <div className="mb-3 relative">
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             value={userPassword}
             onChange={(e) => setUserPassword(e.target.value)}
             placeholder="Password"
-            className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-1 focus:outline-none focus:ring focus:border-blue-400"
+            className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-1 pr-10 focus:outline-none focus:ring focus:border-blue-400"
           />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute top-1/2 right-3 transform -translate-y-1/2 text-gray-500 text-lg"
+          >
+            {showPassword ? "🙈" : "👁️"}
+          </button>
           {errors.password && (
             <p className="text-red-500 text-xs m-0">{errors.password}</p>
           )}
         </div>
+
         <div className="mb-3">
           <select
             value={userRole}
@@ -91,6 +102,7 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
             <p className="text-red-500 text-xs m-0">{errors.role}</p>
           )}
         </div>
+
         <div className="flex justify-end space-x-2 mt-4">
           <button
             onClick={onClose}

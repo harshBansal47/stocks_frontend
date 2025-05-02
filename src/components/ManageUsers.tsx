@@ -9,6 +9,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { allUsers } from "./apis/allUsers";
 import { changePassword } from "./apis/changePassword";
+import { Link, useNavigate } from "react-router-dom";
 import { FaTrash } from "react-icons/fa";
 //import { TrashIcon } from "@heroicons/react/24/outline";
 import DeleteUserModal from "./DeleteUserModal";
@@ -32,6 +33,8 @@ export default function ManageUsers() {
   const [newPassword, setNewPassword] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [createUserModal, setCreateUserModal] = useState(false);
+  const navigate = useNavigate();
+
   const [deleteUser, setDeleteUser] = useState<User | any>(null);
   const handleOpenModal = (user: User) => {
     setSelectedUser(user);
@@ -92,7 +95,9 @@ export default function ManageUsers() {
       console.log("User created successfully:", response.data);
       toast.success(response.message);
       setCreateUserModal(false);
-    } catch (error) {
+      handleGetAllUsers();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "something went wrong");
       console.error("Error creating user:", error);
     }
   };
@@ -117,6 +122,19 @@ export default function ManageUsers() {
     <>
       <div className="p-8 max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6">
+          <CreateUserNewModal
+            show={createUserModal}
+            onClose={() => setCreateUserModal(false)}
+            onCreate={handleCreateUser}
+          />
+          <Button
+            onClick={() => {
+              navigate("/dashboard");
+            }}
+            className="px-4 py-2 bg-red-100 text-gray-800 rounded-md hover:bg-red-400 transition"
+          >
+            Back To Dashboard
+          </Button>
           <h2 className="text-2xl font-bold mb-6">👥 Manage Users</h2>
           <Button
             onClick={() => setCreateUserModal(true)}
@@ -124,11 +142,6 @@ export default function ManageUsers() {
           >
             Create New User
           </Button>
-          <CreateUserNewModal
-            show={createUserModal}
-            onClose={() => setCreateUserModal(false)}
-            onCreate={handleCreateUser}
-          />
         </div>
         <table className="min-w-full bg-white border rounded">
           <thead>
