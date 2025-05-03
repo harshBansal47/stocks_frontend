@@ -2,13 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, User2 } from "lucide-react";
 import { useAuth } from "../features/AuthContext";
 import { ProfileMenuProps } from "../interfaces";
-
+import { useNavigate } from "react-router-dom";
+import { encryptData, decryptData } from "../../utilities/cryptoUtils";
 const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-  const email = localStorage.getItem("email");
-  const role = localStorage.getItem("role");
+  const encrypted = localStorage.getItem("user");
+  const decryptedUser = encrypted ? decryptData(encrypted) : null;
+  console.log("Decrypted user:", decryptedUser);
+  const email = decryptedUser?.email || "NA";
+  const role = decryptedUser?.role || "NA";
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -44,7 +49,12 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
           </div>
           <hr className="my-1" />
           <button
-            onClick={onLogout}
+            // onClick={onLogout}
+            onClick={() => {
+              navigate("/login");
+              localStorage.removeItem("token");
+              localStorage.removeItem("user");
+            }}
             className="w-full flex items-center text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition"
           >
             <LogOut className="w-4 h-4 mr-2" />

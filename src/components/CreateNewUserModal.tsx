@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CreateNewUserModalProps } from "../interfaces";
+import { CreateNewUserModalProps } from "./interfaces";
 
 const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
   show,
@@ -8,7 +8,7 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
 }) => {
   const [userEmail, setUserEmail] = useState("");
   const [userPassword, setUserPassword] = useState("");
-  const [userRole, setUserRole] = useState("");
+  const [userRole, setUserRole] = useState("user");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "", role: "" });
 
@@ -95,8 +95,10 @@ const CreateUserNewModal: React.FC<CreateNewUserModalProps> = ({
             className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-1 focus:outline-none focus:ring focus:border-blue-400"
           >
             <option value="">Select Role</option>
-            <option value="admin">Admin</option>
-            <option value="user">User</option>
+            {/* <option value="admin">Admin</option> */}
+            <option value="user" defaultValue={"user"}>
+              User
+            </option>
           </select>
           {errors.role && (
             <p className="text-red-500 text-xs m-0">{errors.role}</p>

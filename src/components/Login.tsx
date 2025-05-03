@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./features/AuthContext";
 import { login } from "./apis/login";
-
+import CryptoJS from "crypto-js";
+import { encryptData, decryptData } from "../utilities/cryptoUtils";
 export default function LoginScreen() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
@@ -44,15 +45,28 @@ export default function LoginScreen() {
     }
     try {
       setLoading(true);
-      // TODO: Replace with actual login logic, e.g., API call
-      console.log("Logging in with:", { email, password });
       const loginData = { username: email, password: password };
       const response = await login(loginData);
       console.log("Login response:", response.data);
-      localStorage.setItem("userId", response.data.userId);
-      localStorage.setItem("email", response.data.email);
+      // localStorage.setItem("user", JSON.stringify(response.data));
+      // localStorage.setItem("userId", response.data.userId);
+      // localStorage.setItem("email", response.data.email);
       localStorage.setItem("token", response.data.token);
-      localStorage.setItem("role", response.data.role);
+      // localStorage.setItem("role", response.data.role);
+      const userData = {
+        email: response.data.email,
+        token: response.data.token,
+        userId: response.data.userId,
+        phone: response.data.phone,
+        role: response.data.role,
+      };
+      // Save to localStorage
+      const encryptedUserData = encryptData(userData);
+      if (encryptedUserData) {
+        localStorage.setItem("user", encryptedUserData);
+      } else {
+        console.error("Failed to encrypt user data.");
+      }
       if (response.expired) {
         localStorage.setItem("expired", response.expired);
       } else {
@@ -87,9 +101,11 @@ export default function LoginScreen() {
         <label className="block text-sm text-gray-600 mb-2">Email</label>
         <input
           type="email"
+          name="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Enter your email"
+          autoComplete="email"
           className="w-full border rounded px-3 py-2 mb-4 focus:outline-none focus:ring focus:border-gray-400"
         />
 

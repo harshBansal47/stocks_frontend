@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@headlessui/react";
-import CreateUserNewModal from "./Dashboard/CreateNewUserModal";
+import CreateUserNewModal from "./CreateNewUserModal";
 import { createNewUser } from "./apis/createNewUser";
 import ChangePasswordModal from "./ChangePasswordModal";
 //import toast, { Toaster } from "react-hot-toast";
@@ -15,6 +15,8 @@ import { FaTrash } from "react-icons/fa";
 import DeleteUserModal from "./DeleteUserModal";
 import { deleteUserAPI } from "./apis/deleteUser"; // Assuming you have a deleteUserAPI function
 import deleteUserIcon from "../images/deleteUserIcon.svg"; // Assuming you have a delete user icon
+import { encryptData, decryptData } from "../utilities/cryptoUtils";
+
 interface User {
   id: number;
   email: string;
@@ -43,6 +45,7 @@ export default function ManageUsers() {
   const handleGetAllUsers = async () => {
     try {
       const response = await allUsers();
+
       const usersData = response.data.map((user: any) => ({
         id: user.userId,
         email: user.email,
@@ -59,7 +62,9 @@ export default function ManageUsers() {
     handleGetAllUsers();
   }, []);
   const handleChangePassword = async () => {
-    const userId = localStorage.getItem("userId");
+    const encrypted = localStorage.getItem("user");
+    const decryptedUser = encrypted ? decryptData(encrypted) : null;
+    const userId = decryptedUser?.userId || "NA";
     const changePasswordData = {
       email: selectedUser?.email,
       password: newPassword,

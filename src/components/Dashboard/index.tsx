@@ -20,9 +20,9 @@ import { useTokenManager } from "../hooks/useTokenManager";
 import { Button } from "@headlessui/react";
 import { useAuth } from "../features/AuthContext";
 import AddTokenModal from "../AddTokenModel";
-import CreateUserNewModal from "./CreateNewUserModal";
+import CreateUserNewModal from "../CreateNewUserModal";
 import { createNewUser } from "../apis/createNewUser";
-
+import { encryptData, decryptData } from "../../utilities/cryptoUtils";
 export default function ProfessionalInterface() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -157,7 +157,9 @@ export default function ProfessionalInterface() {
   const handleShowAddStocks = () => {
     setShowAddStocks(true);
   };
-
+  const encrypted = localStorage.getItem("user");
+  const decryptedUser = encrypted ? decryptData(encrypted) : null;
+  const role = decryptedUser?.role || "NA";
   return (
     <div className="flex bg-gray-50">
       <Sidebar
@@ -215,14 +217,16 @@ export default function ProfessionalInterface() {
           {/* Right Side: Add Token Section */}
           <div className="w-1/2">
             <div className="flex justify-end mb-2 space-x-4">
-              <div className="">
-                <Button
-                  onClick={() => navigate("/manage-users")}
-                  className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
-                >
-                  Manage Users
-                </Button>
-              </div>
+              {role === "admin" && (
+                <div className="">
+                  <Button
+                    onClick={() => navigate("/manage-users")}
+                    className="mt-3 px-4 py-2 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-400 transition"
+                  >
+                    Manage Users
+                  </Button>
+                </div>
+              )}
               <div className="">
                 <Button
                   onClick={openModal}
