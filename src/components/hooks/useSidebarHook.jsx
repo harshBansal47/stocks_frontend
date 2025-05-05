@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { host } from "../../utilities/util";
+import { GetBots, GetBuckets, GetFilters, GetSidebarSetting } from "../apis/get";
 
 export const useSidebarData = () => {
   const [buckets, setBuckets] = useState([]);
@@ -24,10 +25,10 @@ export const useSidebarData = () => {
 
     try {
       const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
-        axios.get(`${host}get-buckets`),
-        axios.get(`${host}bots`),
-        axios.get(`${host}sidebar-settings`, { params: { user_id: userId } }),
-        axios.get(`${host}get-filters`)
+        GetBuckets(),
+        GetBots(),
+        GetSidebarSetting({ user_id: userId }),
+        GetFilters()
       ]);
 
       if (bucketsRes.data?.status === "success") {

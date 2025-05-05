@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { DhanStock } from "../interfaces";
 import { host } from "../../utilities/util";
+import { GetWatchListDhanFormat } from "../apis/get";
 
 export const UseWatchlistManager = () => {
   const [addedStocks, setAddedStocks] = useState<DhanStock[]>([]);
@@ -14,7 +15,7 @@ export const UseWatchlistManager = () => {
     toast.info("📥 Fetching watchlist...");
 
     try {
-      const response = await axios.get(`${host}get-watchlist-dhan_format`);
+      const response = await GetWatchListDhanFormat();
       const watchlist: DhanStock[] = response.data || [];
 
       setAddedStocks(watchlist);

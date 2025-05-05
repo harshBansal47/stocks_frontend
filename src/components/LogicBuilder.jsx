@@ -36,6 +36,7 @@ import {
   InputLabel,
   FormControl,
 } from "@mui/material";
+import { GetBuckets } from "./apis/get";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
@@ -90,7 +91,7 @@ export default function FilterInterface() {
   useEffect(() => {
     const fetchBuckets = async () => {
       try {
-        const response = await axios.get(`${host}get-buckets`);
+        const response = await GetBuckets();
         const data = response.data;
         setBuckets(data.data || []);
       } catch (err) {

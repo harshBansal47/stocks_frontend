@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { host } from "../../utilities/util";
+import { GetFetchVariableNames, GetFilters } from "../apis/get";
 
 
 export function useFilters() {
@@ -29,7 +30,7 @@ export function useFilters() {
   const fetchFilters = async () => {
     try {
       toast.info("Fetching filters...");
-      const response = await axios.get(`${host}get-filters`);
+      const response = await GetFilters();
       if (response.data.status === "success") {
         setAvailableFilters(response?.data?.data?.filters || []);
         toast.success("Filters loaded successfully!");
@@ -43,7 +44,7 @@ export function useFilters() {
 
   const fetchVariableNames = async () => {
     try {
-      const response = await axios.get(`${host}get-filter-variables`);
+      const response = await GetFetchVariableNames();
       if (response.data.status === "success") {
         setVariableSuggestions(Array.isArray(response?.data?.data?.variables) ? response.data.data.variables : []);
       } else {
