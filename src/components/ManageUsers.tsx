@@ -53,9 +53,9 @@ export default function ManageUsers() {
       }));
       setUsers(usersData);
       toast.success(response.message);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching users:", error);
-      toast.error("Failed to change password.");
+      toast.error(error?.response?.data?.message || "something went wrong!");
     }
   };
   useEffect(() => {
@@ -116,9 +116,9 @@ export default function ManageUsers() {
       setUsers((prev) => prev.filter((user) => user.id !== deleteUser.id));
       toast.success(response.message);
       //window.location.reload();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting user:", error);
-      toast.error("Failed to delete user.");
+      toast.error(error?.response?.data?.message || "Failed to delete user.");
     } finally {
       setDeleteUser(null);
     }
