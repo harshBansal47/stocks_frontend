@@ -12,7 +12,8 @@ export async function apiRequest(
   method,
   endpoint,
   data = null,
-  headers = null
+  headers = null,
+  params = null
 ) {
   try {
     // Show loader/snackbar for request initiation
@@ -38,7 +39,9 @@ export async function apiRequest(
               Authorization: `Bearer ${token}`,
             }
           : headers,
+      params: params != null && params
     });
+    
     console.log("ResponseUsers", response);
     if (response.status == 401) {
       toast.error("Session expired, please login again");

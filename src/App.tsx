@@ -49,11 +49,9 @@ const router = createBrowserRouter([
 
 // App component renders RouterProvider with defined router
 const App = () => (
-  <React.StrictMode>
     <ThemeProvider>
       <RouterProvider router={router} />
     </ThemeProvider>
-  </React.StrictMode>
 );
 
 export default App;

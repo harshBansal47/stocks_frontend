@@ -3,8 +3,6 @@ import axios from "axios";
 import { host } from "../../utilities/util";
 import { toast } from "react-toastify";
 import { Bucket, DhanStock } from "../interfaces";
-import { addStocksToBucketAPI } from "../apis/post";
-import { createBucketAPI } from "../apis/post";
 
 export const useBucketManager = () => {
   const [buckets, setBuckets] = useState<Bucket[]>([]);
@@ -12,7 +10,7 @@ export const useBucketManager = () => {
   const fetchBuckets = async () => {
     setLoadingBuckets(true);
     try {
-      const res = await axios.get(`${host}get-buckets`);
+      const res = await GetBuckets();
       const { status, message, data } = res.data;
 
       if (status === "success" && Array.isArray(data)) {
