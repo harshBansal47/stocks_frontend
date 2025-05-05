@@ -21,7 +21,7 @@ import { Button } from "@headlessui/react";
 import { useAuth } from "../features/AuthContext";
 import AddTokenModal from "../AddTokenModel";
 import CreateUserNewModal from "../CreateNewUserModal";
-import { createNewUser } from "../apis/createNewUser";
+import { createNewUser } from "../apis/post";
 import { encryptData, decryptData } from "../../utilities/cryptoUtils";
 export default function ProfessionalInterface() {
   const navigate = useNavigate();

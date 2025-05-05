@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./features/AuthContext";
-import { login } from "./apis/login";
+import { login } from "./apis/post";
 import CryptoJS from "crypto-js";
 import { encryptData, decryptData } from "../utilities/cryptoUtils";
 export default function LoginScreen() {

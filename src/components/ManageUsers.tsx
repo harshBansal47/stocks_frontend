@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@headlessui/react";
 import CreateUserNewModal from "./CreateNewUserModal";
-import { createNewUser } from "./apis/createNewUser";
+import { createNewUser } from "./apis/post";
 import ChangePasswordModal from "./ChangePasswordModal";
 //import toast, { Toaster } from "react-hot-toast";
 import { toast } from "react-toastify";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { allUsers } from "./apis/allUsers";
-import { changePassword } from "./apis/changePassword";
+import { allUsers } from "./apis/get";
+import { changePassword } from "./apis/post";
 import { Link, useNavigate } from "react-router-dom";
 import { FaTrash } from "react-icons/fa";
 //import { TrashIcon } from "@heroicons/react/24/outline";
 import DeleteUserModal from "./DeleteUserModal";
-import { deleteUserAPI } from "./apis/deleteUser"; // Assuming you have a deleteUserAPI function
+import { deleteUserAPI } from "./apis/delete"; // Assuming you have a deleteUserAPI function
 import deleteUserIcon from "../images/deleteUserIcon.svg"; // Assuming you have a delete user icon
 import { encryptData, decryptData } from "../utilities/cryptoUtils";
 
@@ -45,7 +45,6 @@ export default function ManageUsers() {
   const handleGetAllUsers = async () => {
     try {
       const response = await allUsers();
-
       const usersData = response.data.map((user: any) => ({
         id: user.userId,
         email: user.email,
@@ -55,7 +54,7 @@ export default function ManageUsers() {
       toast.success(response.message);
     } catch (error: any) {
       console.error("Error fetching users:", error);
-      toast.error(error?.response?.data?.message || "something went wrong!");
+      toast.error(error?.response?.data?.message || "something went wrong");
     }
   };
   useEffect(() => {
@@ -74,9 +73,9 @@ export default function ManageUsers() {
     try {
       const response = await changePassword(changePasswordData);
       toast.success(response.message);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error changing password:", error);
-      toast.error("Failed to change password.");
+      toast.error(error?.response?.data?.message || "something went wrong");
     }
     console.log(
       `Changing password for ${selectedUser?.email} to ${newPassword}`
@@ -118,7 +117,7 @@ export default function ManageUsers() {
       //window.location.reload();
     } catch (error: any) {
       console.error("Error deleting user:", error);
-      toast.error(error?.response?.data?.message || "Failed to delete user.");
+      toast.error(error?.response?.data?.message || "something went wrong");
     } finally {
       setDeleteUser(null);
     }

@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { host } from "../../utilities/util";
+import { sidebarSettingsAPI } from "../apis/post";
+import { autoRefreshAPI } from "../apis/post";
 
 export const useSidebarData = () => {
   const [buckets, setBuckets] = useState([]);
@@ -27,7 +29,7 @@ export const useSidebarData = () => {
         axios.get(`${host}get-buckets`),
         axios.get(`${host}bots`),
         axios.get(`${host}sidebar-settings`, { params: { user_id: userId } }),
-        axios.get(`${host}get-filters`)
+        axios.get(`${host}get-filters`),
       ]);
 
       if (bucketsRes.data?.status === "success") {
@@ -79,7 +81,7 @@ export const useSidebarData = () => {
     }
 
     try {
-      const res = await axios.post(`${host}sidebar-settings`, {
+      const res = await sidebarSettingsAPI({
         userId,
         selectedBuckets,
         selectedBots: selectedBot ? [selectedBot] : [],
@@ -89,7 +91,8 @@ export const useSidebarData = () => {
       if (res.data?.status === "success") {
         toast.success("Settings saved!");
 
-        const { selectedBuckets, selectedBots, selectedFilters } = res.data.data || {};
+        const { selectedBuckets, selectedBots, selectedFilters } =
+          res.data.data || {};
 
         // ✅ Clear and reset all selections based on saved backend state
         setSelectedBuckets(selectedBuckets || []);
@@ -106,13 +109,16 @@ export const useSidebarData = () => {
 
   const submitAutoRefresh = async () => {
     try {
-      const userId = localStorage.getItem("userId");  // ✅ fixed getItem
+      const userId = localStorage.getItem("userId"); // ✅ fixed getItem
       // Make sure autoRefresh and host are defined properly in the scope
-      const res = await axios.post(`${host}auto-refresh`, { autoRefresh, userId });
+      const res = await autoRefreshAPI({
+        autoRefresh,
+        userId,
+      });
 
       if (res.data?.status === "success") {
         toast.success("Auto-refresh updated!");
-        setAutoRefresh(autoRefresh)
+        setAutoRefresh(autoRefresh);
       } else {
         toast.error(res.data.message || "Submit failed.");
       }
@@ -121,7 +127,6 @@ export const useSidebarData = () => {
       toast.error("Submit failed!");
     }
   };
-
 
   return {
     buckets,

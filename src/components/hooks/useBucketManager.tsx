@@ -3,6 +3,8 @@ import axios from "axios";
 import { host } from "../../utilities/util";
 import { toast } from "react-toastify";
 import { Bucket, DhanStock } from "../interfaces";
+import { addStocksToBucketAPI } from "../apis/post";
+import { createBucketAPI } from "../apis/post";
 
 export const useBucketManager = () => {
   const [buckets, setBuckets] = useState<Bucket[]>([]);
@@ -35,7 +37,7 @@ export const useBucketManager = () => {
   // ➕ Create new bucket
   const createBucket = async (name: string) => {
     try {
-      const res = await axios.post(`${host}create-bucket`, { name });
+      const res = await createBucketAPI({ name });
       const { status, message, data } = res.data;
 
       if (status === "success" && data) {
@@ -63,7 +65,7 @@ export const useBucketManager = () => {
   // ➕ Add stocks to a bucket
   const addStocksToBucket = async (bucketId: string, stocks: DhanStock[]) => {
     try {
-      const res = await axios.post(`${host}add-to-bucket/${bucketId}`, stocks);
+      const res = await addStocksToBucketAPI(bucketId, stocks);
       const { status, message } = res.data;
 
       if (status === "success") {

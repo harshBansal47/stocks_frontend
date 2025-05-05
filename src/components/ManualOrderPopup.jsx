@@ -1,13 +1,27 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import {
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  Tabs, Tab, Grid, Typography, TextField, MenuItem,
-  Button, CircularProgress, FormHelperText
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Tabs,
+  Tab,
+  Grid,
+  Typography,
+  TextField,
+  MenuItem,
+  Button,
+  CircularProgress,
+  FormHelperText,
 } from "@mui/material";
 import { host } from "../utilities/util";
 import toast from "react-hot-toast";
 import OptionChainTable from "./OptionChainComponents";
+import { livePriceAPI } from "./apis/post";
+import { expiryListAPI } from "./apis/post";
+import { optionChainAPI } from "./apis/post";
+import { placeOrderAPI } from "./apis/post";
 
 const ORDER_TYPES = ["MARKET", "LIMIT", "STOP_LOSS", "STOP_LOSS_MARKET"];
 const PRODUCT_TYPES = ["INTRADAY", "CNC", "MARGIN", "MTF", "BO"];
@@ -36,7 +50,7 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
     boProfitValue: "",
     boStopLossValue: "",
     correlationId: Date.now().toString(),
-    dhanClientId: "1000000003"
+    dhanClientId: "1000000003",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,7 +59,7 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
     try {
       toast.loading("Fetching live price...", { id: "live-price" });
       const userId = localStorage.getItem("userId");
-      const { data } = await axios.post(`${host}price`, { securityId, userId });
+      const { data } = await livePriceAPI({ securityId, userId });
       const price = data.data?.price_data.lastPrice || null;
       setLivePrice(price);
       toast.success(`Live price: ₹${price}`, { id: "live-price" });
@@ -59,10 +73,10 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   const fetchOptionChain = async (expiry) => {
     try {
       const userId = localStorage.getItem("userId");
-      const { data } = await axios.post(`${host}option-chain`, {
+      const { data } = await optionChainAPI({
         securityId: selectedStock.security_id,
         userId,
-        expiry
+        expiry,
       });
       setOptionChain(data?.data || null);
     } catch (err) {
@@ -74,7 +88,7 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   const fetchExpiryList = async () => {
     try {
       const userId = localStorage.getItem("userId");
-      const { data } = await axios.post(`${host}expiry-list`, {
+      const { data } = await expiryListAPI({
         securityId: selectedStock.security_id,
         userId,
       });
@@ -110,10 +124,18 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   }, [isOpen, selectedStock?.security_id]);
 
   useEffect(() => {
-    if (["LIMIT", "STOP_LOSS"].includes(form.orderType) && livePrice && !form.price) {
+    if (
+      ["LIMIT", "STOP_LOSS"].includes(form.orderType) &&
+      livePrice &&
+      !form.price
+    ) {
       setForm((prev) => ({ ...prev, price: livePrice }));
     }
-    if (["STOP_LOSS", "STOP_LOSS_MARKET"].includes(form.orderType) && livePrice && !form.triggerPrice) {
+    if (
+      ["STOP_LOSS", "STOP_LOSS_MARKET"].includes(form.orderType) &&
+      livePrice &&
+      !form.triggerPrice
+    ) {
       setForm((prev) => ({ ...prev, triggerPrice: livePrice }));
     }
   }, [form.orderType, livePrice]);
@@ -123,9 +145,15 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   };
 
   const validateForm = () => {
-    if (!form.quantity || form.quantity <= 0) return "Quantity must be positive.";
-    if (["LIMIT", "STOP_LOSS"].includes(form.orderType) && !form.price) return "Price is required.";
-    if (["STOP_LOSS", "STOP_LOSS_MARKET"].includes(form.orderType) && !form.triggerPrice) return "Trigger price is required.";
+    if (!form.quantity || form.quantity <= 0)
+      return "Quantity must be positive.";
+    if (["LIMIT", "STOP_LOSS"].includes(form.orderType) && !form.price)
+      return "Price is required.";
+    if (
+      ["STOP_LOSS", "STOP_LOSS_MARKET"].includes(form.orderType) &&
+      !form.triggerPrice
+    )
+      return "Trigger price is required.";
     if (form.productType === "BO") {
       if (!form.boProfitValue) return "BO Profit Value is required.";
       if (!form.boStopLossValue) return "BO Stop Loss Value is required.";
@@ -149,17 +177,16 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
         ...form,
         securityId: selectedStock.security_id,
         exchangeSegment: "NSE_EQ",
-        userId: userId
+        userId: userId,
       };
 
       toast.loading("Placing order...", { id: "place-order" });
-      const { data } = await axios.post(`${host}orders`, payload);
+      const { data } = await placeOrderAPI(payload);
 
       toast.success("Order placed successfully!", { id: "place-order" });
       setTimeout(() => {
         onClose();
       }, 3000);
-
     } catch (err) {
       console.error("Order Failed", err);
       setError("Failed to place order.");
@@ -174,7 +201,12 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
   return (
     <Dialog open={isOpen} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
-        <Typography fontFamily="'Inter', sans-serif" fontSize={20} fontWeight={600} color={getColor()}>
+        <Typography
+          fontFamily="'Inter', sans-serif"
+          fontSize={20}
+          fontWeight={600}
+          color={getColor()}
+        >
           {form.transactionType} – {selectedStock.symbol}
         </Typography>
       </DialogTitle>
@@ -190,7 +222,6 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
         <Tab label="Order Info" sx={{ fontSize: 14 }} />
       </Tabs>
 
-
       <DialogContent dividers>
         {tabIndex === 0 && (
           <Grid container spacing={3}>
@@ -199,7 +230,10 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 label="Live Price"
                 value={livePrice !== null ? livePrice : "Fetching..."}
                 fullWidth
-                InputProps={{ readOnly: true, style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                InputProps={{
+                  readOnly: true,
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               />
             </Grid>
 
@@ -208,13 +242,19 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 select
                 label="Transaction"
                 value={form.transactionType}
-                onChange={(e) => handleChange("transactionType", e.target.value)}
+                onChange={(e) =>
+                  handleChange("transactionType", e.target.value)
+                }
                 fullWidth
                 color={getColor()}
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               >
                 {TRANSACTION_TYPES.map((type) => (
-                  <MenuItem key={type} value={type}>{type}</MenuItem>
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -226,10 +266,14 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 value={form.orderType}
                 onChange={(e) => handleChange("orderType", e.target.value)}
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               >
                 {ORDER_TYPES.map((type) => (
-                  <MenuItem key={type} value={type}>{type}</MenuItem>
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -241,10 +285,14 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 value={form.productType}
                 onChange={(e) => handleChange("productType", e.target.value)}
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               >
                 {PRODUCT_TYPES.map((type) => (
-                  <MenuItem key={type} value={type}>{type}</MenuItem>
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -256,10 +304,14 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 value={form.validity}
                 onChange={(e) => handleChange("validity", e.target.value)}
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               >
                 {VALIDITY_TYPES.map((type) => (
-                  <MenuItem key={type} value={type}>{type}</MenuItem>
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -271,7 +323,9 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 value={form.quantity}
                 onChange={(e) => handleChange("quantity", e.target.value)}
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               />
             </Grid>
 
@@ -283,7 +337,9 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                   value={form.price}
                   onChange={(e) => handleChange("price", e.target.value)}
                   fullWidth
-                  inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                  inputProps={{
+                    style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                  }}
                 />
               </Grid>
             )}
@@ -296,7 +352,9 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                   value={form.triggerPrice}
                   onChange={(e) => handleChange("triggerPrice", e.target.value)}
                   fullWidth
-                  inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                  inputProps={{
+                    style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                  }}
                 />
               </Grid>
             )}
@@ -306,9 +364,13 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 label="Disclosed Qty"
                 type="number"
                 value={form.disclosedQuantity}
-                onChange={(e) => handleChange("disclosedQuantity", e.target.value)}
+                onChange={(e) =>
+                  handleChange("disclosedQuantity", e.target.value)
+                }
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               />
             </Grid>
 
@@ -317,9 +379,13 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                 select
                 label="AMO Order"
                 value={form.afterMarketOrder ? "Yes" : "No"}
-                onChange={(e) => handleChange("afterMarketOrder", e.target.value === "Yes")}
+                onChange={(e) =>
+                  handleChange("afterMarketOrder", e.target.value === "Yes")
+                }
                 fullWidth
-                inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                inputProps={{
+                  style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                }}
               >
                 <MenuItem value="No">No</MenuItem>
                 <MenuItem value="Yes">Yes</MenuItem>
@@ -334,10 +400,14 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                   value={form.amoTime}
                   onChange={(e) => handleChange("amoTime", e.target.value)}
                   fullWidth
-                  inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                  inputProps={{
+                    style: { fontSize: 14, fontFamily: "'Inter', sans-serif" },
+                  }}
                 >
                   {AMO_TIMES.map((time) => (
-                    <MenuItem key={time} value={time}>{time || "-- None --"}</MenuItem>
+                    <MenuItem key={time} value={time}>
+                      {time || "-- None --"}
+                    </MenuItem>
                   ))}
                 </TextField>
               </Grid>
@@ -350,9 +420,16 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                     label="BO Profit Value"
                     type="number"
                     value={form.boProfitValue}
-                    onChange={(e) => handleChange("boProfitValue", e.target.value)}
+                    onChange={(e) =>
+                      handleChange("boProfitValue", e.target.value)
+                    }
                     fullWidth
-                    inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                    inputProps={{
+                      style: {
+                        fontSize: 14,
+                        fontFamily: "'Inter', sans-serif",
+                      },
+                    }}
                   />
                 </Grid>
                 <Grid item xs={6}>
@@ -360,9 +437,16 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
                     label="BO Stop Loss Value"
                     type="number"
                     value={form.boStopLossValue}
-                    onChange={(e) => handleChange("boStopLossValue", e.target.value)}
+                    onChange={(e) =>
+                      handleChange("boStopLossValue", e.target.value)
+                    }
                     fullWidth
-                    inputProps={{ style: { fontSize: 14, fontFamily: "'Inter', sans-serif" } }}
+                    inputProps={{
+                      style: {
+                        fontSize: 14,
+                        fontFamily: "'Inter', sans-serif",
+                      },
+                    }}
                   />
                 </Grid>
               </>
@@ -370,18 +454,32 @@ export default function ManualOrderPopup({ selectedStock, isOpen, onClose }) {
           </Grid>
         )}
 
-        
-
         {selectedStock?.fno_active && optionChain && (
           <OptionChainTable optionChain={optionChain} />
         )}
 
-        {error && <FormHelperText error sx={{ pt: 2 }}>{error}</FormHelperText>}
+        {error && (
+          <FormHelperText error sx={{ pt: 2 }}>
+            {error}
+          </FormHelperText>
+        )}
       </DialogContent>
 
       <DialogActions sx={{ p: 3 }}>
-        <Button onClick={onClose} disabled={loading} variant="outlined" color="inherit">Cancel</Button>
-        <Button onClick={handlePlaceOrder} disabled={loading} variant="contained" color={getColor()}>
+        <Button
+          onClick={onClose}
+          disabled={loading}
+          variant="outlined"
+          color="inherit"
+        >
+          Cancel
+        </Button>
+        <Button
+          onClick={handlePlaceOrder}
+          disabled={loading}
+          variant="contained"
+          color={getColor()}
+        >
           {loading ? <CircularProgress size={20} /> : "Place Order"}
         </Button>
       </DialogActions>

@@ -4,6 +4,9 @@ import axios from "axios";
 import { host } from "../utilities/util";
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { deleteBotAPI } from "./apis/delete";
+import { stopOrderAPI } from "./apis/post";
+import { autoOrderAPI } from "./apis/post";
 
 export default function RightSidebar() {
   const {
@@ -70,12 +73,11 @@ export default function RightSidebar() {
     try {
       const userId = localStorage.getItem("userId");
       if (!userId) return toast.error("User not logged in.");
-
-      const res = await axios.post(`${host}order-settings/delete`, {
-        userId,
+      const deleteBotData = {
+        userId: userId,
         settingName: bot.settingName,
-      });
-
+      };
+      const res = await deleteBotAPI(deleteBotData);
       if (res.data.status === "success") {
         toast.success(`Deleted bot '${bot.settingName}'`);
         setBots((prev) =>
@@ -93,10 +95,7 @@ export default function RightSidebar() {
     try {
       const userId = localStorage.getItem("userId");
       if (!userId) return toast.error("User not logged in.");
-
-      const res = await axios.post(`${host}auto-order/stop`, {
-        userId,
-      });
+      const res = await stopOrderAPI(userId);
 
       if (res.data.status === "success") {
         toast.success("🛑 Auto order stopped!");
@@ -114,11 +113,11 @@ export default function RightSidebar() {
       const userId = localStorage.getItem("userId");
       if (!userId) return toast.error("User not logged in.");
       if (!selectedBot) return toast.error("Please select a bot.");
-
-      const res = await axios.post(`${host}auto-order`, {
-        userId,
-        selectedBots: [selectedBot],
-      });
+      const autoOrderData = {
+        userId: userId,
+        selectedBot: selectedBot,
+      };
+      const res = await autoOrderAPI(autoOrderData);
 
       if (res.data.status === "success") {
         toast.success("✅ Auto order placement triggered!");

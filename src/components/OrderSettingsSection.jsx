@@ -3,6 +3,7 @@ import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import { host } from "../utilities/util";
 import { useSidebarData } from "./hooks/useSidebarHook";
+import { saveOrderSettingsAPI } from "./apis/post";
 
 const SegmentedSelector = ({ options, value, onChange }) => (
   <div className="flex flex-wrap gap-2">
@@ -11,10 +12,11 @@ const SegmentedSelector = ({ options, value, onChange }) => (
         key={opt}
         type="button"
         onClick={() => onChange(opt)}
-        className={`px-4 py-1 rounded-lg border text-sm capitalize font-medium transition-all duration-200 ${value === opt
-          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-          : "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200"
-          }`}
+        className={`px-4 py-1 rounded-lg border text-sm capitalize font-medium transition-all duration-200 ${
+          value === opt
+            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+            : "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200"
+        }`}
       >
         {opt.toUpperCase()}
       </button>
@@ -45,7 +47,7 @@ export default function OrderSettingsUI() {
   const [strikeDiff, setStrikeDiff] = useState(0);
 
   const [isLoading, setIsLoading] = useState(false);
-  const { setBots, bots,refreshAll } = useSidebarData();
+  const { setBots, bots, refreshAll } = useSidebarData();
 
   const handleSubmit = async () => {
     const userId = localStorage.getItem("userId");
@@ -61,31 +63,42 @@ export default function OrderSettingsUI() {
       subOrderType,
       buySell,
       orderExecType,
-      limitValue: orderExecType === "Limit" ? { type: limitType, value: limitValue } : null,
+      limitValue:
+        orderExecType === "Limit"
+          ? { type: limitType, value: limitValue }
+          : null,
       maxAmount,
-      ...(orderType === "Equity" && subOrderType === "Intraday" && { marginType }),
+      ...(orderType === "Equity" &&
+        subOrderType === "Intraday" && { marginType }),
 
-      ...(orderType === "Equity" && subOrderType === "Intraday" && {
-        psychLevel,
-        autoIncrement,
-        orderMode,
-        boValues: orderMode === "BO" ? { target: boTarget, stopLoss: boStopLoss } : null,
-        coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
-      }),
+      ...(orderType === "Equity" &&
+        subOrderType === "Intraday" && {
+          psychLevel,
+          autoIncrement,
+          orderMode,
+          boValues:
+            orderMode === "BO"
+              ? { target: boTarget, stopLoss: boStopLoss }
+              : null,
+          coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
+        }),
       ...(orderType === "Derivative" && {
         optionType,
         strikeDiff,
         psychLevel,
         autoIncrement,
         orderMode,
-        boValues: orderMode === "BO" ? { target: boTarget, stopLoss: boStopLoss } : null,
+        boValues:
+          orderMode === "BO"
+            ? { target: boTarget, stopLoss: boStopLoss }
+            : null,
         coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
       }),
     };
 
     setIsLoading(true);
     try {
-      const res = await axios.post(`${host}order-settings/save`, payload);
+      const res = await saveOrderSettingsAPI(payload);
       if (res.data.status === "success") {
         toast.success(`✅ ${res.data.message}`);
         await refreshAll();
@@ -103,12 +116,16 @@ export default function OrderSettingsUI() {
   return (
     <div className="sm:w-full lg:max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-6 bg-white rounded-2xl shadow-md space-y-6">
       <Toaster position="top-right" reverseOrder={false} />
-      <h2 className="text-2xl font-semibold text-gray-800">⚙️ Configure Order Settings</h2>
+      <h2 className="text-2xl font-semibold text-gray-800">
+        ⚙️ Configure Order Settings
+      </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Setting Name */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Setting Name</label>
+          <label className="block text-sm font-semibold text-gray-700">
+            Setting Name
+          </label>
           <input
             type="text"
             className="w-full p-2 border border-gray-300 rounded-md text-sm"
@@ -120,7 +137,9 @@ export default function OrderSettingsUI() {
 
         {/* Order Type */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Order Type</label>
+          <label className="block text-sm font-semibold text-gray-700">
+            Order Type
+          </label>
           <SegmentedSelector
             options={["Equity", "Derivative"]}
             value={orderType}
@@ -133,7 +152,9 @@ export default function OrderSettingsUI() {
 
         {/* Sub Order Type */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Order Subtype</label>
+          <label className="block text-sm font-semibold text-gray-700">
+            Order Subtype
+          </label>
           <SegmentedSelector
             options={["Delivery", "Intraday"]}
             value={subOrderType}
@@ -145,19 +166,33 @@ export default function OrderSettingsUI() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Buy/Sell */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Buy or Sell</label>
-          <SegmentedSelector options={["Buy", "Sell"]} value={buySell} onChange={setBuySell} />
+          <label className="block text-sm font-semibold text-gray-700">
+            Buy or Sell
+          </label>
+          <SegmentedSelector
+            options={["Buy", "Sell"]}
+            value={buySell}
+            onChange={setBuySell}
+          />
         </div>
 
         {/* Execution Type */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Execution Type</label>
-          <SegmentedSelector options={["Market", "Limit"]} value={orderExecType} onChange={setOrderExecType} />
+          <label className="block text-sm font-semibold text-gray-700">
+            Execution Type
+          </label>
+          <SegmentedSelector
+            options={["Market", "Limit"]}
+            value={orderExecType}
+            onChange={setOrderExecType}
+          />
           {orderExecType === "Limit" && (
             <div className="flex gap-2 mt-2 items-center">
-              <SegmentedSelector options={["%", "₹"]} value={limitType} onChange={setLimitType} />
-
-
+              <SegmentedSelector
+                options={["%", "₹"]}
+                value={limitType}
+                onChange={setLimitType}
+              />
 
               <input
                 type="number"
@@ -165,7 +200,9 @@ export default function OrderSettingsUI() {
                 className="flex-1 border border-gray-300 rounded-md p-2 text-sm"
                 placeholder="Enter limit value"
                 value={limitValue}
-                onChange={(e) => setLimitValue(parseFloat(e.target.value) || "")}
+                onChange={(e) =>
+                  setLimitValue(parseFloat(e.target.value) || "")
+                }
               />
             </div>
           )}
@@ -173,7 +210,9 @@ export default function OrderSettingsUI() {
 
         {/* Max Amount */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">Max Amount per Security (₹)</label>
+          <label className="block text-sm font-semibold text-gray-700">
+            Max Amount per Security (₹)
+          </label>
           <input
             type="number"
             className="w-full border border-gray-300 rounded-md p-2 text-sm"
@@ -185,88 +224,116 @@ export default function OrderSettingsUI() {
         {/* Equity Delivery - Margin */}
         {orderType === "Equity" && subOrderType === "Intraday" && (
           <div className="space-y-2">
-            <label className="block text-sm font-semibold text-gray-700">Margin Type</label>
-            <SegmentedSelector options={["Margin", "MTF"]} value={marginType} onChange={setMarginType} />
+            <label className="block text-sm font-semibold text-gray-700">
+              Margin Type
+            </label>
+            <SegmentedSelector
+              options={["Margin", "MTF"]}
+              value={marginType}
+              onChange={setMarginType}
+            />
           </div>
         )}
 
-
         {/* Equity Intraday and Derivative Common Fields */}
-        {(orderType === "Equity" && subOrderType === "Intraday") || (orderType === "Derivative" && subOrderType === "Intraday")
-          ? (
-            <>
-              {/* Order Mode BO/CO */}
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700">Order Mode</label>
-                <SegmentedSelector options={["BO", "CO"]} value={orderMode} onChange={setOrderMode} />
+        {(orderType === "Equity" && subOrderType === "Intraday") ||
+        (orderType === "Derivative" && subOrderType === "Intraday") ? (
+          <>
+            {/* Order Mode BO/CO */}
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-gray-700">
+                Order Mode
+              </label>
+              <SegmentedSelector
+                options={["BO", "CO"]}
+                value={orderMode}
+                onChange={setOrderMode}
+              />
 
-                {orderMode === "BO" && (
-                  <div className="flex gap-2 mt-2">
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="Target %"
-                      className="w-1/2 border p-2 rounded-md text-sm"
-                      value={boTarget}
-                      onChange={(e) => setBoTarget(parseFloat(e.target.value) || "")}
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="Stop Loss %"
-                      className="w-1/2 border p-2 rounded-md text-sm"
-                      value={boStopLoss}
-                      onChange={(e) => setBoStopLoss(parseFloat(e.target.value) || "")}
-                    />
-                  </div>
-                )}
-
-                {orderMode === "CO" && (
+              {orderMode === "BO" && (
+                <div className="flex gap-2 mt-2">
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Target %"
+                    className="w-1/2 border p-2 rounded-md text-sm"
+                    value={boTarget}
+                    onChange={(e) =>
+                      setBoTarget(parseFloat(e.target.value) || "")
+                    }
+                  />
                   <input
                     type="number"
                     step="0.1"
                     placeholder="Stop Loss %"
-                    className="w-full border p-2 rounded-md text-sm mt-2"
-                    value={coStopLoss}
-                    onChange={(e) => setCoStopLoss(parseFloat(e.target.value) || "")}
+                    className="w-1/2 border p-2 rounded-md text-sm"
+                    value={boStopLoss}
+                    onChange={(e) =>
+                      setBoStopLoss(parseFloat(e.target.value) || "")
+                    }
                   />
-                )}
-              </div>
+                </div>
+              )}
 
-
-              {/* Psychological Level */}
-              <div className="flex items-center gap-3 pt-4">
+              {orderMode === "CO" && (
                 <input
-                  type="checkbox"
-                  className="w-4 h-4"
-                  checked={psychLevel}
-                  onChange={() => setPsychLevel(!psychLevel)}
+                  type="number"
+                  step="0.1"
+                  placeholder="Stop Loss %"
+                  className="w-full border p-2 rounded-md text-sm mt-2"
+                  value={coStopLoss}
+                  onChange={(e) =>
+                    setCoStopLoss(parseFloat(e.target.value) || "")
+                  }
                 />
-                <label className="text-sm font-semibold text-gray-700">Enable Psychological Level</label>
-              </div>
+              )}
+            </div>
 
-              {/* Auto Increment */}
-              <div className="flex items-center gap-3 pt-2">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4"
-                  checked={autoIncrement}
-                  onChange={() => setAutoIncrement(!autoIncrement)}
-                />
-                <label className="text-sm font-semibold text-gray-700">Auto Increment Order</label>
-              </div>
-            </>
-          ) : null}
+            {/* Psychological Level */}
+            <div className="flex items-center gap-3 pt-4">
+              <input
+                type="checkbox"
+                className="w-4 h-4"
+                checked={psychLevel}
+                onChange={() => setPsychLevel(!psychLevel)}
+              />
+              <label className="text-sm font-semibold text-gray-700">
+                Enable Psychological Level
+              </label>
+            </div>
+
+            {/* Auto Increment */}
+            <div className="flex items-center gap-3 pt-2">
+              <input
+                type="checkbox"
+                className="w-4 h-4"
+                checked={autoIncrement}
+                onChange={() => setAutoIncrement(!autoIncrement)}
+              />
+              <label className="text-sm font-semibold text-gray-700">
+                Auto Increment Order
+              </label>
+            </div>
+          </>
+        ) : null}
 
         {/* Derivative Specific - Option Type / Strike Diff */}
         {orderType === "Derivative" && (
           <>
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">Option Type</label>
-              <SegmentedSelector options={["Call", "Put"]} value={optionType} onChange={setOptionType} />
+              <label className="block text-sm font-semibold text-gray-700">
+                Option Type
+              </label>
+              <SegmentedSelector
+                options={["Call", "Put"]}
+                value={optionType}
+                onChange={setOptionType}
+              />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">Strike Price Difference</label>
+              <label className="block text-sm font-semibold text-gray-700">
+                Strike Price Difference
+              </label>
               <select
                 value={strikeDiff}
                 onChange={(e) => setStrikeDiff(Number(e.target.value))}
@@ -274,7 +341,11 @@ export default function OrderSettingsUI() {
               >
                 {Array.from({ length: 11 }, (_, i) => i - 5).map((val) => (
                   <option key={val} value={val}>
-                    {val > 0 ? `+${val} (OTM)` : val < 0 ? `${val} (ITM)` : `0 (ATM)`}
+                    {val > 0
+                      ? `+${val} (OTM)`
+                      : val < 0
+                      ? `${val} (ITM)`
+                      : `0 (ATM)`}
                   </option>
                 ))}
               </select>
@@ -285,8 +356,11 @@ export default function OrderSettingsUI() {
 
       {/* Save Button */}
       <button
-        className={`w-full mt-8 py-3 px-4 rounded-lg text-base font-semibold shadow transition-all duration-200 ${isLoading ? "bg-blue-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"
-          }`}
+        className={`w-full mt-8 py-3 px-4 rounded-lg text-base font-semibold shadow transition-all duration-200 ${
+          isLoading
+            ? "bg-blue-400 cursor-not-allowed"
+            : "bg-blue-600 hover:bg-blue-700 text-white"
+        }`}
         onClick={handleSubmit}
         disabled={isLoading}
       >

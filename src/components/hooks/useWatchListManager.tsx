@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { DhanStock } from "../interfaces";
 import { host } from "../../utilities/util";
+import { addToWatchListDhanFormatAPI } from "../apis/post";
 
 export const UseWatchlistManager = () => {
   const [addedStocks, setAddedStocks] = useState<DhanStock[]>([]);
@@ -39,10 +40,7 @@ export const UseWatchlistManager = () => {
 
     toast.info("📤 Adding stocks to watchlist...");
     try {
-      const response = await axios.post(
-        `${host}add-to-watchlist-dhan_format`,
-        stocks
-      );
+      const response = await addToWatchListDhanFormatAPI(stocks);
 
       if (response.status === 201) {
         setAddedStocks((prev) => {
