@@ -16,7 +16,6 @@ export async function apiRequest(
   params = null
 ) {
   try {
-    // Show loader/snackbar for request initiation
     const toastId = toast.loading("Processing...");
     const isLocalhost =
       window.location.hostname === "localhost" ||
@@ -24,8 +23,8 @@ export async function apiRequest(
 
     const host = isLocalhost
       ? "http://localhost:5000/"
-      : "https://waliachandan.com/api/";
-    // const host = "http://localhost:5000/"
+      : "https://waliachandan.com/";
+
     const url = host + endpoint;
     const token = localStorage.getItem("token") || null;
     const response = await axios({
@@ -42,18 +41,17 @@ export async function apiRequest(
       params: params != null && params
     });
     
-    console.log("ResponseUsers", response);
     if (response.status == 401) {
       toast.error("Session expired, please login again");
       localStorage.removeItem("token");
       window.location.href = "/login";
       return;
     }
-    // Dismiss loader and show success message
+
     toast.success("Success!", { id: toastId });
     return response.data;
   } catch (error) {
-    // Handle API error and show snackbar
+
     toast.error(error.response?.data?.message || "Something went wrong");
     throw error;
   }

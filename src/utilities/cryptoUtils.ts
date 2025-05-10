@@ -1,13 +1,7 @@
 import CryptoJS from "crypto-js";
 
-// const SECRET_KEY =
-//   import.meta.env.VITE_SECRET_ENCRYPT_KEY || "default-secret-key"; // Use env for production
-const SECRET_KEY = "waliachandan";
-/**
- * Encrypts a JavaScript object or string into ciphertext.
- * @param {any} data - The data to encrypt (object or string).
- * @returns {string} Encrypted string.
- */
+const SECRET_KEY = "7fKq9XzVb0Yc6JDlm48eTAWnZrQ5uhEp";
+
 export function encryptData(data: any) {
   try {
     const dataString = typeof data === "string" ? data : JSON.stringify(data);
@@ -18,11 +12,6 @@ export function encryptData(data: any) {
   }
 }
 
-/**
- * Decrypts an encrypted string back into its original form.
- * @param {string} encryptedData - The encrypted ciphertext string.
- * @returns {any} Decrypted object or string, or null on failure.
- */
 export function decryptData(encryptedData: any) {
   try {
     const bytes = CryptoJS.AES.decrypt(encryptedData, SECRET_KEY);

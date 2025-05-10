@@ -2,18 +2,16 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./features/AuthContext";
 import { login } from "./apis/post";
-import CryptoJS from "crypto-js";
 import { encryptData, decryptData } from "../utilities/cryptoUtils";
+
 export default function LoginScreen() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const validateEmail = (email: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -22,6 +20,7 @@ export default function LoginScreen() {
       navigate("/dashboard");
     }
   }, [token, user, navigate]);
+
   const data = {
     status: "success",
     message: "Login successfully.",
@@ -32,6 +31,7 @@ export default function LoginScreen() {
       role: "admin",
     },
   };
+
   const handleLoginRequest = async () => {
     setError("");
 
@@ -39,20 +39,18 @@ export default function LoginScreen() {
       setError("Please enter a valid email address.");
       return;
     }
+
     if (password.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
     }
+
     try {
       setLoading(true);
       const loginData = { username: email, password: password };
       const response = await login(loginData);
       console.log("Login response:", response.data);
-      // localStorage.setItem("user", JSON.stringify(response.data));
-      // localStorage.setItem("userId", response.data.userId);
-      // localStorage.setItem("email", response.data.email);
       localStorage.setItem("token", response.data.token);
-      // localStorage.setItem("role", response.data.role);
       const userData = {
         email: response.data.email,
         token: response.data.token,
@@ -60,7 +58,6 @@ export default function LoginScreen() {
         phone: response.data.phone,
         role: response.data.role,
       };
-      // Save to localStorage
       const encryptedUserData = encryptData(userData);
       if (encryptedUserData) {
         localStorage.setItem("user", encryptedUserData);
@@ -73,10 +70,9 @@ export default function LoginScreen() {
         localStorage.setItem("expired", "false");
       }
 
-      // Simulate successful login
       setTimeout(() => {
         setLoading(false);
-        navigate("/dashboard"); // Fake redirect
+        navigate("/dashboard"); 
       }, 1000);
     } catch (err: any) {
       setLoading(false);
