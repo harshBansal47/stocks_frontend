@@ -9,7 +9,7 @@ import { verifyPinAPI } from "../apis/post";
 import { setPinAPI } from "../apis/post";
 
 export function useLoginFlow() {
-  const { login } = useAuth();
+
   const [step, setStep] = useState<"phone" | "otp" | "pin" | "setPin">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -59,7 +59,7 @@ export function useLoginFlow() {
       const res = await verifyPinAPI({ phone, pin });
       console.log("sdfsdfsdf");
       if (res.data.status === "success") {
-        login(res.data.data.token, res.data.data.user);
+        // login(res.data.data.token, res.data.data.user);
       } else {
         console.log("Came here");
         setError(res.data.message);

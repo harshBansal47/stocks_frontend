@@ -37,13 +37,14 @@ import {
   FormControl,
 } from "@mui/material";
 import { GetBuckets } from "./apis/get";
+import { useAuth } from "./features/AuthContext";
 
 export default function FilterInterface() {
   const navigate = useNavigate();
   const [selectedStock, setSelectedStock] = useState(null);
   const [buckets, setBuckets] = useState([]);
   const [selectedBucketIds, setSelectedBucketIds] = useState([]);
-
+  const { authorized, token,user} = useAuth()
   const {
     filters,
     setFilters,
@@ -90,16 +91,20 @@ export default function FilterInterface() {
 
   useEffect(() => {
     const fetchBuckets = async () => {
+      // Only fetch if authorized
+      if (!authorized) return;
+  
       try {
         const response = await GetBuckets();
         const data = response.data;
         setBuckets(data.data || []);
       } catch (err) {
-        console.error("Error fetching buckets:", err);
+        // toast.error("Failed to load buckets. Please try again.");
       }
     };
+  
     fetchBuckets();
-  }, []);
+  }, [authorized]); // Only re-run when authorized status changes
 
   const classNames = (...classes) => classes.filter(Boolean).join(" ");
 

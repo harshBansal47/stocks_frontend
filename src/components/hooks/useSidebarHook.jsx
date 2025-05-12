@@ -10,8 +10,10 @@ import {
 } from "../apis/get";
 import { sidebarSettingsAPI } from "../apis/post";
 import { autoRefreshAPI } from "../apis/post";
+import { useAuth } from "../features/AuthContext";
 
 export const useSidebarData = () => {
+  const { user } = useAuth(); // Access the user from AuthContext
   const [buckets, setBuckets] = useState([]);
   const [bots, setBots] = useState([]);
   const [filters, setFilters] = useState([]);
@@ -21,7 +23,7 @@ export const useSidebarData = () => {
   const [selectedBot, setSelectedBot] = useState(null); // Single select
   const [selectedFilters, setSelectedFilters] = useState([]);
 
-  const userId = localStorage.getItem("userId");
+  const userId = user?.userId; // Access the userId from the user object in AuthContext
 
   // Fetch all sidebar data (optimized single call point)
   const fetchSidebarData = useCallback(async () => {
@@ -67,19 +69,6 @@ export const useSidebarData = () => {
     fetchSidebarData();
   }, [fetchSidebarData]);
 
-  // // Toggle functions
-  // const toggleBucket = (id) => {
-  //   setSelectedBuckets((prev) =>
-  //     prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]
-  //   );
-  // };
-
-  // const toggleFilter = (id) => {
-  //   setSelectedFilters((prev) =>
-  //     prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]
-  //   );
-  // };
-
   const submitBucketsAndBots = async () => {
     if (!userId) {
       toast.error("User ID not found.");
@@ -115,8 +104,11 @@ export const useSidebarData = () => {
 
   const submitAutoRefresh = async () => {
     try {
-      const userId = localStorage.getItem("userId"); // ✅ fixed getItem
-      // Make sure autoRefresh and host are defined properly in the scope
+      if (!userId) {
+        toast.error("User ID not found.");
+        return;
+      }
+
       const res = await autoRefreshAPI({
         autoRefresh,
         userId,

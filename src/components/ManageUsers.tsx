@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@headlessui/react";
 import CreateUserNewModal from "./CreateNewUserModal";
 import { createNewUser } from "./apis/post";
@@ -9,12 +9,11 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { allUsers } from "./apis/get";
 import { changePassword } from "./apis/post";
-import { Link, useNavigate } from "react-router-dom";
-import { FaTrash } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 //import { TrashIcon } from "@heroicons/react/24/outline";
 import DeleteUserModal from "./DeleteUserModal";
-import { deleteUserAPI } from "./apis/delete"; // Assuming you have a deleteUserAPI function
-import deleteUserIcon from "../images/deleteUserIcon.svg"; // Assuming you have a delete user icon
+import { deleteUserAPI } from "./apis/delete"; 
+import deleteUserIcon from "../images/deleteUserIcon.svg"; 
 import { encryptData, decryptData } from "../utilities/cryptoUtils";
 
 interface User {
@@ -23,14 +22,14 @@ interface User {
   role: string;
 }
 
-const dummyUsers: User[] = [
-  { id: 1, email: "admin@example.com", role: "Admin" },
-  { id: 2, email: "user1@example.com", role: "User" },
-  { id: 3, email: "manager@example.com", role: "Manager" },
-];
+// const dummyUsers: User[] = [
+//   { id: 1, email: "admin@example.com", role: "Admin" },
+//   { id: 2, email: "user1@example.com", role: "User" },
+//   { id: 3, email: "manager@example.com", role: "Manager" },
+// ];
 
 export default function ManageUsers() {
-  const [users, setUsers] = useState<User[]>(dummyUsers);
+  const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -109,12 +108,10 @@ export default function ManageUsers() {
     if (!deleteUser) return;
     console.log("Deleting user:", deleteUser);
     try {
-      // Replace this with actual API logic if needed
-
-      const response = await deleteUserAPI(deleteUser.id);
-      setUsers((prev) => prev.filter((user) => user.id !== deleteUser.id));
+      const response = await deleteUserAPI(deleteUser.email);
+      setUsers((prev) => prev.filter((user) => user.email !== deleteUser.email));
       toast.success(response.message);
-      //window.location.reload();
+      // window.location.reload();
     } catch (error: any) {
       console.error("Error deleting user:", error);
       toast.error(error?.response?.data?.message || "something went wrong");

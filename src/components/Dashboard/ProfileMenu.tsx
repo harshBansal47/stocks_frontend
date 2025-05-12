@@ -2,18 +2,24 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, User2 } from "lucide-react";
 import { useAuth } from "../features/AuthContext";
 import { ProfileMenuProps } from "../interfaces";
-import { useNavigate } from "react-router-dom";
+import { redirect, useNavigate } from "react-router-dom";
 import { encryptData, decryptData } from "../../utilities/cryptoUtils";
 const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
-  const navigate = useNavigate();
+  const {logout:context_logut,authorized} = useAuth()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const encrypted = localStorage.getItem("user");
   const decryptedUser = encrypted ? decryptData(encrypted) : null;
-  console.log("Decrypted user:", decryptedUser);
   const email = decryptedUser?.email || "NA";
   const role = decryptedUser?.role || "NA";
+  const handlelogout = ()=>{
+    context_logut()
+    if(authorized==false){
+      navigate("/login")
+    }
+  }
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -51,9 +57,7 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ onLogout }) => {
           <button
             // onClick={onLogout}
             onClick={() => {
-              navigate("/login");
-              localStorage.removeItem("token");
-              localStorage.removeItem("user");
+              handlelogout()
             }}
             className="w-full flex items-center text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition"
           >

@@ -1,13 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
-import { host } from "../../utilities/util";
-import { removeFilterAPI } from "../apis/post";
-import { saveFilterAPI } from "../apis/post";
-import { applyFilterAPI } from "../apis/post";
-import { GetFetchVariableNames, GetFilters } from "../apis/get";
+import { useAuth } from "../features/AuthContext";
+import { removeFilterAPI, saveFilterAPI, applyFilterAPI } from "../apis/post";
+import { GetFilters, GetFetchVariableNames } from "../apis/get";
 
 export function useFilters() {
+  const { token, user, logout } = useAuth(); // Access token and user from AuthContext
   const [filters, setFilters] = useState([]);
   const [availableFilters, setAvailableFilters] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
@@ -23,11 +21,17 @@ export function useFilters() {
   const fetchFiltersCalled = useRef(false);
 
   useEffect(() => {
+    // Only fetch filters and variable names if the user is authenticated
+    if (!token || !user) {
+      toast.error("You are not logged in. Please log in to continue.");
+      return;
+    }
+
     if (fetchFiltersCalled.current) return;
     fetchFiltersCalled.current = true;
     fetchFilters();
     fetchVariableNames();
-  }, []);
+  }, [token, user]); 
 
   const fetchFilters = async () => {
     try {

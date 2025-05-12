@@ -1,36 +1,19 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
 import { useAuth } from "./features/AuthContext";
 import { login } from "./apis/post";
-import { encryptData, decryptData } from "../utilities/cryptoUtils";
+import { Navigate, useNavigate } from "react-router-dom";
 
 export default function LoginScreen() {
-  const navigate = useNavigate();
-  const { token, user } = useAuth();
+  const { login: login_context, authorized } = useAuth();
+  const navigate = useNavigate(); // ✅ now it's always called
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const validateEmail = (email: string) =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (authorized) return <Navigate to="/dashboard" />;
 
-  useEffect(() => {
-    if (token && user) {
-      navigate("/dashboard");
-    }
-  }, [token, user, navigate]);
-
-  const data = {
-    status: "success",
-    message: "Login successfully.",
-    data: {
-      userId: "681217fa2f67c87225413e73",
-      email: "carryadder@gmail.com",
-      phone: "",
-      role: "admin",
-    },
-  };
+  const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleLoginRequest = async () => {
     setError("");
@@ -47,36 +30,15 @@ export default function LoginScreen() {
 
     try {
       setLoading(true);
-      const loginData = { username: email, password: password };
+      const loginData = { username: email, password };
       const response = await login(loginData);
-      console.log("Login response:", response.data);
-      localStorage.setItem("token", response.data.token);
-      const userData = {
-        email: response.data.email,
-        token: response.data.token,
-        userId: response.data.userId,
-        phone: response.data.phone,
-        role: response.data.role,
-      };
-      const encryptedUserData = encryptData(userData);
-      if (encryptedUserData) {
-        localStorage.setItem("user", encryptedUserData);
-      } else {
-        console.error("Failed to encrypt user data.");
-      }
-      if (response.expired) {
-        localStorage.setItem("expired", response.expired);
-      } else {
-        localStorage.setItem("expired", "false");
-      }
-
-      setTimeout(() => {
-        setLoading(false);
-        navigate("/dashboard"); 
-      }, 1000);
-    } catch (err: any) {
-      setLoading(false);
+      const { user, token } = response.data;
+      login_context(token,user)
+      navigate("/dashboard");
+    } catch (err) {
       setError("Login failed. Please check your credentials.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -84,8 +46,7 @@ export default function LoginScreen() {
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md bg-white shadow-xl rounded-xl p-8">
         <h2 className="text-2xl font-semibold text-center text-gray-800 mb-6">
-          🔐 Welcome to{" "}
-          <span className="text-indigo-700">waliachandan.com</span>
+          🔐 Welcome to <span className="text-indigo-700">waliachandan.com</span>
         </h2>
 
         {error && (
@@ -97,7 +58,6 @@ export default function LoginScreen() {
         <label className="block text-sm text-gray-600 mb-2">Email</label>
         <input
           type="email"
-          name="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Enter your email"

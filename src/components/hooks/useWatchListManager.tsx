@@ -1,17 +1,22 @@
-import { useState, useCallback, useEffect } from "react"; // ✅ Import useEffect
+import { useState, useCallback, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { DhanStock } from "../interfaces";
 import { host } from "../../utilities/util";
 import { addToWatchListDhanFormatAPI } from "../apis/post";
 import { GetWatchListDhanFormat } from "../apis/get";
+import { useAuth } from "../features/AuthContext";
 
 export const UseWatchlistManager = () => {
+  const { authorized, user, token, loading: authLoading } = useAuth();
   const [addedStocks, setAddedStocks] = useState<DhanStock[]>([]);
   const [stocksData, setStocksData] = useState<DhanStock[]>([]);
   const [loadingWatchlist, setLoadingWatchlist] = useState(false);
 
   const fetchWatchlist = useCallback(async () => {
+    // First verify authentication
+  
+
     setLoadingWatchlist(true);
     toast.info("📥 Fetching watchlist...");
 
@@ -31,9 +36,14 @@ export const UseWatchlistManager = () => {
     } finally {
       setLoadingWatchlist(false);
     }
-  }, []);
+  }, [authorized]);
 
   const addToWatchlist = async (stocks: DhanStock[]) => {
+    if (!authorized) {
+      toast.error("Please login to modify watchlist");
+      return;
+    }
+
     if (stocks.length === 0) {
       toast.warning("No stocks selected to add.");
       return;
@@ -67,10 +77,18 @@ export const UseWatchlistManager = () => {
   };
 
   const removeFromWatchlist = async (securityId: string) => {
+    if (!authorized) {
+      toast.error("Please login to modify watchlist");
+      return;
+    }
+
     try {
       const response = await axios.delete(`${host}remove-from-watchlist`, {
         data: [securityId],
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` // Add auth token if needed
+        },
       });
 
       if (response.status === 200) {
@@ -90,15 +108,16 @@ export const UseWatchlistManager = () => {
     }
   };
 
-  // ✅ Fetch watchlist on first render
   useEffect(() => {
-    fetchWatchlist();
-  }, [fetchWatchlist]);
+    if (!authLoading) { // Only fetch if auth check is complete
+      fetchWatchlist();
+    }
+  }, [fetchWatchlist, authLoading]);
 
   return {
     addedStocks,
     stocksData,
-    loadingWatchlist,
+    loadingWatchlist: loadingWatchlist || authLoading, // Combine loading states
     fetchWatchlist,
     addToWatchlist,
     removeFromWatchlist,

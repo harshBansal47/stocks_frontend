@@ -6,26 +6,29 @@ import { host } from '../../utilities/util';
 import { GetAuthMe } from '../apis/get';
 
 export const useValidateTokenSession = (onSuccess?: () => void) => {
-  const { token, user, login, logout } = useAuth();
-
-  useEffect(() => {
-      const fetchUser = async () => {
-        if (token && !user) {
-          try {
-            const res = await GetAuthMe();
+  return({
     
-            if (res.data.status === 'success') {
-              login(token, res.data.data);
-              onSuccess?.();
-            } else {
-              logout();
-            }
-          } catch (error) {
-            logout();
-          }
-        }
+  })
+  // const { token, user, login, logout } = useAuth();
 
-        fetchUser();
-      };
-  }, [token, user, login, logout, onSuccess]);
+  // useEffect(() => {
+  //     const fetchUser = async () => {
+  //       if (token && !user) {
+  //         try {
+  //           const res = await GetAuthMe();
+    
+  //           if (res.data.status === 'success') {
+  //             login(token, res.data.data);
+  //             onSuccess?.();
+  //           } else {
+  //             logout();
+  //           }
+  //         } catch (error) {
+  //           logout();
+  //         }
+  //       }
+
+  //       fetchUser();
+  //     };
+  // }, [token, user, login, logout, onSuccess]);
 };

@@ -14,8 +14,7 @@ export const useBucketManager = () => {
     setLoadingBuckets(true);
     try {
       const res = await GetBuckets();
-      const { status, message, data } = res.data;
-
+      const { status, message, data } = res;
       if (status === "success" && Array.isArray(data)) {
         const formatted = data.map((bucket: any) => ({
           id: bucket._id,
