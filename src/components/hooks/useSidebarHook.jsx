@@ -25,52 +25,48 @@ export const useSidebarData = () => {
 
   // Fetch all sidebar data (optimized single call point)
   const fetchSidebarData = useCallback(async () => {
-    if (!userId) {
-      toast.error("User ID not found.");
-      return;
+  if (!userId) {
+    toast.error("User ID not found.");
+    return;
+  }
+
+  try {
+    const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
+      GetBuckets(),
+      GetBots(),
+      GetSidebarSetting({ user_id: userId }),
+      GetFilters(),
+    ]);
+
+    if (bucketsRes?.status === "success") {
+      setBuckets(bucketsRes.data || []);
     }
 
-    try {
-      const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
-        GetBuckets(),
-        GetBots(),
-        GetSidebarSetting({ user_id: userId }),
-        GetFilters(),
-      ]);
-
-      console.log("bucketres",bucketsRes)
-      console.log("botres",botsRes)
-      console.log("sidebarres",settingsRes)
-      console.log("filterres",filtersRes)
-
-      if (bucketsRes?.status === "success") {
-        setBuckets(bucketsRes.data || []);
-      }
-
-      if (botsRes.status === "success") {
-        setBots(botsRes.data|| []);
-      }
-
-      if (filtersRes?.status === "success") {
-        setFilters(filtersRes.data.filters || []);
-      }
-
-      if (settingsRes?.status === "success") {
-        const settings = settingsRes.data || {};
-        setSelectedBuckets(settings.selectedBuckets || []);
-        setSelectedBot(settings.selectedBots?.[0] || null);
-        setAutoRefresh(settings.autoRefresh || 30);
-        setSelectedFilters(settings.selectedFilters || []);
-      }
-    } catch (err) {
-      console.error("❌ Sidebar fetch failed:", err);
-      toast.error("Failed to load sidebar data.");
+    if (botsRes.status === "success") {
+      setBots(botsRes.data || []);
     }
-  });
 
-  useEffect(() => {
-    fetchSidebarData();
-  }, [fetchSidebarData]);
+    if (filtersRes?.status === "success") {
+      setFilters(filtersRes.data.filters || []);
+    }
+
+    if (settingsRes?.status === "success") {
+      const settings = settingsRes.data || {};
+      setSelectedBuckets(settings.selectedBuckets || []);
+      setSelectedBot(settings.selectedBots?.[0] || null);
+      setAutoRefresh(settings.autoRefresh || 30);
+      setSelectedFilters(settings.selectedFilters || []);
+    }
+  } catch (err) {
+    console.error("❌ Sidebar fetch failed:", err);
+    toast.error("Failed to load sidebar data.");
+  }
+}, [userId]); 
+
+useEffect(() => {
+  fetchSidebarData();
+}, [fetchSidebarData]);
+
 
   const submitBucketsAndBots = async () => {
     if (!userId) {
