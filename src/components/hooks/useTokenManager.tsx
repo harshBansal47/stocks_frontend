@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
-import { host } from "../../utilities/util";
 import { saveTokenAPI } from "../apis/post";
 
 type TokenType = "operational" | "broker";
@@ -67,12 +65,6 @@ export function useTokenManager(currentUserId: string, userRole: string) {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        toast.error("Not authenticated.");
-        return;
-      }
-
       if (
         (tokenType === "operational" && !formData.operationalToken.trim()) ||
         (tokenType === "broker" &&
@@ -106,16 +98,9 @@ export function useTokenManager(currentUserId: string, userRole: string) {
           : {}),
       };
 
-      const headers = {
-        "Content-Type": "application/json",
-        // Authorization: `Bearer ${token}`,
-      };
-
-      console.log("Payload", payload, { headers });
-
       const response = await saveTokenAPI(payload);
 
-      if (response.status === 200) {
+      if (response.status === "success") {
         toast.success("✅ Token saved successfully!");
         setTimeout(closeModal, 1000);
       }

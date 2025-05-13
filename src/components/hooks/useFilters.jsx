@@ -1,16 +1,24 @@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import { useAuth } from "../features/AuthContext";
-import { removeFilterAPI, saveFilterAPI, applyFilterAPI } from "../apis/post";
+import { saveFilterAPI, applyFilterAPI } from "../apis/post";
 import { GetFilters, GetFetchVariableNames } from "../apis/get";
+import { removeFilterAPI } from "../apis/delete";
 
 export function useFilters() {
-  const { token, user, logout } = useAuth(); // Access token and user from AuthContext
+  const { authorized } = useAuth(); // Access token and user from AuthContext
   const [filters, setFilters] = useState([]);
   const [availableFilters, setAvailableFilters] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
   const [variableSuggestions, setVariableSuggestions] = useState([]);
-  const [codeInput, setCodeInput] = useState("");
+const [codeInput, setCodeInput] = useState(`
+def filter_name():
+  if L3_1mtf_36_78_27_SL_PAST1 > 0 and L1_15stf_vwap_cur > 0:
+    return "Mom-stf(BUY)"
+  else:
+    return "NO"
+`);
+
   const [applyMultiple, setApplyMultiple] = useState(false);
   const [filteredStocks, setFilteredStocks] = useState([]);
   const [unfilteredStocks, setUnfilteredStocks] = useState([]);
@@ -22,8 +30,7 @@ export function useFilters() {
 
   useEffect(() => {
     // Only fetch filters and variable names if the user is authenticated
-    if (!token || !user) {
-      toast.error("You are not logged in. Please log in to continue.");
+    if (!authorized) {
       return;
     }
 
@@ -31,14 +38,13 @@ export function useFilters() {
     fetchFiltersCalled.current = true;
     fetchFilters();
     fetchVariableNames();
-  }, [token, user]); 
+  }, [authorized]); 
 
   const fetchFilters = async () => {
     try {
-      toast.info("Fetching filters...");
       const response = await GetFilters();
-      if (response.data.status === "success") {
-        setAvailableFilters(response?.data?.data?.filters || []);
+      if (response.status === "success") {
+        setAvailableFilters(response?.data?.filters || []);
         toast.success("Filters loaded successfully!");
       } else {
         toast.error(response.data.message || "Failed to load filters.");
@@ -51,10 +57,10 @@ export function useFilters() {
   const fetchVariableNames = async () => {
     try {
       const response = await GetFetchVariableNames();
-      if (response.data.status === "success") {
+      if (response.status === "success") {
         setVariableSuggestions(
-          Array.isArray(response?.data?.data?.variables)
-            ? response.data.data.variables
+          Array.isArray(response?.data?.variables)
+            ? response.data.variables
             : []
         );
       } else {
@@ -130,7 +136,7 @@ export function useFilters() {
     try {
       toast.info("Adding filter...");
       const response = await saveFilterAPI(payload);
-      const { status, message, data } = response.data;
+      const { status, message, data } = response;
       if (status === "success") {
         toast.success(message || "Filter added successfully!");
         if (applyMultiple) {
@@ -172,7 +178,7 @@ export function useFilters() {
       const response = await removeFilterAPI({
         filters,
       });
-      const { status, message } = response.data;
+      const { status, message } = response;
       if (status === "success") {
         toast.success(message || "Filter removed successfully!");
         setFilters((prev) => prev.filter((id) => !filters.includes(id)));
@@ -197,7 +203,7 @@ export function useFilters() {
       const newFilters = isSelected
         ? prev.filter((id) => id !== filterId)
         : [...prev, filterId];
-      console.log("DATA ", prev);
+      // console.log("DATA ", prev);
       if (selectedFilter && selectedFilter._id === filterId) {
         if (newFilters.length > 0) {
           const lastId = newFilters[newFilters.length - 1];
@@ -241,7 +247,7 @@ export function useFilters() {
       }
 
       const response = await applyFilterAPI(payload);
-      const { status, message, data } = response.data;
+      const { status, message, data } = response;
       if (status !== "success" || !data) {
         toast.error(message || "Invalid response from server!");
         return;

@@ -6,6 +6,7 @@ import { Bucket, DhanStock } from "../interfaces";
 import { addStocksToBucketAPI } from "../apis/post";
 import { createBucketAPI } from "../apis/post";
 import { GetBuckets } from "../apis/get";
+import { deleteBucketfromList, deleteStockFromBucket } from "../apis/delete";
 
 export const useBucketManager = () => {
   const [buckets, setBuckets] = useState<Bucket[]>([]);
@@ -38,7 +39,7 @@ export const useBucketManager = () => {
   const createBucket = async (name: string) => {
     try {
       const res = await createBucketAPI({ name });
-      const { status, message, data } = res.data;
+      const { status, message, data } = res;
 
       if (status === "success" && data) {
         const newBucket = {
@@ -63,10 +64,14 @@ export const useBucketManager = () => {
   };
 
   // ➕ Add stocks to a bucket
-  const addStocksToBucket = async (bucketId: string, stocks: DhanStock[]) => {
+  const addStocksToBucket = async (bucketId: string, stocks: DhanStock[]) =>{
     try {
-      const res = await addStocksToBucketAPI(bucketId, stocks);
-      const { status, message } = res.data;
+      let bucket_data = {
+        bucket_id:bucketId,
+        stocks:stocks
+      }
+      const res = await addStocksToBucketAPI(bucket_data);
+      const { status, message } = res;
 
       if (status === "success") {
         toast.success(`✅ ${message}`);
@@ -87,13 +92,12 @@ export const useBucketManager = () => {
     security_id: string
   ) => {
     try {
-      const res = await axios.delete(
-        `${host}remove-stock-from-bucket/${bucketId}`,
-        {
-          data: { security_id },
-        }
-      );
-      const { status, message } = res.data;
+      const data = {
+        bucket_id:bucketId,
+        security_id:security_id
+      }
+      const res = await deleteStockFromBucket(data)
+      const { status, message } = res;
 
       if (status === "success") {
         toast.success(`✅ ${message}`);
@@ -111,9 +115,8 @@ export const useBucketManager = () => {
   // ❌ Delete a bucket
   const deleteBucket = async (bucketId: string) => {
     try {
-      const res = await axios.delete(`${host}delete-bucket/${bucketId}`);
-      const { status, message } = res.data;
-
+      const res = await deleteBucketfromList(bucketId)
+      const { status, message } = res
       if (status === "success") {
         toast.success("🗑️ Bucket deleted");
         setBuckets((prev) => prev.filter((b) => b.id !== bucketId));

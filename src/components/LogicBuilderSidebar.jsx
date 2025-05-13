@@ -1,7 +1,5 @@
 import { useSidebarData } from "./hooks/useSidebarHook";
 import toast, { Toaster } from "react-hot-toast";
-import axios from "axios";
-import { host } from "../utilities/util";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { deleteBotAPI } from "./apis/delete";

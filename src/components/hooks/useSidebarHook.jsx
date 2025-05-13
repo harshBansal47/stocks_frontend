@@ -1,7 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
 import toast from "react-hot-toast";
-import { host } from "../../utilities/util";
 import {
   GetBots,
   GetBuckets,
@@ -13,17 +11,17 @@ import { autoRefreshAPI } from "../apis/post";
 import { useAuth } from "../features/AuthContext";
 
 export const useSidebarData = () => {
-  const { user } = useAuth(); // Access the user from AuthContext
+  const { user,authorized } = useAuth(); 
   const [buckets, setBuckets] = useState([]);
   const [bots, setBots] = useState([]);
   const [filters, setFilters] = useState([]);
 
   const [autoRefresh, setAutoRefresh] = useState(30);
   const [selectedBuckets, setSelectedBuckets] = useState([]);
-  const [selectedBot, setSelectedBot] = useState(null); // Single select
+  const [selectedBot, setSelectedBot] = useState(null); 
   const [selectedFilters, setSelectedFilters] = useState([]);
 
-  const userId = user?.userId; // Access the userId from the user object in AuthContext
+  const userId = user?.userId; 
 
   // Fetch all sidebar data (optimized single call point)
   const fetchSidebarData = useCallback(async () => {
@@ -34,26 +32,31 @@ export const useSidebarData = () => {
 
     try {
       const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
-        axios.get(`${host}get-buckets`),
-        axios.get(`${host}bots`),
-        axios.get(`${host}sidebar-settings`, { params: { user_id: userId } }),
-        axios.get(`${host}get-filters`),
+        GetBuckets(),
+        GetBots(),
+        GetSidebarSetting({ user_id: userId }),
+        GetFilters(),
       ]);
 
-      if (bucketsRes.data?.status === "success") {
-        setBuckets(bucketsRes.data.data || []);
+      console.log("bucketres",bucketsRes)
+      console.log("botres",botsRes)
+      console.log("sidebarres",settingsRes)
+      console.log("filterres",filtersRes)
+
+      if (bucketsRes?.status === "success") {
+        setBuckets(bucketsRes.data || []);
       }
 
-      if (botsRes.data?.status === "success") {
-        setBots(botsRes.data.data || []);
+      if (botsRes.status === "success") {
+        setBots(botsRes.data|| []);
       }
 
-      if (filtersRes.data?.status === "success") {
-        setFilters(filtersRes.data.data.filters || []);
+      if (filtersRes?.status === "success") {
+        setFilters(filtersRes.data.filters || []);
       }
 
-      if (settingsRes.data?.status === "success") {
-        const settings = settingsRes.data.data || {};
+      if (settingsRes?.status === "success") {
+        const settings = settingsRes.data || {};
         setSelectedBuckets(settings.selectedBuckets || []);
         setSelectedBot(settings.selectedBots?.[0] || null);
         setAutoRefresh(settings.autoRefresh || 30);
@@ -63,7 +66,7 @@ export const useSidebarData = () => {
       console.error("❌ Sidebar fetch failed:", err);
       toast.error("Failed to load sidebar data.");
     }
-  }, [userId]);
+  });
 
   useEffect(() => {
     fetchSidebarData();

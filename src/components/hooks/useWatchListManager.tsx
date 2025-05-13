@@ -6,6 +6,7 @@ import { host } from "../../utilities/util";
 import { addToWatchListDhanFormatAPI } from "../apis/post";
 import { GetWatchListDhanFormat } from "../apis/get";
 import { useAuth } from "../features/AuthContext";
+import { deleteStockFromWatchList } from "../apis/delete";
 
 export const UseWatchlistManager = () => {
   const { authorized, user, token, loading: authLoading } = useAuth();
@@ -15,14 +16,14 @@ export const UseWatchlistManager = () => {
 
   const fetchWatchlist = useCallback(async () => {
     // First verify authentication
-  
+
 
     setLoadingWatchlist(true);
     toast.info("📥 Fetching watchlist...");
 
     try {
       const response = await GetWatchListDhanFormat();
-      const watchlist: DhanStock[] = response.data || [];
+      const watchlist: DhanStock[] = response || [];
 
       setAddedStocks(watchlist);
       setStocksData(watchlist);
@@ -52,8 +53,7 @@ export const UseWatchlistManager = () => {
     toast.info("📤 Adding stocks to watchlist...");
     try {
       const response = await addToWatchListDhanFormatAPI(stocks);
-
-      if (response.status === 201) {
+      if (response.ids.length > 0) {
         setAddedStocks((prev) => {
           const all = [...prev, ...stocks];
           const unique = all.filter(
@@ -76,6 +76,7 @@ export const UseWatchlistManager = () => {
     }
   };
 
+
   const removeFromWatchlist = async (securityId: string) => {
     if (!authorized) {
       toast.error("Please login to modify watchlist");
@@ -83,15 +84,10 @@ export const UseWatchlistManager = () => {
     }
 
     try {
-      const response = await axios.delete(`${host}remove-from-watchlist`, {
-        data: [securityId],
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}` // Add auth token if needed
-        },
-      });
+      let data  = [securityId]
+      const response = await deleteStockFromWatchList(data)
 
-      if (response.status === 200) {
+      if (response.status === "success") {
         setAddedStocks((prev) =>
           prev.filter((stock) => stock.security_id !== securityId)
         );

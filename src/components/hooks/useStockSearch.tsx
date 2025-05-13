@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { debounce } from "lodash";
 import { DhanStock } from "../interfaces";
 import { host } from "../../utilities/util";
+import { GetSearchInstruments } from "../apis/get";
 
 export const useStockSearch = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,9 +16,12 @@ export const useStockSearch = () => {
     }
   
     try {
-      const res = await fetch(`${host}search-instruments-dhan?q=${query}&category=${category}`);
-      const data = await res.json();
-      setFilteredStocks(data || []);
+      const searchparams = {
+        "query":query,
+        "category":category
+      }
+      const res = await GetSearchInstruments(searchparams)
+      setFilteredStocks(res || []);
     } catch (err) {
       console.error("🔍 Error fetching filtered stocks:", err);
     }

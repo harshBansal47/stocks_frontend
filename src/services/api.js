@@ -13,7 +13,7 @@ export async function apiRequest(
   endpoint,
   data = null,
   headers = null,
-  params = null
+  qparams = null
 ) {
   try {
     const toastId = toast.loading("Processing...");
@@ -27,6 +27,7 @@ export async function apiRequest(
 
     const url = host + endpoint;
     const token = localStorage.getItem("token") || null;
+
     const response = await axios({
       method,
       url,
@@ -38,7 +39,7 @@ export async function apiRequest(
               Authorization: `Bearer ${token}`,
             }
           : headers,
-      params: params != null && params
+       params: qparams  
     });
     
     if (response.status == 401) {

@@ -288,7 +288,7 @@ export default function ProfessionalInterface() {
         onCategoryChange={onCategoryChange}
         selectedCategory={selectedCategory}
         mode="watchlist"
-      />
+      /> 
 
       <AddStocksModal
         show={showAddToBucketPopup}

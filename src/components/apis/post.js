@@ -12,17 +12,14 @@ export const PostStockAnalysis = async (data) => {
 export const saveFilterAPI = async (data) => {
   return await apiRequest("POST", `api/save-filter`, data);
 };
-export const addStocksToBucketAPI = async (bucketId, data) => {
-  return await apiRequest("POST", `api/add-to-bucket/${bucketId}`, data);
+export const addStocksToBucketAPI = async (data) => {
+  return await apiRequest("POST", `api/add-to-bucket`, data);
 };
 export const addToWatchListDhanFormatAPI = async (data) => {
   return await apiRequest("POST", "api/add-to-watchlist-dhan_format", data);
 };
 export const applyFilterAPI = async (data) => {
   return await apiRequest("POST", `api/apply-filters`, data);
-};
-export const removeFilterAPI = async (data) => {
-  return await apiRequest("DELETE", `api/remove-filter`, data);
 };
 export const autoOrderAPI = async (data) => {
   return await apiRequest("POST", "api/auto-order", data);

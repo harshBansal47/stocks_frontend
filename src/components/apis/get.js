@@ -24,3 +24,6 @@ export const GetFetchVariableNames = async () => {
 export const allUsers = async () => {
   return await apiRequest("GET", "api/users");
 };
+export const GetSearchInstruments = async (params) => {
+  return await apiRequest("GET", "api/search-instruments-dhan", null, null, params);
+}

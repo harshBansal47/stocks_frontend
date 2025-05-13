@@ -4,6 +4,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { host } from "../utilities/util";
 import { useSidebarData } from "./hooks/useSidebarHook";
 import { saveOrderSettingsAPI } from "./apis/post";
+import { useAuth } from "./features/AuthContext";
 
 const SegmentedSelector = ({ options, value, onChange }) => (
   <div className="flex flex-wrap gap-2">
@@ -49,8 +50,10 @@ export default function OrderSettingsUI() {
   const [isLoading, setIsLoading] = useState(false);
   const { setBots, bots, refreshAll } = useSidebarData();
 
+  const {authorized,user} = useAuth()
+
   const handleSubmit = async () => {
-    const userId = localStorage.getItem("userId");
+    const userId = user?.userId;
     if (!userId || !settingName.trim()) {
       toast.error("User ID and Setting Name are required.");
       return;
@@ -99,7 +102,7 @@ export default function OrderSettingsUI() {
     setIsLoading(true);
     try {
       const res = await saveOrderSettingsAPI(payload);
-      if (res.data.status === "success") {
+      if (res.status === "success") {
         toast.success(`✅ ${res.data.message}`);
         await refreshAll();
       } else {
