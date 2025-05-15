@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import { deleteBotAPI } from "./apis/delete";
 import { stopOrderAPI } from "./apis/post";
+import { useAuth } from "./features/AuthContext";
 import { autoOrderAPI } from "./apis/post";
 
 export default function RightSidebar() {
@@ -23,6 +24,8 @@ export default function RightSidebar() {
     submitBucketsAndBots,
     submitAutoRefresh,
   } = useSidebarData();
+
+  const {authorized,user,token} = useAuth()
 
   // Generic Multi-Selection Cleaner
   function cleanSelected(selectedList, availableList, setSelected) {
@@ -69,10 +72,10 @@ export default function RightSidebar() {
 
   const handleDeleteBot = async (bot) => {
     try {
-      const userId = localStorage.getItem("userId");
-      if (!userId) return toast.error("User not logged in.");
+      
+      if (!authorized) return toast.error("User not logged in.");
       const deleteBotData = {
-        userId: userId,
+        userId:user.userId,
         settingName: bot.settingName,
       };
       const res = await deleteBotAPI(deleteBotData);
@@ -91,9 +94,8 @@ export default function RightSidebar() {
 
   const handleStopAutoOrder = async () => {
     try {
-      const userId = localStorage.getItem("userId");
-      if (!userId) return toast.error("User not logged in.");
-      const res = await stopOrderAPI(userId);
+      if (!authorized) return toast.error("User not logged in.");
+      const res = await stopOrderAPI(user.userId);
 
       if (res.data.status === "success") {
         toast.success("🛑 Auto order stopped!");
@@ -108,11 +110,11 @@ export default function RightSidebar() {
 
   const handleAutoOrderPlacement = async () => {
     try {
-      const userId = localStorage.getItem("userId");
-      if (!userId) return toast.error("User not logged in.");
+      // const userId = localStorage.getItem("userId");
+      if (!authorized) return toast.error("User not logged in.");
       if (!selectedBot) return toast.error("Please select a bot.");
       const autoOrderData = {
-        userId: userId,
+        userId: user.userId,
         selectedBot: selectedBot,
       };
       const res = await autoOrderAPI(autoOrderData);

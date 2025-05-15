@@ -61,8 +61,7 @@ export const useSidebarData = () => {
     console.error("❌ Sidebar fetch failed:", err);
     toast.error("Failed to load sidebar data.");
   }
-}, [userId]); 
-
+}, [userId]);
 useEffect(() => {
   fetchSidebarData();
 }, [fetchSidebarData]);
