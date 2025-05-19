@@ -13,11 +13,10 @@ const SegmentedSelector = ({ options, value, onChange }) => (
         key={opt}
         type="button"
         onClick={() => onChange(opt)}
-        className={`px-4 py-1 rounded-lg border text-sm capitalize font-medium transition-all duration-200 ${
-          value === opt
+        className={`px-4 py-1 rounded-lg border text-sm capitalize font-medium transition-all duration-200 ${value === opt
             ? "bg-blue-600 text-white border-blue-600 shadow-sm"
             : "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200"
-        }`}
+          }`}
       >
         {opt.toUpperCase()}
       </button>
@@ -50,7 +49,7 @@ export default function OrderSettingsUI() {
   const [isLoading, setIsLoading] = useState(false);
   const { setBots, bots, refreshAll } = useSidebarData();
 
-  const {authorized,user} = useAuth()
+  const { authorized, user } = useAuth()
 
   const handleSubmit = async () => {
     const userId = user?.userId;
@@ -76,15 +75,15 @@ export default function OrderSettingsUI() {
 
       ...(orderType === "Equity" &&
         subOrderType === "Intraday" && {
-          psychLevel,
-          autoIncrement,
-          orderMode,
-          boValues:
-            orderMode === "BO"
-              ? { target: boTarget, stopLoss: boStopLoss }
-              : null,
-          coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
-        }),
+        psychLevel,
+        autoIncrement,
+        orderMode,
+        boValues:
+          orderMode === "BO"
+            ? { target: boTarget, stopLoss: boStopLoss }
+            : null,
+        coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
+      }),
       ...(orderType === "Derivative" && {
         optionType,
         strikeDiff,
@@ -104,6 +103,11 @@ export default function OrderSettingsUI() {
       const res = await saveOrderSettingsAPI(payload);
       if (res.status === "success") {
         toast.success(`✅ ${res.data.message}`);
+
+        const id = res.data.id;
+        const new_bot = { ...payload, id };
+
+        setBots(prev => [...prev, new_bot]);
         await refreshAll();
       } else {
         toast.error(`❌ ${res.data.message}`);
@@ -114,45 +118,61 @@ export default function OrderSettingsUI() {
     } finally {
       setIsLoading(false);
     }
+
   };
 
   return (
-    <div className="sm:w-full lg:max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-6 bg-white rounded-2xl shadow-md space-y-6">
+    <div className="sm:w-full lg:max-w-5xl mx-auto px-4 pb-6 sm:px-6 md:px-8  bg-white rounded-2xl shadow-md space-y-6">
       <Toaster position="top-right" reverseOrder={false} />
       <h2 className="text-2xl font-semibold text-gray-800">
         ⚙️ Configure Order Settings
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Setting Name */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">
-            Setting Name
-          </label>
-          <input
-            type="text"
-            className="w-full p-2 border border-gray-300 rounded-md text-sm"
-            placeholder="e.g., bot_setting_1"
-            value={settingName}
-            onChange={(e) => setSettingName(e.target.value)}
-          />
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-2">
+      {/* Setting Name – normal width */}
+      <div className="space-y-2 lg:col-span-4">
+        <label className="block text-sm font-semibold text-gray-700">
+          Setting Name
+        </label>
+        <input
+          type="text"
+          className="w-full p-2 border border-gray-300 rounded-md text-sm"
+          placeholder="e.g., bot_setting_1"
+          value={settingName}
+          onChange={(e) => setSettingName(e.target.value)}
+        />
+      </div>
 
-        {/* Order Type */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">
-            Order Type
-          </label>
-          <SegmentedSelector
-            options={["Equity", "Derivative"]}
-            value={orderType}
-            onChange={(opt) => {
-              setOrderType(opt);
-              setSubOrderType("Delivery"); // reset subOrderType on change
-            }}
-          />
-        </div>
+      {/* Buy/Sell – slightly narrower */}
+      <div className="space-y-2 lg:col-span-3 mx-auto">
+        <label className="block text-sm font-semibold text-gray-700">
+          Buy or Sell
+        </label>
+        <SegmentedSelector
+          options={["Buy", "Sell"]}
+          value={buySell}
+          onChange={setBuySell}
+        />
+      </div>
 
+      {/* Order Type – slightly wider */}
+      <div className="space-y-2 lg:col-span-5 pl-4">
+        <label className="block text-sm font-semibold text-gray-700">
+          Order Type
+        </label>
+        <SegmentedSelector
+          options={["Equity", "Derivative"]}
+          value={orderType}
+          onChange={(opt) => {
+            setOrderType(opt);
+            setSubOrderType("Delivery"); // reset subOrderType on change
+          }}
+        />
+      </div>
+    </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      
         {/* Sub Order Type */}
         <div className="space-y-2">
           <label className="block text-sm font-semibold text-gray-700">
@@ -162,20 +182,6 @@ export default function OrderSettingsUI() {
             options={["Delivery", "Intraday"]}
             value={subOrderType}
             onChange={setSubOrderType}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Buy/Sell */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">
-            Buy or Sell
-          </label>
-          <SegmentedSelector
-            options={["Buy", "Sell"]}
-            value={buySell}
-            onChange={setBuySell}
           />
         </div>
 
@@ -228,10 +234,10 @@ export default function OrderSettingsUI() {
         {orderType === "Equity" && subOrderType === "Intraday" && (
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-gray-700">
-              Margin Type
+              Margin
             </label>
             <SegmentedSelector
-              options={["Margin", "MTF"]}
+              options={["Margin"]}
               value={marginType}
               onChange={setMarginType}
             />
@@ -240,7 +246,7 @@ export default function OrderSettingsUI() {
 
         {/* Equity Intraday and Derivative Common Fields */}
         {(orderType === "Equity" && subOrderType === "Intraday") ||
-        (orderType === "Derivative" && subOrderType === "Intraday") ? (
+          (orderType === "Derivative" && subOrderType === "Intraday") ? (
           <>
             {/* Order Mode BO/CO */}
             <div className="space-y-2">
@@ -347,8 +353,8 @@ export default function OrderSettingsUI() {
                     {val > 0
                       ? `+${val} (OTM)`
                       : val < 0
-                      ? `${val} (ITM)`
-                      : `0 (ATM)`}
+                        ? `${val} (ITM)`
+                        : `0 (ATM)`}
                   </option>
                 ))}
               </select>
@@ -359,11 +365,10 @@ export default function OrderSettingsUI() {
 
       {/* Save Button */}
       <button
-        className={`w-full mt-8 py-3 px-4 rounded-lg text-base font-semibold shadow transition-all duration-200 ${
-          isLoading
+        className={`w-full mt-8 py-3 px-4 rounded-lg text-base font-semibold shadow transition-all duration-200 ${isLoading
             ? "bg-blue-400 cursor-not-allowed"
             : "bg-blue-600 hover:bg-blue-700 text-white"
-        }`}
+          }`}
         onClick={handleSubmit}
         disabled={isLoading}
       >

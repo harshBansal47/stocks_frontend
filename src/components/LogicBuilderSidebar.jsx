@@ -23,6 +23,7 @@ export default function RightSidebar() {
     setSelectedFilters,
     submitBucketsAndBots,
     submitAutoRefresh,
+    handleDeleteBot
   } = useSidebarData();
 
   const {authorized,user,token} = useAuth()
@@ -70,28 +71,7 @@ export default function RightSidebar() {
     console.log("bots", bots);
   }, [selectedBuckets, selectedFilters]);
 
-  const handleDeleteBot = async (bot) => {
-    try {
-      
-      if (!authorized) return toast.error("User not logged in.");
-      const deleteBotData = {
-        userId:user.userId,
-        settingName: bot.settingName,
-      };
-      const res = await deleteBotAPI(deleteBotData);
-      if (res.data.status === "success") {
-        toast.success(`Deleted bot '${bot.settingName}'`);
-        setBots((prev) =>
-          prev.filter((b) => b.settingName !== bot.settingName)
-        );
-        if (selectedBot === bot.id) setSelectedBot(null); // deselect if needed
-      }
-    } catch (err) {
-      console.error("Delete bot failed:", err);
-      toast.error("Failed to delete bot.");
-    }
-  };
-
+  
   const handleStopAutoOrder = async () => {
     try {
       if (!authorized) return toast.error("User not logged in.");

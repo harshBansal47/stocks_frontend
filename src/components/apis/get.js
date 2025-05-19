@@ -9,11 +9,12 @@ export const GetAuthMe = async () => {
 export const GetBuckets = async () => {
   return await apiRequest("GET", "api/get-buckets");
 };
-export const GetBots = async () => {
-  return await apiRequest("GET", "api/bots");
+export const GetBots = async (params) => {
+  console.log("Calling GetBots with userId:", params);
+  return await apiRequest("GET", "api/bots", null,null,params);
 };
 export const GetSidebarSetting = async (params) => {
-  return await apiRequest("GET", "api/sidebar-settings", (params = params));
+  return await apiRequest("GET", "api/sidebar-settings",null,null,params);
 };
 export const GetFilters = async () => {
   return await apiRequest("GET", "api/get-filters");

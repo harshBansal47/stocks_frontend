@@ -9,66 +9,97 @@ import {
 import { sidebarSettingsAPI } from "../apis/post";
 import { autoRefreshAPI } from "../apis/post";
 import { useAuth } from "../features/AuthContext";
+import { deleteBotAPI } from "../apis/delete";
 
 export const useSidebarData = () => {
-  const { user,authorized } = useAuth(); 
+  const { user, authorized } = useAuth();
+  const userId = user?.userId;
   const [buckets, setBuckets] = useState([]);
   const [bots, setBots] = useState([]);
   const [filters, setFilters] = useState([]);
 
   const [autoRefresh, setAutoRefresh] = useState(30);
   const [selectedBuckets, setSelectedBuckets] = useState([]);
-  const [selectedBot, setSelectedBot] = useState(null); 
+  const [selectedBot, setSelectedBot] = useState(null);
   const [selectedFilters, setSelectedFilters] = useState([]);
 
-  const userId = user?.userId; 
+  const fetchSidebarData = async () => {
 
-  // Fetch all sidebar data (optimized single call point)
-  const fetchSidebarData = useCallback(async () => {
-  if (!userId) {
-    toast.error("User ID not found.");
-    return;
-  }
-
-  try {
-    const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
-      GetBuckets(),
-      GetBots(),
-      GetSidebarSetting({ user_id: userId }),
-      GetFilters(),
-    ]);
-
-    if (bucketsRes?.status === "success") {
-      setBuckets(bucketsRes.data || []);
+    if (!authorized) {
+      toast.error("Unauthorized access.");
+      return;
     }
 
-    if (botsRes.status === "success") {
-      setBots(botsRes.data || []);
+    if (!userId) {
+      toast.error("User ID not found.");
+      return;
     }
 
-    if (filtersRes?.status === "success") {
-      setFilters(filtersRes.data.filters || []);
-    }
 
-    if (settingsRes?.status === "success") {
-      const settings = settingsRes.data || {};
-      setSelectedBuckets(settings.selectedBuckets || []);
-      setSelectedBot(settings.selectedBots?.[0] || null);
-      setAutoRefresh(settings.autoRefresh || 30);
-      setSelectedFilters(settings.selectedFilters || []);
-    }
-  } catch (err) {
-    console.error("❌ Sidebar fetch failed:", err);
-    toast.error("Failed to load sidebar data.");
-  }
-}, [userId]);
-useEffect(() => {
-  fetchSidebarData();
-}, [fetchSidebarData]);
+    try {
+      const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
+        GetBuckets(),
+        GetBots({ user_id: userId }),
+        GetSidebarSetting({ user_id: userId }),
+        GetFilters(),
+      ]);
 
+      if (bucketsRes?.status === "success") {
+        setBuckets(bucketsRes.data || []);
+      }
+
+      if (botsRes?.status === "success") {
+        setBots(botsRes.data || []);
+      }
+
+      if (filtersRes?.status === "success") {
+        setFilters(filtersRes.data.filters || []);
+      }
+
+      if (settingsRes?.status === "success") {
+        const settings = settingsRes.data || {};
+        setSelectedBuckets(settings.selectedBuckets || []);
+        setSelectedBot(settings.selectedBots?.[0] || null);
+        setAutoRefresh(settings.autoRefresh || 30);
+        setSelectedFilters(settings.selectedFilters || []);
+      }
+    } catch (err) {
+      console.error("❌ Sidebar fetch failed:", err);
+      // toast.error("Failed to load sidebar data.");
+    }
+  };
+
+  useEffect(() => {
+    fetchSidebarData();
+  }, [userId, authorized]);
+
+
+
+  const handleDeleteBot = async (bot) => {
+    try {
+
+      if (!authorized) return toast.error("User not logged in.");
+      const deleteBotData = {
+        userId: userId,
+        settingName: bot.settingName,
+        bot_id: bot.id
+      };
+      const res = await deleteBotAPI(deleteBotData);
+      if (res.data.status === "success") {
+        // toast.success(`Deleted bot '${bot.settingName}'`);
+        setBots((prev) =>
+          prev.filter((b) => b.settingName !== bot.settingName)
+        );
+        if (selectedBot === bot.id) setSelectedBot(null); // deselect if needed
+      }
+    } catch (err) {
+      console.error("Delete bot failed:", err);
+      // toast.error("Failed to delete bot.");
+    }
+  };
 
   const submitBucketsAndBots = async () => {
-    if (!userId) {
+    if (!authorized) {
       toast.error("User ID not found.");
       return;
     }
@@ -81,11 +112,13 @@ useEffect(() => {
         selectedFilters,
       });
 
-      if (res.data?.status === "success") {
-        toast.success("Settings saved!");
+  
+
+      if (res.status === "success") {
+        // toast.success("Settings saved!");
 
         const { selectedBuckets, selectedBots, selectedFilters } =
-          res.data.data || {};
+          res.data || {};
 
         // ✅ Clear and reset all selections based on saved backend state
         setSelectedBuckets(selectedBuckets || []);
@@ -102,18 +135,18 @@ useEffect(() => {
 
   const submitAutoRefresh = async () => {
     try {
-      if (!userId) {
+      if (!authorized) {
         toast.error("User ID not found.");
         return;
       }
 
       const res = await autoRefreshAPI({
         autoRefresh,
-        userId,
+        userId
       });
 
-      if (res.data?.status === "success") {
-        toast.success("Auto-refresh updated!");
+      if (res.status === "success") {
+        // toast.success("Auto-refresh updated!");
         setAutoRefresh(autoRefresh);
       } else {
         toast.error(res.data.message || "Submit failed.");
@@ -140,5 +173,6 @@ useEffect(() => {
     submitBucketsAndBots,
     submitAutoRefresh,
     refreshAll: fetchSidebarData,
+    handleDeleteBot
   };
 };
