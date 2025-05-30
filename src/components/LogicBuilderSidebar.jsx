@@ -99,7 +99,7 @@ export default function RightSidebar() {
       };
       const res = await autoOrderAPI(autoOrderData);
 
-      if (res.data.status === "success") {
+      if (res.status === "success") {
         toast.success("✅ Auto order placement triggered!");
       } else {
         toast.error(res.data.message || "Failed to trigger order.");

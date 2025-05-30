@@ -6,7 +6,8 @@ import { GetFilters, GetFetchVariableNames } from "../apis/get";
 import { removeFilterAPI } from "../apis/delete";
 
 export function useFilters() {
-  const { authorized } = useAuth(); // Access token and user from AuthContext
+  const { user, authorized } = useAuth();
+  const userId = user?.userId;
   const [filters, setFilters] = useState([]);
   const [availableFilters, setAvailableFilters] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
@@ -27,6 +28,8 @@ def filter_name():
   const [backtestDate, setBacktestDate] = useState(null);
   const [applyingFilter, setApplyingFilter] = useState(false);
   const fetchFiltersCalled = useRef(false);
+
+
 
   useEffect(() => {
     // Only fetch filters and variable names if the user is authenticated
@@ -240,10 +243,11 @@ def filter_name():
       const payload = {
         filterIds: filters,
         bucketIds: selected_buckets,
+        userId:userId 
       };
 
       if (enableBacktest && backtestDate) {
-        payload.backtest_at = backtestDate.toISOString();
+        payload.backtest_at = new Date(backtestDate).toISOString()
       }
 
       const response = await applyFilterAPI(payload);

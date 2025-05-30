@@ -1,14 +1,8 @@
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterLuxon } from "@mui/x-date-pickers/AdapterLuxon";
 import { useEffect, useState } from "react";
-import {
-  Check,
-  X,
-  Filter,
-  Plus,
-  Minus,
-  Loader,
-  ArrowLeft,
-  CalendarDays,
-} from "lucide-react";
+import {Check,X,Filter,Plus,Minus,Loader,ArrowLeft,CalendarDays,} from "lucide-react";
 import { Switch } from "@headlessui/react";
 import { useNavigate } from "react-router-dom";
 import AceEditor from "react-ace";
@@ -17,25 +11,12 @@ import "react-toastify/dist/ReactToastify.css";
 import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/ext-language_tools";
-import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
-import { LocalizationProvider } from "@mui/x-date-pickers";
-import { AdapterLuxon } from "@mui/x-date-pickers/AdapterLuxon";
-import { TextField } from "@mui/material";
 import { StockTag } from "./StockTooltipComponent";
 import ManualOrderPopup from "./ManualOrderPopup";
 import { useFilters } from "./hooks/useFilters";
 import OrderSettingsSection from "./OrderSettingsSection";
 import RightSidebar from "./LogicBuilderSidebar";
-import axios from "axios";
-import { host } from "../utilities/util";
-import {
-  Select,
-  MenuItem,
-  Checkbox,
-  ListItemText,
-  InputLabel,
-  FormControl,
-} from "@mui/material";
+import {Select,MenuItem,Checkbox,ListItemText,InputLabel,FormControl,} from "@mui/material";
 import { GetBuckets } from "./apis/get";
 import { useAuth } from "./features/AuthContext";
 
@@ -47,10 +28,8 @@ export default function FilterInterface() {
   const { authorized, token,user} = useAuth()
   const {
     filters,
-    setFilters,
     availableFilters,
     selectedFilter,
-    setSelectedFilter,
     variableSuggestions,
     codeInput,
     setCodeInput,
@@ -62,8 +41,8 @@ export default function FilterInterface() {
     enableBacktest,
     setEnableBacktest,
     backtestDate,
-    applyingFilter,
     setBacktestDate,
+    applyingFilter,
     handleAddFilter,
     handleRemoveFilter,
     handleFilterToggle,
@@ -238,22 +217,21 @@ export default function FilterInterface() {
                         Backtest Date & Time
                       </label>
                       <LocalizationProvider dateAdapter={AdapterLuxon}>
-                        <DateTimePicker
+                        {/* <DateTimePicker
                           label={null}
                           value={backtestDate}
                           onChange={(newDate) => setBacktestDate(newDate)}
                           maxDateTime={new Date()}
-                          minutesStep={15}
-                          ampm
-                          renderInput={(params) => (
+                         
+                          ampm >
                             <TextField
                               {...params}
                               fullWidth
                               size="small"
                               className="!text-sm !bg-white !rounded-md"
                             />
-                          )}
-                        />
+                          </DateTimePicker> */}
+                          <DateTimePicker  timeSteps={{minutes:1}} onChange={(newDate)=>setBacktestDate(newDate)} value={backtestDate} maxDateTime={new Date()}/>
                       </LocalizationProvider>
                     </div>
                   )}

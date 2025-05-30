@@ -19,6 +19,7 @@ export const addToWatchListDhanFormatAPI = async (data) => {
   return await apiRequest("POST", "api/add-to-watchlist-dhan_format", data);
 };
 export const applyFilterAPI = async (data) => {
+  console.log("redss",data)
   return await apiRequest("POST", `api/apply-filters`, data);
 };
 export const autoOrderAPI = async (data) => {
