@@ -6,7 +6,7 @@ import {
   GetFilters,
   GetSidebarSetting,
 } from "../apis/get";
-import { sidebarSettingsAPI } from "../apis/post";
+import { sidebarSettingsAPI, getOrderStatusAPI } from "../apis/post";
 import { autoRefreshAPI } from "../apis/post";
 import { useAuth } from "../features/AuthContext";
 import { deleteBotAPI } from "../apis/delete";
@@ -17,6 +17,8 @@ export const useSidebarData = () => {
   const [buckets, setBuckets] = useState([]);
   const [bots, setBots] = useState([]);
   const [filters, setFilters] = useState([]);
+  const [autoOrderStatus, setAutoOrderStatus] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   const [autoRefresh, setAutoRefresh] = useState(30);
   const [selectedBuckets, setSelectedBuckets] = useState([]);
@@ -37,11 +39,12 @@ export const useSidebarData = () => {
 
 
     try {
-      const [bucketsRes, botsRes, settingsRes, filtersRes] = await Promise.all([
+      const [bucketsRes, botsRes, settingsRes, filtersRes, auto_order_service_response] = await Promise.all([
         GetBuckets(),
         GetBots({ user_id: userId }),
         GetSidebarSetting({ user_id: userId }),
         GetFilters(),
+        getOrderStatusAPI({ user_id: user.userId })
       ]);
 
       if (bucketsRes?.status === "success") {
@@ -63,17 +66,45 @@ export const useSidebarData = () => {
         setAutoRefresh(settings.autoRefresh || 30);
         setSelectedFilters(settings.selectedFilters || []);
       }
+
+      if (auto_order_service_response?.status === "success") {
+        setAutoOrderStatus(auto_order_service_response.message.is_running)
+      }
     } catch (err) {
       console.error("❌ Sidebar fetch failed:", err);
       // toast.error("Failed to load sidebar data.");
     }
   };
 
+
   useEffect(() => {
     fetchSidebarData();
   }, [userId, authorized]);
 
 
+
+  const fetchAutoOrderStatus = async () => {
+    if (!authorized) {
+      toast.error("User not logged in.");
+      return;
+    }
+
+    setStatusLoading(true);
+    try {
+      const res = await getOrderStatusAPI({ user_id: user.userId });
+
+      if (res.status === "success") {
+        setAutoOrderStatus(res.message.is_running);
+      } else {
+        toast.error(res.status || "Failed to fetch status");
+      }
+    } catch (err) {
+      console.error("Error fetching auto order status:", err);
+      toast.error("❌ Failed to fetch status.");
+    } finally {
+      setStatusLoading(false);
+    }
+  };
 
   const handleDeleteBot = async (bot) => {
     try {
@@ -112,7 +143,7 @@ export const useSidebarData = () => {
         selectedFilters,
       });
 
-  
+
 
       if (res.status === "success") {
         // toast.success("Settings saved!");
@@ -173,6 +204,11 @@ export const useSidebarData = () => {
     submitBucketsAndBots,
     submitAutoRefresh,
     refreshAll: fetchSidebarData,
-    handleDeleteBot
+    handleDeleteBot,
+    autoOrderStatus,
+    setAutoOrderStatus,
+    statusLoading,
+    setStatusLoading,
+    fetchAutoOrderStatus
   };
 };

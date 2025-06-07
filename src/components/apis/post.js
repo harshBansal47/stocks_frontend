@@ -25,6 +25,11 @@ export const applyFilterAPI = async (data) => {
 export const autoOrderAPI = async (data) => {
   return await apiRequest("POST", "api/auto-order", data);
 };
+
+export const getOrderStatusAPI = async (data) => {
+  return await apiRequest("POST", "api/auto-order/status", data);
+};
+
 export const autoRefreshAPI = async (data) => {
   return await apiRequest("POST", "api/auto-refresh", data);
 };

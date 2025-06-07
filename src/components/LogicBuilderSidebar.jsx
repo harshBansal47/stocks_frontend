@@ -5,7 +5,9 @@ import { X } from "lucide-react";
 import { deleteBotAPI } from "./apis/delete";
 import { stopOrderAPI } from "./apis/post";
 import { useAuth } from "./features/AuthContext";
-import { autoOrderAPI } from "./apis/post";
+import { autoOrderAPI,getOrderStatusAPI} from "./apis/post";
+import { useState } from "react";
+
 
 export default function RightSidebar() {
   const {
@@ -23,10 +25,16 @@ export default function RightSidebar() {
     setSelectedFilters,
     submitBucketsAndBots,
     submitAutoRefresh,
-    handleDeleteBot
+    handleDeleteBot,
+    autoOrderStatus,
+    statusLoading,
+    fetchAutoOrderStatus,
+    setAutoOrderStatus
   } = useSidebarData();
 
   const {authorized,user,token} = useAuth()
+
+
 
   // Generic Multi-Selection Cleaner
   function cleanSelected(selectedList, availableList, setSelected) {
@@ -77,10 +85,10 @@ export default function RightSidebar() {
       if (!authorized) return toast.error("User not logged in.");
       const res = await stopOrderAPI(user.userId);
 
-      if (res.data.status === "success") {
-        toast.success("🛑 Auto order stopped!");
+      if (res.status === "success") {
+        toast.success(res.message);
       } else {
-        toast.error(res.data.message || "Failed to stop auto order.");
+        toast.error(res.message || "Failed to stop auto order.");
       }
     } catch (err) {
       console.error("Stop auto order failed:", err);
@@ -102,13 +110,25 @@ export default function RightSidebar() {
       if (res.status === "success") {
         toast.success("✅ Auto order placement triggered!");
       } else {
-        toast.error(res.data.message || "Failed to trigger order.");
+        toast.error(res.message || "Failed to trigger order.");
       }
+
+      const auto_order_response = await fetchAutoOrderStatus()
+
+    
+      if (auto_order_response && auto_order_response.status === "success") {
+        setAutoOrderStatus(auto_order_response.message.is_running);
+      } 
+      
     } catch (err) {
       console.error("Auto order placement failed:", err);
       toast.error("❌ Auto order failed.");
     }
-  };
+  };  
+
+
+
+
 
   return (
     <div className="w-full lg:w-[300px] bg-white shadow rounded-lg p-4 space-y-6 h-fit sticky top-4">
@@ -238,7 +258,32 @@ export default function RightSidebar() {
         </button>
       </div>
 
+      <div className="pt-2 border-t mt-4">
+  <div className="flex items-center justify-between">
+    <div className="text-sm font-medium text-gray-700">
+      Status:{" "}
+      {statusLoading ? (
+        <span className="text-yellow-600 animate-pulse">Checking...</span>
+      ) : autoOrderStatus === true ? (
+        <span className="text-green-600">✅ Running</span>
+      ) : autoOrderStatus === false ? (
+        <span className="text-red-600">❌ Stopped</span>
+      ) : (
+        <span className="text-gray-500">Unknown</span>
+      )}
+    </div>
+    <button
+      onClick={fetchAutoOrderStatus}
+      className="text-sm text-blue-600 hover:underline"
+    >
+      🔄 Refresh
+    </button>
+  </div>
+</div>
+
       <Toaster position="top-right" reverseOrder={false} />
     </div>
+
+    
   );
 }

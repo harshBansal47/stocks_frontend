@@ -1,7 +1,5 @@
-import React, { useState } from "react";
-import axios from "axios";
+import { useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { host } from "../utilities/util";
 import { useSidebarData } from "./hooks/useSidebarHook";
 import { saveOrderSettingsAPI } from "./apis/post";
 import { useAuth } from "./features/AuthContext";
@@ -14,8 +12,8 @@ const SegmentedSelector = ({ options, value, onChange }) => (
         type="button"
         onClick={() => onChange(opt)}
         className={`px-4 py-1 rounded-lg border text-sm capitalize font-medium transition-all duration-200 ${value === opt
-            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-            : "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200"
+          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+          : "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200"
           }`}
       >
         {opt.toUpperCase()}
@@ -33,7 +31,7 @@ export default function OrderSettingsUI() {
   const [orderExecType, setOrderExecType] = useState("Market");
   const [limitType, setLimitType] = useState("₹");
   const [limitValue, setLimitValue] = useState("");
-  const [maxAmount, setMaxAmount] = useState("");
+  const [usagePercent, setUsagePercent] = useState(50);
   const [marginType, setMarginType] = useState("");
 
   const [psychLevel, setPsychLevel] = useState(false);
@@ -45,6 +43,10 @@ export default function OrderSettingsUI() {
 
   const [optionType, setOptionType] = useState("Call");
   const [strikeDiff, setStrikeDiff] = useState(0);
+
+  const [numLots, setNumLots] = useState("");
+  const [maxAmountPerOrder, setMaxAmountPerOrder] = useState("");
+
 
   const [isLoading, setIsLoading] = useState(false);
   const { setBots, bots, refreshAll } = useSidebarData();
@@ -69,9 +71,13 @@ export default function OrderSettingsUI() {
         orderExecType === "Limit"
           ? { type: limitType, value: limitValue }
           : null,
-      maxAmount,
+      usagePercent,
       ...(orderType === "Equity" &&
         subOrderType === "Intraday" && { marginType }),
+
+      ...(
+        orderType === "Equity" && { maxAmountPerOrder }
+      ),
 
       ...(orderType === "Equity" &&
         subOrderType === "Intraday" && {
@@ -83,6 +89,7 @@ export default function OrderSettingsUI() {
             ? { target: boTarget, stopLoss: boStopLoss }
             : null,
         coValue: orderMode === "CO" ? { stopLoss: coStopLoss } : null,
+
       }),
       ...(orderType === "Derivative" && {
         optionType,
@@ -90,6 +97,7 @@ export default function OrderSettingsUI() {
         psychLevel,
         autoIncrement,
         orderMode,
+        numLots,
         boValues:
           orderMode === "BO"
             ? { target: boTarget, stopLoss: boStopLoss }
@@ -129,50 +137,50 @@ export default function OrderSettingsUI() {
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-2">
-      {/* Setting Name – normal width */}
-      <div className="space-y-2 lg:col-span-4">
-        <label className="block text-sm font-semibold text-gray-700">
-          Setting Name
-        </label>
-        <input
-          type="text"
-          className="w-full p-2 border border-gray-300 rounded-md text-sm"
-          placeholder="e.g., bot_setting_1"
-          value={settingName}
-          onChange={(e) => setSettingName(e.target.value)}
-        />
-      </div>
+        {/* Setting Name – normal width */}
+        <div className="space-y-2 lg:col-span-4">
+          <label className="block text-sm font-semibold text-gray-700">
+            Setting Name
+          </label>
+          <input
+            type="text"
+            className="w-full p-2 border border-gray-300 rounded-md text-sm"
+            placeholder="e.g., bot_setting_1"
+            value={settingName}
+            onChange={(e) => setSettingName(e.target.value)}
+          />
+        </div>
 
-      {/* Buy/Sell – slightly narrower */}
-      <div className="space-y-2 lg:col-span-3 mx-auto">
-        <label className="block text-sm font-semibold text-gray-700">
-          Buy or Sell
-        </label>
-        <SegmentedSelector
-          options={["Buy", "Sell"]}
-          value={buySell}
-          onChange={setBuySell}
-        />
-      </div>
+        {/* Buy/Sell – slightly narrower */}
+        <div className="space-y-2 lg:col-span-3 mx-auto">
+          <label className="block text-sm font-semibold text-gray-700">
+            Buy or Sell
+          </label>
+          <SegmentedSelector
+            options={["Buy", "Sell"]}
+            value={buySell}
+            onChange={setBuySell}
+          />
+        </div>
 
-      {/* Order Type – slightly wider */}
-      <div className="space-y-2 lg:col-span-5 pl-4">
-        <label className="block text-sm font-semibold text-gray-700">
-          Order Type
-        </label>
-        <SegmentedSelector
-          options={["Equity", "Derivative"]}
-          value={orderType}
-          onChange={(opt) => {
-            setOrderType(opt);
-            setSubOrderType("Delivery"); // reset subOrderType on change
-          }}
-        />
+        {/* Order Type – slightly wider */}
+        <div className="space-y-2 lg:col-span-5 pl-4">
+          <label className="block text-sm font-semibold text-gray-700">
+            Order Type
+          </label>
+          <SegmentedSelector
+            options={["Equity", "Derivative"]}
+            value={orderType}
+            onChange={(opt) => {
+              setOrderType(opt);
+              setSubOrderType("Delivery"); // reset subOrderType on change
+            }}
+          />
+        </div>
       </div>
-    </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-      
+
         {/* Sub Order Type */}
         <div className="space-y-2">
           <label className="block text-sm font-semibold text-gray-700">
@@ -219,14 +227,23 @@ export default function OrderSettingsUI() {
 
         {/* Max Amount */}
         <div className="space-y-2">
-          <label className="block text-sm font-semibold text-gray-700">
-            Max Amount per Security (₹)
+          <label className="block text-sm font-medium text-gray-700">
+            Max Capital Usage
           </label>
+
+          <div className="flex items-center justify-between text-sm text-gray-600">
+            <span>Usage: {usagePercent}%</span>
+            {/* <span>₹{capitalAmount.toLocaleString()}</span> */}
+          </div>
+
           <input
-            type="number"
-            className="w-full border border-gray-300 rounded-md p-2 text-sm"
-            value={maxAmount}
-            onChange={(e) => setMaxAmount(e.target.value)}
+            type="range"
+            min="10"
+            max="100"
+            step="10"
+            value={usagePercent}
+            onChange={(e) => setUsagePercent(Number(e.target.value))}
+            className="w-full accent-blue-600"
           />
         </div>
 
@@ -361,13 +378,48 @@ export default function OrderSettingsUI() {
             </div>
           </>
         )}
+
+        {orderType === "Derivative" ? (
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold text-gray-700">
+              Number of Lots
+            </label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              className="w-full p-2 border border-gray-300 rounded-md text-sm"
+              placeholder="e.g., 2"
+              value={numLots}
+              onChange={(e) => setNumLots(parseInt(e.target.value) || "")}
+            />
+          </div>
+        ) : orderType === "Equity" ? (
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold text-gray-700">
+              Max Amount per Order (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              className="w-full p-2 border border-gray-300 rounded-md text-sm"
+              placeholder="e.g., 10000"
+              value={maxAmountPerOrder}
+              onChange={(e) =>
+                setMaxAmountPerOrder(parseFloat(e.target.value) || "")
+              }
+            />
+          </div>
+        ) : null}
+
       </div>
 
       {/* Save Button */}
       <button
         className={`w-full mt-8 py-3 px-4 rounded-lg text-base font-semibold shadow transition-all duration-200 ${isLoading
-            ? "bg-blue-400 cursor-not-allowed"
-            : "bg-blue-600 hover:bg-blue-700 text-white"
+          ? "bg-blue-400 cursor-not-allowed"
+          : "bg-blue-600 hover:bg-blue-700 text-white"
           }`}
         onClick={handleSubmit}
         disabled={isLoading}
