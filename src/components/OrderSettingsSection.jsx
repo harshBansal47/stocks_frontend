@@ -262,8 +262,7 @@ export default function OrderSettingsUI() {
         )}
 
         {/* Equity Intraday and Derivative Common Fields */}
-        {(orderType === "Equity" && subOrderType === "Intraday") ||
-          (orderType === "Derivative" && subOrderType === "Intraday") ? (
+        {(orderType === "Equity" && subOrderType === "Intraday") || orderType === "Derivative"? (
           <>
             {/* Order Mode BO/CO */}
             <div className="space-y-2">
