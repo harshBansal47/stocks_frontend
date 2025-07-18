@@ -2,11 +2,9 @@ import { useSidebarData } from "./hooks/useSidebarHook";
 import toast, { Toaster } from "react-hot-toast";
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import { deleteBotAPI } from "./apis/delete";
 import { stopOrderAPI } from "./apis/post";
 import { useAuth } from "./features/AuthContext";
-import { autoOrderAPI,getOrderStatusAPI} from "./apis/post";
-import { useState } from "react";
+import { autoOrderAPI} from "./apis/post";
 
 
 export default function RightSidebar() {

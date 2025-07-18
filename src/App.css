@@ -44,3 +44,15 @@
 }
 
 
+
+/*
+
+/* Prevent Ace from leaking z-index or pointer-events */
+.ace_editor,
+.ace_scroller,
+.ace_content {
+  position: relative !important;
+  z-index: 0 !important;
+  pointer-events: auto !important;
+  overflow: hidden !important;
+}

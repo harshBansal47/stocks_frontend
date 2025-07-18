@@ -1,0 +1,852 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../components/ui/form";
+import { Badge } from "../components/ui/badge";
+import { Checkbox } from "../components/ui/checkbox";
+import { useToast } from "../hooks/useToast";
+
+import { Save, Edit, Trash2, Loader2, Info, ArrowLeft } from "lucide-react";
+import { apiRequest } from "../components/lib/queryClient";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion } from "framer-motion";
+import { Separator } from "../components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
+import { useAuth } from "../components/features/AuthContext";
+import { ApiResponse } from "../components/lib/utils";
+
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } }
+};
+
+const listItemVariants = {
+  hidden: { opacity: 0, x: -20 },
+  visible: (i: number) => ({
+    opacity: 1,
+    x: 0,
+    transition: { delay: i * 0.05, duration: 0.3 }
+  })
+};
+
+const orderSettingsSchema = z.object({
+  _id: z.string().optional(),
+  userId: z.string().optional(),
+  settingType: z.enum(["private", "common"]).optional(),
+  name: z.string().min(1, "Name is required"),
+  stopLoss: z.string().optional(),
+  target: z.string().optional(),
+  trailingStopLoss: z.string().optional(),
+  orderType: z.enum(["market", "limit", "stop-limit"]),
+  limit: z.string().optional(),
+  orderTimeout: z.string().min(1, "Order timeout is required"),
+  autoIncreament: z.boolean(),
+  strikeDiff: z.enum(["-5", "-4", "-3", "-2", "-1", "0", "1", "2", "3", "4", "5"]),
+  maxCapitalUsage: z.enum([
+    "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100",
+  ]).optional(),
+  orderCategory: z.enum(["normal", "derivative"]),
+  tradeType: z.enum(["delivery", "intraday"]).optional(),
+});
+
+export type OrderSettingsFormData = z.infer<typeof orderSettingsSchema>;
+
+export default function OrderSettings() {
+  const [editingSettings, setEditingSettings] = useState<any>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const {  currentTradingMode, user } = useAuth()
+
+  const { data: orderSettings, isLoading } = useQuery({
+    queryKey: ["api/order-settings", user?.userId],
+    queryFn: async () => {
+      if (!user?.userId || !user?.role || !currentTradingMode) return [];
+      const api_url = `api/order-settings?userId=${user.userId}&role=${user.role}`;
+      const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", api_url)
+      return res.data
+    }
+  });
+
+  const form = useForm<OrderSettingsFormData>({
+  resolver: zodResolver(orderSettingsSchema),
+  defaultValues: {
+    name: "",
+    stopLoss: "",
+    target: "",
+    trailingStopLoss: "",
+    orderType: "market",            
+    limit: "",
+    orderTimeout: "60",           
+    autoIncreament: false,
+    strikeDiff: "0",
+    maxCapitalUsage: "100",          
+    orderCategory: "normal",        
+    tradeType: "delivery",         
+    settingType: "private",      
+  }
+});
+
+
+  const createMutation = useMutation({
+    mutationFn: async (data: OrderSettingsFormData) => {
+      if (isNaN(parseInt(data.orderTimeout))) {
+        throw new Error("Invalid order timeout value");
+      }
+      const payload: Record<string, any> = {
+      userId: user?.userId,
+      userRole: user?.role,
+      name: data.name,
+      stopLoss: data.stopLoss ? parseFloat(data.stopLoss) : undefined,
+      target: data.target ? parseFloat(data.target) : undefined,
+      trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
+      orderType: data.orderType,
+      limit: data.limit ? parseFloat(data.limit) : undefined,
+      orderTimeout: parseInt(data.orderTimeout),
+      autoIncreament: data.autoIncreament,
+      strikeDiff: parseInt(data.strikeDiff),
+      maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
+      orderCategory: data.orderCategory,
+      tradeType: data.tradeType,
+      settingType:data.settingType
+  };
+      return await apiRequest("POST", "api/order-settings", payload);
+    },
+
+    onSuccess: () => {
+  queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
+  setEditingSettings(null);
+  form.reset();
+  toast({
+    title: "Success",
+    description: "Order settings updated successfully",
+  });
+},
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save order settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data:OrderSettingsFormData) => {
+
+      if (isNaN(parseInt(data.orderTimeout))) {
+        throw new Error("Invalid order timeout value");
+      }
+      const payload = {
+        _id:data._id,
+        userId: user?.userId,
+        userRole: user?.role,
+        name: data.name,
+        stopLoss: data.stopLoss ? parseFloat(data.stopLoss) : undefined,
+        target: data.target ? parseFloat(data.target) : undefined,
+        trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
+        orderType: data.orderType,
+        limit: data.limit ? parseFloat(data.limit) : undefined,
+        orderTimeout: parseInt(data.orderTimeout),
+        autoIncreament: data.autoIncreament,
+        strikeDiff: parseInt(data.strikeDiff),
+        maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
+        orderCategory: data.orderCategory,
+        tradeType: data.tradeType,
+        settingType:data.settingType
+      };
+      return await apiRequest("PUT", `api/order-settings`, payload);
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/order-settings"] });
+      setEditingSettings(null);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Order settings updated successfully",
+      });
+    },
+    onError: (error: Error, variables, context) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update order settings",
+        variant: "destructive",
+      })
+    },
+  });
+
+  const deleteMutation = useMutation({
+  mutationFn: async (id: string) => {
+    if (!id) throw new Error("Missing configuration ID");
+
+    const queryParams = new URLSearchParams({
+      userId: user?.userId || "",
+      userRole: user?.role || ""
+    }).toString();
+
+    return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
+  },
+
+  onMutate: async (id) => {
+    await queryClient.cancelQueries({ queryKey: ["api/order-settings"] });
+
+    const previousSettings = queryClient.getQueryData(["api/order-settings"]);
+
+    queryClient.setQueryData(["api/order-settings"], (old: any[]) =>
+      old?.filter(item => item.id !== id)
+    );
+
+    return { previousSettings };
+  },
+
+  onSuccess: () => {
+    toast({
+      title: "Success",
+      description: "Order settings deleted successfully",
+    });
+  },
+
+  onError: (error: Error, id, context) => {
+    toast({
+      title: "Error",
+      description: error.message || "Failed to delete order settings",
+      variant: "destructive",
+    });
+
+    if (context?.previousSettings) {
+      queryClient.setQueryData(["api/order-settings"], context.previousSettings);
+    }
+  },
+
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: ["api/order-settings"] });
+  }
+});
+
+
+    const onSubmit = (data: OrderSettingsFormData) => {
+    if (editingSettings) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+
+  const handleEdit = (settings: OrderSettingsFormData) => {
+  setEditingSettings(settings);
+
+  form.reset({
+    _id: settings._id ?? undefined,
+    userId: settings.userId ?? undefined,
+    settingType: settings.settingType ?? "private", // optional in schema
+    name: settings.name ?? "",
+
+    stopLoss: settings.stopLoss?.toString() ?? "",
+    target: settings.target?.toString() ?? "",
+    trailingStopLoss: settings.trailingStopLoss?.toString() ?? "",
+
+    orderType: settings.orderType ?? "market",
+    limit: settings.limit?.toString() ?? "",
+
+    orderTimeout: settings.orderTimeout?.toString() ?? "",
+
+    autoIncreament: settings.autoIncreament ?? false,
+    strikeDiff: settings.strikeDiff ?? "0",
+
+    maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
+
+    orderCategory: settings.orderCategory ?? "normal",
+    tradeType: settings.tradeType ?? undefined,
+  });
+};
+
+
+  const handleCancelEdit = () => {
+    setEditingSettings(null);
+    form.reset();
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="h-96 bg-gray-200 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Order Settings Form */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={cardVariants}
+      >
+        <Card className="border-transparent   ">
+          <CardHeader>
+            <div className="flex items-center space-x-3">
+              {editingSettings && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleCancelEdit}
+                  className="rounded-full"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              )}
+              <CardTitle className="text-xl font-semibold">
+                {editingSettings ? "Edit Configuration" : "Create New Configuration"}
+              </CardTitle>
+            </div>
+            <CardDescription>
+              {editingSettings
+                ? "Update your existing order settings"
+                : "Define parameters for your trading strategy"}
+            </CardDescription>
+          </CardHeader>
+          <Separator className="mb-6" />
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center">
+                        Configuration Name
+                        <Tooltip delayDuration={200}>
+                          <TooltipTrigger asChild>
+                            <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                          </TooltipTrigger>
+                          <TooltipContent side="right">
+                            <p>Give your configuration a descriptive name</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., Conservative Setup"
+                          {...field}
+                          className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {
+                  user?.role == "admin"? (  <FormField
+                        control={form.control}
+                        name="settingType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Privacy Type</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select Trade Type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="common" className="focus:bg-primary/10">
+                                  Common
+                                </SelectItem>
+                                <SelectItem value="private" className="focus:bg-primary/10">
+                                  Private
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />) :null
+                }
+
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Risk Management */}
+                  <motion.div
+                    className="space-y-6"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <h4 className="text-lg font-semibold text-foreground flex items-center">
+                      <span className="w-2 h-2 bg-primary rounded-full mr-2"></span>
+                      Risk Management
+                    </h4>
+
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="stopLoss"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stop Loss (%)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                placeholder="5"
+                                {...field}
+                                className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="target"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Take Profit (%)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                placeholder="10"
+                                {...field}
+                                className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="trailingStopLoss"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center">
+                              Trailing Stop Loss (%)
+                              <Tooltip delayDuration={200}>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  <p>Automatically adjusts stop loss as price moves favorably</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                placeholder="1"
+                                {...field}
+                                className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    {/* Execution Settings */}
+                    <div className="space-y-6">
+                      <h4 className="text-lg font-semibold text-foreground flex items-center">
+                        <span className="w-2 h-2 bg-primary rounded-full mr-2"></span>
+                        Execution Settings
+                      </h4>
+
+                      <div className="space-y-4">
+
+                        <FormField
+                          control={form.control}
+                          name="limit"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="flex items-center">
+                                Slippage Tolerance (%)
+                                <Tooltip delayDuration={200}>
+                                  <TooltipTrigger asChild>
+                                    <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">
+                                    <p>Maximum price slippage allowed for order execution</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="0.5"
+                                  {...field}
+                                  className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="orderTimeout"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Order Timeout (seconds)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="60"
+                                  {...field}
+                                  className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="autoIncreament"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                  className="border-2 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>Auto Increment Position</FormLabel>
+                                <p className="text-sm text-muted-foreground">
+                                  Automatically increase position size on favorable moves
+                                </p>
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Order Settings */}
+                  <motion.div
+                    className="space-y-6"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                  >
+                    <h4 className="text-lg font-semibold text-foreground flex items-center">
+                      <span className="w-2 h-2 bg-primary rounded-full mr-2"></span>
+                      Order Settings
+                    </h4>
+
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="orderType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Order Type</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select Order Type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="market" className="focus:bg-primary/10">
+                                  Market Order
+                                </SelectItem>
+                                <SelectItem value="limit" className="focus:bg-primary/10">
+                                  Limit Order
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="orderCategory"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Order Category</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select Order Category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="normal" className="focus:bg-primary/10">
+                                  Normal
+                                </SelectItem>
+                                <SelectItem value="derivative" className="focus:bg-primary/10">
+                                  Derivative
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="tradeType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Trade Type</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select Trade Type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="delivery" className="focus:bg-primary/10">
+                                  Delivery
+                                </SelectItem>
+                                <SelectItem value="intraday" className="focus:bg-primary/10">
+                                  Intraday
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="maxCapitalUsage"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Max Capital Usage</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select % Usage" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {[...Array(11)].map((_, i) => {
+                                  const value = 50 + i * 5;
+                                  return (
+                                    <SelectItem
+                                      key={value}
+                                      value={String(value)}
+                                      className="focus:bg-primary/10"
+                                    >
+                                      {value}%
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="strikeDiff"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Strike Difference</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                  <SelectValue placeholder="Select Strike Difference" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {Array.from({ length: 11 }, (_, i) => i - 5).map((value) => (
+                                  <SelectItem
+                                    key={value}
+                                    value={String(value)}
+                                    className="focus:bg-primary/10"
+                                  >
+                                    {value < 0 ? `${value} (ITM)` : value > 0 ? `+${value} (OTM)` : "0 (ATM)"}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </motion.div>
+                </div>
+
+                <motion.div
+                  className="flex space-x-3 pt-4"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <Button
+                    type="submit"
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                    className="shadow-md hover:shadow-lg transition-shadow"
+                  >
+                    {createMutation.isPending || updateMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    {editingSettings ? "Update Configuration" : "Save Configuration"}
+                  </Button>
+                  {editingSettings && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCancelEdit}
+                      className="hover:bg-muted/50"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </motion.div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Existing Order Settings */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={cardVariants}
+        transition={{ delay: 0.2 }}
+      >
+        <Card className="border-transparent shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-xl font-semibold">
+              Saved Configurations
+            </CardTitle>
+            <CardDescription>
+              Your existing order setting configurations
+            </CardDescription>
+          </CardHeader>
+          <Separator className="mb-6" />
+          <CardContent>
+            {orderSettings && orderSettings.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <AnimatePresence>
+                  {orderSettings.map((settings: any, index: number) => (
+                    <motion.div
+                      key={settings.id}
+                      custom={index}
+                      initial="hidden"
+                      animate="visible"
+                      variants={listItemVariants}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      layout
+                    >
+                      <Card className="border-muted hover:border-primary/50 transition-colors group">
+                        <CardContent className="pt-6">
+                          <div className="flex items-center justify-between mb-4">
+                            <h4 className="font-semibold text-lg group-hover:text-primary transition-colors">
+                              {settings.name}
+                            </h4>
+                            <div className="flex space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEdit(settings)}
+                                className="rounded-full hover:bg-primary/10"
+                              >
+                                <Edit className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteMutation.mutate(settings._id)}
+                                disabled={deleteMutation.isPending}
+                                className="rounded-full hover:bg-destructive/10"
+                              >
+                                {deleteMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4 text-muted-foreground group-hover:text-destructive transition-colors" />
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Stop Loss:</span>
+                              <span className="font-medium">
+                                {settings.stopLoss}%
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Take Profit:</span>
+                              <span className="font-medium">
+                                {settings.target}%
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Order Type:</span>
+                              <Badge
+                                variant="outline"
+                                className="border-primary/20 bg-primary/10 text-primary"
+                              >
+                                {settings.orderType}
+                              </Badge>
+                            </div>
+                          </div>
+
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="text-center py-12 space-y-4"
+              >
+                <div className="text-muted-foreground">
+                  No order settings configured yet
+                </div>
+                <Button
+                  variant="outline"
+                  className="border-primary text-primary hover:bg-primary/10"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                >
+                  Create your first configuration
+                </Button>
+              </motion.div>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}

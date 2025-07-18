@@ -2,6 +2,7 @@ import React from "react";
 import { FixedSizeList as List, ListChildComponentProps } from "react-window";
 import PopupModal from "./PopupModel";
 import { AddStocksModalProps } from "../interfaces";
+import Loading from "../../utilities/loading";
 
 const AddStocksModal: React.FC<AddStocksModalProps> = ({
   show,
@@ -12,10 +13,11 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
   onSearchChange,
   onToggleStock,
   onAddStocks,
-  mode = "watchlist", // default mode
+  mode = "watchlist",
   bucketName,
   onCategoryChange,
   selectedCategory,
+  loading
 }) => {
   if (!show) return null;
 
@@ -82,8 +84,8 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
             key={category}
             onClick={() => onCategoryChange?.(category)}
             className={`px-3 py-1 text-sm rounded border ${selectedCategory === category
-                ? "bg-blue-600 text-white border-blue-600"
-                : "bg-white text-gray-700 border-gray-300"
+              ? "bg-blue-600 text-white border-blue-600"
+              : "bg-white text-gray-700 border-gray-300"
               } hover:bg-blue-50`}
           >
             {category}
@@ -93,20 +95,45 @@ const AddStocksModal: React.FC<AddStocksModalProps> = ({
 
       {/* Stock List */}
       <div className="h-64 overflow-y-auto border mt-2">
-        {filteredStocks.length > 0 ? (
-          <List
-            height={250}
-            itemCount={filteredStocks.length}
-            itemSize={50}
-            width="100%"
-          >
-            {Row}
-          </List>
-        ) : (
-          <div className="text-sm text-gray-400 text-center p-4">
-            No results found.
-          </div>
-        )}
+        {
+          loading ? (
+            <div className="flex items-center justify-center h-full">
+              <svg
+                className="animate-spin h-6 w-6 text-blue-500"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                />
+              </svg>
+            </div>
+          ) : filteredStocks.length > 0 ? (
+            <List
+              height={250}
+              itemCount={filteredStocks.length}
+              itemSize={50}
+              width="100%"
+            >
+              {Row}
+            </List>
+          ) : (
+            <div className="text-sm text-gray-400 text-center p-4">
+              No results found.
+            </div>
+          )
+        }
       </div>
 
       {/* Action Buttons */}

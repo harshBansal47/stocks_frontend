@@ -3,8 +3,8 @@ import { useAuth } from "./AuthContext";
 import NotFound from "../ErrorPage";
 import LandingPage from "../LandingPage";
 import ManageUsers from "../ManageUsers";
-import ProfessionalInterface from "../Dashboard";
-import FilterInterface from "../LogicBuilder";
+import ProfessionalInterface from "../../pages/MainPage";
+import FilterInterface from "../../pages/LogicBuilder";
 import LoginScreen from "../Login";
 
 const Protected = () => {

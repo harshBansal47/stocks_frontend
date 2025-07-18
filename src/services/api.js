@@ -1,5 +1,5 @@
 import axios from "axios";
-import { toast } from "react-hot-toast";
+
 
 /**
  * Function to handle API requests with loading and error handling.
@@ -16,7 +16,7 @@ export async function apiRequest(
   qparams = null
 ) {
   try {
-    const toastId = toast.loading("Processing...");
+    // const toastId = toast.loading("Processing...");
     const isLocalhost =
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1";
@@ -37,23 +37,23 @@ export async function apiRequest(
           ? {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
-            }
+            }  
           : headers,
        params: qparams  
     });
     
     if (response.status == 401) {
-      toast.error("Session expired, please login again");
+      // toast.error("Session expired, please login again");
       localStorage.removeItem("token");
       window.location.href = "/login";
       return;
     }
 
-    toast.success("Success!", { id: toastId });
+    // toast.success("Success!", { id: toastId });
     return response.data;
   } catch (error) {
 
-    toast.error(error.response?.data?.message || "Something went wrong");
+    // toast.error(error.response?.data?.message || "Something went wrong");
     throw error;
   }
 }

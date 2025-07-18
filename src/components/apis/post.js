@@ -36,6 +36,7 @@ export const autoRefreshAPI = async (data) => {
 export const changePassword = async (data) => {
   return await apiRequest("POST", "api/change-password", data);
 };
+
 export const createBucketAPI = async (data) => {
   return await apiRequest("POST", "api/create-bucket", data);
 };

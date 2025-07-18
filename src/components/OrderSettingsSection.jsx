@@ -27,7 +27,7 @@ export default function OrderSettingsUI() {
   const [orderType, setOrderType] = useState("Equity"); // Equity / Derivative
   const [subOrderType, setSubOrderType] = useState("Delivery"); // Delivery / Intraday
 
-  const [buySell, setBuySell] = useState("Buy");
+  // const [buySell, setBuySell] = useState("Buy");
   const [orderExecType, setOrderExecType] = useState("Market");
   const [limitType, setLimitType] = useState("₹");
   const [limitValue, setLimitValue] = useState("");
@@ -41,7 +41,7 @@ export default function OrderSettingsUI() {
   const [coStopLoss, setCoStopLoss] = useState("");
   const [autoIncrement, setAutoIncrement] = useState(false);
 
-  const [optionType, setOptionType] = useState("Call");
+  // const [optionType, setOptionType] = useState("Call");
   const [strikeDiff, setStrikeDiff] = useState(0);
 
   const [numLots, setNumLots] = useState("");
@@ -65,7 +65,7 @@ export default function OrderSettingsUI() {
       settingName,
       orderType,
       subOrderType,
-      buySell,
+      // buySell,
       orderExecType,
       limitValue:
         orderExecType === "Limit"
@@ -92,7 +92,7 @@ export default function OrderSettingsUI() {
 
       }),
       ...(orderType === "Derivative" && {
-        optionType,
+        // optionType,
         strikeDiff,
         psychLevel,
         autoIncrement,
@@ -114,7 +114,6 @@ export default function OrderSettingsUI() {
 
         const id = res.data.id;
         const new_bot = { ...payload, id };
-
         setBots(prev => [...prev, new_bot]);
         await refreshAll();
       } else {
@@ -152,7 +151,7 @@ export default function OrderSettingsUI() {
         </div>
 
         {/* Buy/Sell – slightly narrower */}
-        <div className="space-y-2 lg:col-span-3 mx-auto">
+        {/* <div className="space-y-2 lg:col-span-3 mx-auto">
           <label className="block text-sm font-semibold text-gray-700">
             Buy or Sell
           </label>
@@ -161,10 +160,10 @@ export default function OrderSettingsUI() {
             value={buySell}
             onChange={setBuySell}
           />
-        </div>
+        </div> */}
 
         {/* Order Type – slightly wider */}
-        <div className="space-y-2 lg:col-span-5 pl-4">
+        <div className="space-y-2 lg:col-span-6 pl-4">
           <label className="block text-sm font-semibold text-gray-700">
             Order Type
           </label>
@@ -345,7 +344,7 @@ export default function OrderSettingsUI() {
         {/* Derivative Specific - Option Type / Strike Diff */}
         {orderType === "Derivative" && (
           <>
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <label className="block text-sm font-semibold text-gray-700">
                 Option Type
               </label>
@@ -354,7 +353,7 @@ export default function OrderSettingsUI() {
                 value={optionType}
                 onChange={setOptionType}
               />
-            </div>
+            </div> */}
             <div className="space-y-2">
               <label className="block text-sm font-semibold text-gray-700">
                 Strike Price Difference

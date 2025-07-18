@@ -1,31 +1,35 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { encryptData,decryptData } from "../../utilities/cryptoUtils";
-import { GetAuthMe } from "../apis/get";
-import {jwtDecode} from "jwt-decode";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { encryptData, decryptData } from "../../utilities/cryptoUtils";
+
+import { jwtDecode } from "jwt-decode";
 
 interface User {
   email: string;
   phone: string;
   role: string;
+  tradingModes: ("crypto" | "stocks")[];
   userId: string;
 }
 
 interface JwtPayload {
   userId: string;
-  exp:number;
+  exp: number;
 }
 
 interface AuthContextType {
   token: string | null;
   user: User | null;
   loading: boolean;
+  currentTradingMode: "stocks"|"crypto";
   authorized: boolean;
+  isStocksEnabled: boolean;
+  isCryptoEnabled: boolean;
   setToken: (token: string | null) => void;
+  setCurrentTradingMode: (mode: "stocks" | "crypto") => void;
   setUser: (user: User | null) => void;
   logout: () => void;
-  login:(token:string,user:User)=>void;
-  verifyAuth: () => Promise<boolean>;
+  login: (token: string, user: User) => void;
+  // verifyAuth: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -33,88 +37,109 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setTokenState] = useState<string | null>(null);
   const [user, setUserState] = useState<User | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
-  // const navigate = useNavigate();
-  // const location = useLocation();
+  const [currentTradingMode, setCurrentTradingModeState] = useState<"stocks" | "crypto">("stocks");
 
-  const login = (token: string, user: User) => {
-    if (!token || !user) return;
-    try {
-      const decoded = jwtDecode<JwtPayload>(token);
-      console.log("decoded",decoded)
-      if (decoded.userId !== user.userId) throw new Error("User ID mismatch");
+  // Derived states
+  const isStocksEnabled = useMemo(() => 
+    user?.tradingModes?.includes("stocks") ?? false, 
+    [user]
+  );
   
-      setToken(token);
-      setUser(user);
-      setAuthorized(true);
-    } catch (error) {
-      console.error("Login failed: Invalid token or user.", error);
-    }
-  };
-  
+  const isCryptoEnabled = useMemo(() => 
+    user?.tradingModes?.includes("crypto") ?? false, 
+    [user]
+  );
 
-  const setToken  =(value: string | null) => {
-    console.log("funct called settoken ",value)
+  const setToken = useCallback((value: string | null) => {
     if (value) {
       localStorage.setItem("token", value);
       setTokenState(value);
     } else {
+        console.log("sdfsdf callsfds",value)
       localStorage.removeItem("token");
       setTokenState(null);
     }
-  }
+  }, []);
 
-  const setUser = (value: User | null) => {
-    console.log("func called setuser",value)
-    let en_data = encryptData(value)
-    if (en_data) {
-      localStorage.setItem("user", en_data);
-      setUserState(value);
+  const setUser = useCallback((value: User | null) => {
+    if (value) {
+      const enData = encryptData(value);
+      if (enData) {
+        localStorage.setItem("user", enData);
+        setUserState(value);
+      }
     } else {
       localStorage.removeItem("user");
       setUserState(null);
     }
-  }
+  }, []);
 
-  const logout =() => {
+
+const setCurrentTradingMode = useCallback((mode: "stocks" | "crypto") => {
+  setCurrentTradingModeState(mode);
+}, []);
+
+
+  const logout = useCallback(() => {
     setToken(null);
     setUser(null);
     setAuthorized(false);
-    // navigate("/login", { state: { from: location.pathname } });
-  }
+  }, [setToken, setUser]);
 
-  const verifyAuth = async () => {
+  const login = useCallback((token: string, user: User) => {
+    if (!token || !user) return;
     try {
-      const response = await GetAuthMe();
-      if (response.status === 401) {
-        throw new Error("Unauthorized");
-      }
-      const result = await response.json();
-      if (result.status === "success") {
-        const userData = result.data;
-        setToken(userData.token);
-        setUser({
-          email: userData.email,
-          phone: userData.phone,
-          role: userData.role,
-          userId: userData.userId,
-        });
-        setAuthorized(true);
-        return true;
-      }
-      throw new Error("Authentication failed");
+      const decoded = jwtDecode<JwtPayload>(token);
+      if (decoded.userId !== user.userId) throw new Error("User ID mismatch");
+      if (Date.now() > decoded.exp * 1000) throw new Error("Token expired");
+
+      setToken(token);
+      setUser(user);
+      setAuthorized(true);
+      setCurrentTradingModeState(
+  Array.isArray(user.tradingModes) && user.tradingModes.length > 0
+    ? user.tradingModes[0] :"stocks"
+
+);
+
+    } catch (error) {
+      console.error("Login failed:", error);
+      logout();
+    }
+  }, [setToken, setUser, logout]);
+
+  const verifyAuth = useCallback(async () => {
+    setLoading(true);
+    try {
+      // const response = await GetAuthMe();
+      // if (!response.ok) throw new Error("Auth failed");
+
+      // const result = await response.json();
+      // if (result.status === "success") {
+      //   const userData = {
+      //     email: result.data.email,
+      //     phone: result.data.phone,
+      //     role: result.data.role,
+      //     userId: result.data.userId,
+      //     tradingModes: result.data.tradingModes || [],
+      //   };
+      //   login(result.data.token, userData);
+      //   return true;
+      // }
+      // throw new Error("Invalid response");
     } catch (error) {
       logout();
       return false;
     } finally {
       setLoading(false);
     }
-  }
+  }, [login, logout]);
 
   useEffect(() => {
     let isMounted = true;
-    const validate_token = async () => {
+    const validateToken = async () => {
       const storedToken = localStorage.getItem("token");
       const storedUser = localStorage.getItem("user");
 
@@ -123,39 +148,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const decoded = jwtDecode<JwtPayload>(storedToken);
           const decrypted = decryptData(storedUser) as User;
 
-          if (Date.now() > decoded.exp * 1000) {
-            throw new Error("Token is expired");
-          }          
-  
-          if (!decrypted?.userId || !decoded?.userId || decrypted.userId !== decoded.userId) {
-            throw new Error("Token-user mismatch");
-          }
-  
+          if (Date.now() > decoded.exp * 1000) throw new Error("Token expired");
+          if (decrypted?.userId !== decoded.userId) throw new Error("User mismatch");
+
           if (isMounted) {
             setTokenState(storedToken);
             setUserState(decrypted);
             setAuthorized(true);
+            setCurrentTradingModeState(
+  Array.isArray(decrypted.tradingModes) && decrypted.tradingModes.length > 0
+    ? decrypted.tradingModes[0]
+    : "stocks"
+);
           }
         } catch (error) {
-          console.error("Auth validation error:", error);
-          await verifyAuth(); 
+          console.error("Auth validation failed:", error);
+          await verifyAuth();
         }
-      } else {
-        if (isMounted) {
-          setTokenState(null);
-          setUserState(null);
-          setAuthorized(false);
-        }
+      } else if (isMounted) {
+        logout();
       }
-  
-      if (isMounted) {
-        setLoading(false);
-      }
+      if (isMounted) setLoading(false);
     };
-  
-    validate_token();
+
+    validateToken();
     return () => { isMounted = false; };
-  }, []);
+  }, [verifyAuth, logout]);
 
   return (
     <AuthContext.Provider
@@ -164,11 +182,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         user,
         loading,
         authorized,
+        currentTradingMode,
+        isStocksEnabled,
+        isCryptoEnabled,
         setToken,
         setUser,
+        setCurrentTradingMode,
         logout,
         login,
-        verifyAuth
+        // verifyAuth,
       }}
     >
       {children}
@@ -178,8 +200,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
-};
+};  

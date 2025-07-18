@@ -92,6 +92,7 @@ export interface AddStocksModalProps {
   bucketName?: string;
   selectedCategory?: string;
   onCategoryChange?: (category: string) => void;
+  loading:boolean
 }
 
 export interface ConfirmationModalProps {

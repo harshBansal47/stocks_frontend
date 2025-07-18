@@ -22,3 +22,13 @@ export function decryptData(encryptedData: any) {
     return null;
   }
 }
+
+
+export function generateFernetKey(){
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  const binaryString = String.fromCharCode.apply(null, Array.from(array));
+  return btoa(binaryString)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+}
