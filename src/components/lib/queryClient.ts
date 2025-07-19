@@ -32,14 +32,14 @@ export async function apiRequest<T>(
         : 5000);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {
-    // For production, map backend_mode to URL prefix
+    // Use prefix only for 'crypto' and 'tick'; no prefix for 'stocks'
     const prefix =
       backend_mode === "crypto"
         ? "crypto"
         : backend_mode === "tick"
         ? "tick"
-        : "api";
-    baseUrl = `https://waliachandan.com/${prefix}/`;
+        : "";
+    baseUrl = `https://waliachandan.com/${prefix ? `${prefix}/` : ""}`;
   }
 
   const url = new URL(endpoint, baseUrl).toString();
@@ -64,7 +64,6 @@ export async function apiRequest<T>(
     throw error;
   }
 }
-
 type UnauthorizedBehavior = "returnNull" | "throw";
 export const getQueryFn: <T>(options: {
   on401: UnauthorizedBehavior;
