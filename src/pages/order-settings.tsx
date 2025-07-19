@@ -53,6 +53,13 @@ const orderSettingsSchema = z.object({
   ]).optional(),
   orderCategory: z.enum(["normal", "derivative"]),
   tradeType: z.enum(["delivery", "intraday"]).optional(),
+  leverage: z
+    .string()
+    .optional()
+    .refine(val => val === undefined || (parseInt(val) >= 5 && parseInt(val) <= 125), {
+      message: "Leverage must be between 5x and 125x",
+    }),
+  maxOrderAmount: z.string().optional(),
 });
 
 export type OrderSettingsFormData = z.infer<typeof orderSettingsSchema>;
@@ -61,7 +68,7 @@ export default function OrderSettings() {
   const [editingSettings, setEditingSettings] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const {  currentTradingMode, user } = useAuth()
+  const { currentTradingMode, user } = useAuth()
 
   const { data: orderSettings, isLoading } = useQuery({
     queryKey: ["api/order-settings", user?.userId],
@@ -74,23 +81,23 @@ export default function OrderSettings() {
   });
 
   const form = useForm<OrderSettingsFormData>({
-  resolver: zodResolver(orderSettingsSchema),
-  defaultValues: {
-    name: "",
-    stopLoss: "",
-    target: "",
-    trailingStopLoss: "",
-    orderType: "market",            
-    limit: "",
-    orderTimeout: "60",           
-    autoIncreament: false,
-    strikeDiff: "0",
-    maxCapitalUsage: "100",          
-    orderCategory: "normal",        
-    tradeType: "delivery",         
-    settingType: "private",      
-  }
-});
+    resolver: zodResolver(orderSettingsSchema),
+    defaultValues: {
+      name: "",
+      stopLoss: "",
+      target: "",
+      trailingStopLoss: "",
+      orderType: "market",
+      limit: "",
+      orderTimeout: "60",
+      autoIncreament: false,
+      strikeDiff: "0",
+      maxCapitalUsage: "100",
+      orderCategory: "normal",
+      tradeType: "delivery",
+      settingType: "private",
+    }
+  });
 
 
   const createMutation = useMutation({
@@ -99,51 +106,6 @@ export default function OrderSettings() {
         throw new Error("Invalid order timeout value");
       }
       const payload: Record<string, any> = {
-      userId: user?.userId,
-      userRole: user?.role,
-      name: data.name,
-      stopLoss: data.stopLoss ? parseFloat(data.stopLoss) : undefined,
-      target: data.target ? parseFloat(data.target) : undefined,
-      trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
-      orderType: data.orderType,
-      limit: data.limit ? parseFloat(data.limit) : undefined,
-      orderTimeout: parseInt(data.orderTimeout),
-      autoIncreament: data.autoIncreament,
-      strikeDiff: parseInt(data.strikeDiff),
-      maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
-      orderCategory: data.orderCategory,
-      tradeType: data.tradeType,
-      settingType:data.settingType
-  };
-      return await apiRequest("POST", "api/order-settings", payload);
-    },
-
-    onSuccess: () => {
-  queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
-  setEditingSettings(null);
-  form.reset();
-  toast({
-    title: "Success",
-    description: "Order settings updated successfully",
-  });
-},
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to save order settings",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async (data:OrderSettingsFormData) => {
-
-      if (isNaN(parseInt(data.orderTimeout))) {
-        throw new Error("Invalid order timeout value");
-      }
-      const payload = {
-        _id:data._id,
         userId: user?.userId,
         userRole: user?.role,
         name: data.name,
@@ -158,7 +120,56 @@ export default function OrderSettings() {
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
         tradeType: data.tradeType,
-        settingType:data.settingType
+        settingType: data.settingType,
+        leverage: data.leverage ? parseInt(data.leverage) : undefined,
+        maxOrderAmount: data.maxOrderAmount ? parseFloat(data.maxOrderAmount) : undefined,
+      };
+      return await apiRequest("POST", "api/order-settings", payload);
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
+      setEditingSettings(null);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Order settings updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save order settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: OrderSettingsFormData) => {
+
+      if (isNaN(parseInt(data.orderTimeout))) {
+        throw new Error("Invalid order timeout value");
+      }
+      const payload = {
+        _id: data._id,
+        userId: user?.userId,
+        userRole: user?.role,
+        name: data.name,
+        stopLoss: data.stopLoss ? parseFloat(data.stopLoss) : undefined,
+        target: data.target ? parseFloat(data.target) : undefined,
+        trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
+        orderType: data.orderType,
+        limit: data.limit ? parseFloat(data.limit) : undefined,
+        orderTimeout: parseInt(data.orderTimeout),
+        autoIncreament: data.autoIncreament,
+        strikeDiff: parseInt(data.strikeDiff),
+        maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
+        orderCategory: data.orderCategory,
+        tradeType: data.tradeType,
+        settingType: data.settingType,
+        leverage: data.leverage ? parseInt(data.leverage) : undefined,
+        maxOrderAmount: data.maxOrderAmount ? parseFloat(data.maxOrderAmount) : undefined,
       };
       return await apiRequest("PUT", `api/order-settings`, payload);
     },
@@ -181,55 +192,55 @@ export default function OrderSettings() {
   });
 
   const deleteMutation = useMutation({
-  mutationFn: async (id: string) => {
-    if (!id) throw new Error("Missing configuration ID");
+    mutationFn: async (id: string) => {
+      if (!id) throw new Error("Missing configuration ID");
 
-    const queryParams = new URLSearchParams({
-      userId: user?.userId || "",
-      userRole: user?.role || ""
-    }).toString();
+      const queryParams = new URLSearchParams({
+        userId: user?.userId || "",
+        userRole: user?.role || ""
+      }).toString();
 
-    return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
-  },
+      return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
+    },
 
-  onMutate: async (id) => {
-    await queryClient.cancelQueries({ queryKey: ["api/order-settings"] });
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["api/order-settings"] });
 
-    const previousSettings = queryClient.getQueryData(["api/order-settings"]);
+      const previousSettings = queryClient.getQueryData(["api/order-settings"]);
 
-    queryClient.setQueryData(["api/order-settings"], (old: any[]) =>
-      old?.filter(item => item.id !== id)
-    );
+      queryClient.setQueryData(["api/order-settings"], (old: any[]) =>
+        old?.filter(item => item.id !== id)
+      );
 
-    return { previousSettings };
-  },
+      return { previousSettings };
+    },
 
-  onSuccess: () => {
-    toast({
-      title: "Success",
-      description: "Order settings deleted successfully",
-    });
-  },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Order settings deleted successfully",
+      });
+    },
 
-  onError: (error: Error, id, context) => {
-    toast({
-      title: "Error",
-      description: error.message || "Failed to delete order settings",
-      variant: "destructive",
-    });
+    onError: (error: Error, id, context) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete order settings",
+        variant: "destructive",
+      });
 
-    if (context?.previousSettings) {
-      queryClient.setQueryData(["api/order-settings"], context.previousSettings);
+      if (context?.previousSettings) {
+        queryClient.setQueryData(["api/order-settings"], context.previousSettings);
+      }
+    },
+
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/order-settings"] });
     }
-  },
-
-  onSettled: () => {
-    queryClient.invalidateQueries({ queryKey: ["api/order-settings"] });
-  }
-});
+  });
 
 
-    const onSubmit = (data: OrderSettingsFormData) => {
+  const onSubmit = (data: OrderSettingsFormData) => {
     if (editingSettings) {
       updateMutation.mutate(data);
     } else {
@@ -239,32 +250,34 @@ export default function OrderSettings() {
 
 
   const handleEdit = (settings: OrderSettingsFormData) => {
-  setEditingSettings(settings);
+    setEditingSettings(settings);
 
-  form.reset({
-    _id: settings._id ?? undefined,
-    userId: settings.userId ?? undefined,
-    settingType: settings.settingType ?? "private", // optional in schema
-    name: settings.name ?? "",
+    form.reset({
+      _id: settings._id ?? undefined,
+      userId: settings.userId ?? undefined,
+      settingType: settings.settingType ?? "private", // optional in schema
+      name: settings.name ?? "",
 
-    stopLoss: settings.stopLoss?.toString() ?? "",
-    target: settings.target?.toString() ?? "",
-    trailingStopLoss: settings.trailingStopLoss?.toString() ?? "",
+      stopLoss: settings.stopLoss?.toString() ?? "",
+      target: settings.target?.toString() ?? "",
+      trailingStopLoss: settings.trailingStopLoss?.toString() ?? "",
 
-    orderType: settings.orderType ?? "market",
-    limit: settings.limit?.toString() ?? "",
+      orderType: settings.orderType ?? "market",
+      limit: settings.limit?.toString() ?? "",
 
-    orderTimeout: settings.orderTimeout?.toString() ?? "",
+      orderTimeout: settings.orderTimeout?.toString() ?? "",
 
-    autoIncreament: settings.autoIncreament ?? false,
-    strikeDiff: settings.strikeDiff ?? "0",
+      autoIncreament: settings.autoIncreament ?? false,
+      strikeDiff: settings.strikeDiff ?? "0",
 
-    maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
+      maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
 
-    orderCategory: settings.orderCategory ?? "normal",
-    tradeType: settings.tradeType ?? undefined,
-  });
-};
+      orderCategory: settings.orderCategory ?? "normal",
+      tradeType: settings.tradeType ?? undefined,
+      leverage: settings.leverage?.toString() ?? "",
+      maxOrderAmount: settings.maxOrderAmount?.toString() ?? "",
+    });
+  };
 
 
   const handleCancelEdit = () => {
@@ -347,31 +360,31 @@ export default function OrderSettings() {
                 />
 
                 {
-                  user?.role == "admin"? (  <FormField
-                        control={form.control}
-                        name="settingType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Privacy Type</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <FormControl>
-                                <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
-                                  <SelectValue placeholder="Select Trade Type" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="common" className="focus:bg-primary/10">
-                                  Common
-                                </SelectItem>
-                                <SelectItem value="private" className="focus:bg-primary/10">
-                                  Private
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />) :null
+                  user?.role == "admin" ? (<FormField
+                    control={form.control}
+                    name="settingType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Privacy Type</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                              <SelectValue placeholder="Select Trade Type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="common" className="focus:bg-primary/10">
+                              Common
+                            </SelectItem>
+                            <SelectItem value="private" className="focus:bg-primary/10">
+                              Private
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />) : null
                 }
 
 
@@ -536,6 +549,58 @@ export default function OrderSettings() {
                                   Automatically increase position size on favorable moves
                                 </p>
                               </div>
+                            </FormItem>
+                          )}
+                        />
+
+                        {currentTradingMode === "crypto" && (
+                          <FormField
+                            control={form.control}
+                            name="leverage"
+                            render={({ field }) => (
+                              <FormItem className=" bg-muted/30">
+                                <FormLabel className="text-sm font-medium">Leverage (5x–125x)</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger className="focus:ring-2 focus:ring-primary/50 shadow-sm">
+                                      <SelectValue placeholder="Select Leverage" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent className="max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/50 scrollbar-track-transparent">
+                                    {Array.from({ length: 25 }, (_, i) => (i + 1) * 5).map(val => (
+                                      <SelectItem
+                                        key={val}
+                                        value={String(val)}
+                                        className="hover:bg-muted/40 px-3 py-2 rounded-md transition-colors"
+                                      >
+                                        {val}x
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                        <FormField
+                          control={form.control}
+                          name="maxOrderAmount"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                Max Amount per Order ({currentTradingMode === "crypto" ? "USDT" : "INR"})
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder={currentTradingMode === "crypto" ? "e.g., 1000 USDT" : "e.g., 5000 INR"}
+                                  {...field}
+                                  className="focus-visible:ring-2 focus-visible:ring-primary/50"
+                                />
+                              </FormControl>
+                              <FormMessage />
                             </FormItem>
                           )}
                         />

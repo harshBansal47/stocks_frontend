@@ -113,29 +113,35 @@ export default function ManualTesting() {
         });
 
     const runTestMutation = useMutation({
-        mutationFn: (data: ManualTestFormSchema) => apiRequest<ApiResponse<ApplyFilterResponse>>("POST", "api/apply-filters", {
-            filterIds: data.filters,
-            bucketIds: data.buckets,
-            testMode: data.testMode,
-            backtestDateTime: data.testMode === "backtest" ? data.backtestDateTime : undefined,
-            userId: user?.userId
-        },undefined,currentTradingMode),
+    mutationFn: (data: ManualTestFormSchema) =>
+        apiRequest<ApiResponse<ApplyFilterResponse>>(
+            "POST",
+            "apply-filters",
+            {
+                filterIds: data.filters,
+                bucketIds: data.buckets,
+                testMode: data.testMode,
+                backtestDateTime: data.testMode === "backtest" ? data.backtestDateTime : undefined,
+                userId: user?.userId,
+            },
+            undefined, // params
+            currentTradingMode === "crypto" ? "crypto" : "stocks"
+        ),
 
-        onSuccess: (response) => {
-            setPassedStocks(response.data.passed_stocks)
-            setFailedStocks(response.data.failed_stocks)
-            toast({ title: "Success", description: "Filter test completed!" });
-        },  
-        onError: () => {
-            toast({
-                title: "Error",
-                description: "Failed to run filter test",
-                variant: "destructive",
-            });
-        },
-    });
+    onSuccess: (response) => {
+        setPassedStocks(response.data.passed_stocks);
+        setFailedStocks(response.data.failed_stocks);
+        toast({ title: "Success", description: "Filter test completed!" });
+    },
 
-
+    onError: () => {
+        toast({
+            title: "Error",
+            description: "Failed to run filter test",
+            variant: "destructive",
+        });
+    },
+});
 
     const getConfidenceColor = (confidence: string) => {
         switch (confidence) {

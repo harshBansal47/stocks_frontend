@@ -13,7 +13,7 @@ const getPageTitle = (pathname: string) => {
     "/users": { title: "User Management", subtitle: "Manage users and permissions" },
     "/buckets": { title: "Bucket Management", subtitle: "Organize trading pairs into buckets" },
     "/platform-integration": { title: "Platform Integration", subtitle: "Connect your trading platform credentials" },
-    "/manual-testing": { title: "Manual Testing", subtitle: "Test filters against buckets and view results" },
+    "/manual-testing": { title: "Manual Scanning", subtitle: "Test filters against buckets and view results" },
     "/order-settings": { title: "Order Settings", subtitle: "Create and manage trading order configurations" },
     "/auto-trade": { title: "Auto Trade Execution", subtitle: "Configure and monitor automated trading" },
     "/order-history": { title: "Order History", subtitle: "View all trading activity and results" },

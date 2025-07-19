@@ -29,7 +29,7 @@ export interface ServiceStatusResponse {
 type CredentialFormData = z.infer<typeof credentialSchema>;
 
 const SERVICES = [
-    { key: "binance_stream", label: "Binance Seconds Tick Service", hasCredentials: true },
+    { key: "binance_stream", label: "Binance Seconds Tick Service", hasCredentials: false },
     { key: "tick_service", label: "Dhan Seconds Tick Service", hasCredentials: true },
     { key: "binance_data_service", label: "Crypto Minute Tick Service", hasCredentials: false },
     { key: "historical_service", label: "Stocks Minute Tick Service", hasCredentials: false },
@@ -76,17 +76,37 @@ export default function ServicesManagement() {
 
 
     const toggleMutation = useMutation({
-        mutationFn: async ({ serviceKey, action }: { serviceKey: string; action: "start" | "stop" }) => {
-            const endpoint = endpointMap[serviceKey]?.[action];
-            if (!endpoint) throw new Error("Invalid service action or unsupported operation");
-            await apiRequest("POST", endpoint);
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["status"] });
-        },
-        onError: () => {
-            toast({ title: "Error", description: "Failed to update service", variant: "destructive" });
-        },
+    mutationFn: async ({
+        serviceKey,
+        action,
+    }: {
+        serviceKey: string;
+        action: "start" | "stop";
+    }) => {
+        const endpoint = endpointMap[serviceKey]?.[action];
+        if (!endpoint) throw new Error("Invalid service action or unsupported operation");
+
+        const isLocalhost =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+        // Use reverse proxy path on prod, else port 8000 in dev
+        if (isLocalhost) {
+        await apiRequest("POST", endpoint, undefined, undefined, undefined, 8000);
+        } else {
+        const tickPath = `tick/${endpoint}`.replace(/^\/+/, ""); // ensures no double slash
+        await apiRequest("POST", tickPath);
+        }
+    },
+    onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["status"] });
+    },
+    onError: () => {
+        toast({
+        title: "Error",
+        description: "Failed to update service",
+        variant: "destructive",
+        });
+    },
     });
 
     const credentialsMutation = useMutation({

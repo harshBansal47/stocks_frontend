@@ -13,7 +13,7 @@ export async function apiRequest<T>(
   endpoint: string,
   data?: unknown,
   params?: Record<string, any>,
-  backend_mode?: "stocks" | "crypto",
+  backend_mode?: "stocks" | "crypto" | "tick",
   port?: number
 ): Promise<T> {
   const isLocalhost =
@@ -23,10 +23,23 @@ export async function apiRequest<T>(
   let baseUrl: string;
 
   if (isLocalhost) {
-    const apiPort = port ?? (backend_mode === "crypto" ? 8001 : 5000);
+    const apiPort =
+      port ??
+      (backend_mode === "crypto"
+        ? 8002
+        : backend_mode === "tick"
+        ? 8001
+        : 5000);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {
-    baseUrl = "https://waliachandan.com/";
+    // For production, map backend_mode to URL prefix
+    const prefix =
+      backend_mode === "crypto"
+        ? "crypto"
+        : backend_mode === "tick"
+        ? "tick"
+        : "api";
+    baseUrl = `https://waliachandan.com/${prefix}/`;
   }
 
   const url = new URL(endpoint, baseUrl).toString();
