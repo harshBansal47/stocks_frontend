@@ -59,11 +59,11 @@ export type FilterApiSchema = z.infer<typeof FilterApiSchema>;
 
 // Define form schema
 const formSchema = z.object({
-    filters: z.array(z.string()),
-    buckets: z.array(z.string()),
+    filters: z.array(z.string()).min(1, "Please select at least one filter."),
+    buckets: z.array(z.string()).min(1, "Please select at least one bucket."),
     testMode: z.enum(["live", "backtest"]),
     backtestDateTime: z.string().optional(),
-})
+});
 
 type ManualTestFormSchema = z.infer<typeof formSchema>;
 
@@ -96,52 +96,52 @@ export default function ManualTesting() {
         },
     })
 
-    const {data: filters, isLoading: filterLoading } = useQuery<FilterApiSchema[]>({
-            queryKey: ["api/filters", currentTradingMode],
-            queryFn: async () => {
-                const params = new URLSearchParams({
-                    category: currentTradingMode,
-                    code: "0"
-                });
-                const res = await apiRequest<ApiResponse<FilterApiSchema[]>>(
-                    "GET",
-                    `api/filters?${params.toString()}`
-                );
-                return res.data;
-            },
-            enabled: !!currentTradingMode,
-        });
+    const { data: filters, isLoading: filterLoading } = useQuery<FilterApiSchema[]>({
+        queryKey: ["api/filters", currentTradingMode],
+        queryFn: async () => {
+            const params = new URLSearchParams({
+                category: currentTradingMode,
+                code: "0"
+            });
+            const res = await apiRequest<ApiResponse<FilterApiSchema[]>>(
+                "GET",
+                `api/filters?${params.toString()}`
+            );
+            return res.data;
+        },
+        enabled: !!currentTradingMode,
+    });
 
     const runTestMutation = useMutation({
-    mutationFn: (data: ManualTestFormSchema) =>
-        apiRequest<ApiResponse<ApplyFilterResponse>>(
-            "POST",
-            "apply-filters",
-            {
-                filterIds: data.filters,
-                bucketIds: data.buckets,
-                testMode: data.testMode,
-                backtestDateTime: data.testMode === "backtest" ? data.backtestDateTime : undefined,
-                userId: user?.userId,
-            },
-            undefined, // params
-            currentTradingMode === "crypto" ? "crypto" : "stocks"
-        ),
+        mutationFn: (data: ManualTestFormSchema) =>
+            apiRequest<ApiResponse<ApplyFilterResponse>>(
+                "POST",
+                "apply-filters",
+                {
+                    filterIds: data.filters,
+                    bucketIds: data.buckets,
+                    testMode: data.testMode,
+                    backtestDateTime: data.testMode === "backtest" ? data.backtestDateTime : undefined,
+                    userId: user?.userId,
+                },
+                undefined, // params
+                currentTradingMode === "crypto" ? "crypto" : "stocks"
+            ),
 
-    onSuccess: (response) => {
-        setPassedStocks(response.data.passed_stocks);
-        setFailedStocks(response.data.failed_stocks);
-        toast({ title: "Success", description: "Filter test completed!" });
-    },
+        onSuccess: (response) => {
+            setPassedStocks(response.data.passed_stocks);
+            setFailedStocks(response.data.failed_stocks);
+            toast({ title: "Success", description: "Filter test completed!" });
+        },
 
-    onError: () => {
-        toast({
-            title: "Error",
-            description: "Failed to run filter test",
-            variant: "destructive",
-        });
-    },
-});
+        onError: () => {
+            toast({
+                title: "Error",
+                description: "Failed to run filter test",
+                variant: "destructive",
+            });
+        },
+    });
 
     const getConfidenceColor = (confidence: string) => {
         switch (confidence) {
@@ -240,6 +240,12 @@ export default function ManualTesting() {
                                         </FormItem>
                                     )}
                                 />
+                                {form.formState.errors.filters && (
+                                    <p className="text-sm text-red-500 mt-1">
+                                        {form.formState.errors.filters.message}
+                                    </p>
+                                )}
+
                             </div>
 
 
@@ -288,6 +294,12 @@ export default function ManualTesting() {
                                         </FormItem>
                                     )}
                                 />
+                                {form.formState.errors.buckets && (
+                                    <p className="text-sm text-red-500 mt-1">
+                                        {form.formState.errors.buckets.message}
+                                    </p>
+                                )}
+
                             </div>
 
 

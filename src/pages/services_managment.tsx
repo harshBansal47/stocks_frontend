@@ -52,26 +52,28 @@ export default function ServicesManagement() {
 
 
     const { data: statuses, isLoading: loading, isPending: pending } = useQuery({
-        queryKey: ["status"],
-        queryFn: async () => {
-            const res = await apiRequest<ServiceStatusResponse>(
-                "GET",
-                "status",
-                undefined,
-                undefined,
-                undefined,
-                8000
-            );
-            return res;
-        }
-    });
+  queryKey: ["status"],
+  queryFn: async () => {
+    const isLocalhost =
+      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+    const res = await apiRequest<ServiceStatusResponse>(
+      "GET",
+      "status",
+      undefined,
+      undefined,
+      "tick",      
+    );
+    return res;
+  },
+});
 
     const endpointMap: Record<string, { start: string; stop?: string }> = {
         tick_service: { start: "/control/start", stop: "/control/stop" },
         binance_stream: { start: "/binance/stream/start", stop: "/binance/stream/stop" },
         binance_data_service: { start: "/binance/fetch-klines" }, // only trigger
         historical_service: { start: "/historical/run-now" },      // only trigger
-        "binance-hist-store": { start: "/binance/update-coinpairs" }, // only trigger
+        "binance-hist-store": { start: "binance/update-coinpairs" }, // only trigger
     };
 
 

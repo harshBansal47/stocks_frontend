@@ -26,9 +26,9 @@ export async function apiRequest<T>(
     const apiPort =
       port ??
       (backend_mode === "crypto"
-        ? 8002
-        : backend_mode === "tick"
         ? 8001
+        : backend_mode === "tick"
+        ? 8000
         : 5000);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {

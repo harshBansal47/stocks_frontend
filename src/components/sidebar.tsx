@@ -43,12 +43,12 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
       : []),
     { to: "/buckets", icon: Layers, label: "Bucket Management" },
     { to: "/platform-integration", icon: Plug, label: "Platform Integration" },
-    { to: "/manual-testing", icon: TestTube, label: "Manual Testing" },
+    { to: "/manual-testing", icon: TestTube, label: "Manual Scaning" },
     { to: "/order-settings", icon: Settings, label: "Order Settings" },
     { to: "/auto-trade", icon: Bot, label: "Auto Trade" },
     { to: "/order-history", icon: History, label: "Order History" },
   ];
-
+  
   return (
     <div
       className={`w-64 bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out lg:translate-x-0 transform ${
