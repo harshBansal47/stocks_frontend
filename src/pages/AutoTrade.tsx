@@ -30,7 +30,7 @@ const strategySchema = z.object({
 export interface AutoTradeRunningStatusResponse {
   status: "success";
   user_id: string;
-  running_bots: string[];
+  running_bot_ids: string[];
   details: BotDetail[];
 }
 
@@ -67,28 +67,7 @@ export default function AutoTrade() {
   const queryClient = useQueryClient();
   const { user, currentTradingMode } = useAuth()
 
-  const { data: running_bots } = useQuery<AutoTradeRunningStatusResponse | undefined>({
-    queryKey: ["api/auto-trade-running-status", user?.userId],
-    queryFn: async () => {
-      if (!user?.userId) return undefined;
-      const url = `api/auto-trade-running-status/${user.userId}`;
-      const res = await apiRequest<ApiResponse<AutoTradeRunningStatusResponse>>("GET", url,undefined,undefined,currentTradingMode);
-      return res.data;
-    },
-    enabled: !!user?.userId,
-  });
-
-
-  const { data: strategies, isLoading: strategiesLoading } = useQuery({
-    queryKey: ["api/auto-trade-strategies", user?.userId, user?.role],
-    queryFn: async () => {
-      if (!user?.userId || !user?.role) return [];
-      const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}`;
-      const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
-      return res.data;
-    },
-    enabled: !!user?.userId && !!user?.role,
-  });
+  
 
   const { data: orderSettings, isLoading: orderSettingsLoading } = useQuery({
     queryKey: ["api/order-settings", user?.userId, user?.role],
@@ -191,32 +170,55 @@ export default function AutoTrade() {
     },
   });
 
-  
+   const { data: strategies, isLoading: strategiesLoading } = useQuery({
+    queryKey: ["api/auto-trade-strategies", user?.userId, user?.role],
+    queryFn: async () => {
+      if (!user?.userId || !user?.role) return [];
+      const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}`;
+      const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
+      return res.data;
+    },
+    enabled: !!user?.userId && !!user?.role,
+  });
+
+
+  const { data: running_bots } = useQuery<AutoTradeRunningStatusResponse | undefined>({
+    queryKey: ["api/auto-trade-running-status", user?.userId],
+    queryFn: async () => {
+      if (!user?.userId) return undefined;
+      const url = `api/auto-trade-running-status/${user.userId}`;
+      const res = await apiRequest<ApiResponse<AutoTradeRunningStatusResponse>>("GET", url, undefined, undefined, currentTradingMode);
+      return res.data;
+    },
+    enabled: !!user?.userId,
+  });
+
 
   const toggleStrategyMutation = useMutation({
-    mutationFn: async (id: string) => {
-      if (!user?.userId) {
-        throw new Error("User ID not found");
-      }
-      return apiRequest("PUT", `api/auto-trade-strategies/${id}`, {
-        userId: user.userId,
-      }, undefined, currentTradingMode);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-      toast({
-        title: "Success",
-        description: "Strategy status updated",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to update strategy status",
-        variant: "destructive",
-      });
-    },
-  });
+  mutationFn: async (id: string) => {
+    if (!user?.userId) {
+      throw new Error("User ID not found");
+    }
+    return apiRequest("PUT", `api/auto-trade-strategies/${id}`, {
+      userId: user.userId,
+    }, undefined, currentTradingMode);
+  },
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] }); // <-- this line ensures status is updated
+    toast({
+      title: "Success",
+      description: "Strategy status updated",
+    });
+  },
+  onError: () => {
+    toast({
+      title: "Error",
+      description: "Failed to update strategy status",
+      variant: "destructive",
+    });
+  },
+});
 
   const onSubmit = (data: StrategyFormData) => {
     const payload = editingStrategy ? { ...data, _id: editingStrategy._id } : data;
@@ -241,7 +243,7 @@ export default function AutoTrade() {
     form.reset();
   };
 
-  const activeStrategies = strategies?.filter((s: any) => s.isActive) || [];
+  const activeStrategies = strategies?.filter((s: any) => running_bots?.running_bot_ids.includes(s._id)) || [];
   const isLoading = strategiesLoading || bucketsLoading || filterLoading || orderSettingsLoading;
 
   if (isLoading) {
@@ -477,7 +479,7 @@ export default function AutoTrade() {
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Active Strategies</h3>
 
             <div className="space-y-4">
-              {strategies &&  strategies.length > 0 ? (
+              {strategies && strategies.length > 0 ? (
                 strategies.map((strategy) => {
                   if (!strategy || !strategy._id) return null;
                   const id = strategy._id;
@@ -487,8 +489,8 @@ export default function AutoTrade() {
                   const strategyFilters = filters?.filter((f: any) =>
                     strategy.filterIds?.includes(f.id)
                   );
-                  const isRunning = id!== undefined && running_bots?.running_bots?.includes(strategy._id);
-                  return  (
+                  const isRunning = id !== undefined && running_bots?.running_bot_ids?.includes(strategy._id);
+                  return (
                     <Card key={strategy._id} className="border border-gray-200">
                       <CardContent className="pt-4">
                         <div className="flex items-center justify-between mb-3">
@@ -549,7 +551,7 @@ export default function AutoTrade() {
                         </div>
                       </CardContent>
                     </Card>
-                  ) ;
+                  );
                 })
               ) : (
                 <p className="text-gray-500 text-center py-8">No strategies created yet.</p>
@@ -569,12 +571,12 @@ export default function AutoTrade() {
                 </div>
 
                 <Badge
-                  className={`text-white ${running_bots?.running_bots && running_bots.running_bots.length > 0
+                  className={`text-white ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
                     ? "bg-green-600"
                     : "bg-red-600"
                     }`}
                 >
-                  {running_bots?.running_bots && running_bots.running_bots.length > 0
+                  {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
                     ? "Running"
                     : "Stopped"}
                 </Badge>
@@ -592,7 +594,7 @@ export default function AutoTrade() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Button
               variant="outline"
-              className="border-warning text-warning hover:bg-warning hover:text-white"
+              className="border-warning text-warning hover:bg-warning hover:text-gray-700"
               onClick={() => {
                 activeStrategies.forEach((strategy) => {
                   if (strategy._id) {
