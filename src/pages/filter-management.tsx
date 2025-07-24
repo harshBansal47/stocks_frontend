@@ -37,27 +37,27 @@ export default function FilterManagement() {
   const formRef = useRef<HTMLDivElement>(null);
 
   const { toast } = useToast();
-  const queryClient = useQueryClient(); 
+  const queryClient = useQueryClient();
   const { user, currentTradingMode } = useAuth();
   const category = currentTradingMode;
   const monaco = useMonaco();
 
 
-const { data: variableData } = useQuery({
-  queryKey: ["filter-variables"],
-  queryFn: async () => {
-    const response = await apiRequest<ApiResponse<{ variables: string[] }>>(
-      "GET", 
-      "api/get-filter-variables"
-    );
-    return response.data?.variables || [];
-  }
-});
-useEffect(() => {
-  if (variableData) {
-    setVariableSuggestions(variableData);
-  }
-}, [variableData]);
+  const { data: variableData } = useQuery({
+    queryKey: ["filter-variables"],
+    queryFn: async () => {
+      const response = await apiRequest<ApiResponse<{ variables: string[] }>>(
+        "GET",
+        "api/get-filter-variables"
+      );
+      return response.data?.variables || [];
+    }
+  });
+  useEffect(() => {
+    if (variableData) {
+      setVariableSuggestions(variableData);
+    }
+  }, [variableData]);
 
 
 
@@ -95,7 +95,7 @@ useEffect(() => {
     editorRef.current = editor;
   };
 
-    // Fetch existing filters
+  // Fetch existing filters
   const { data: filters, isLoading } = useQuery<FilterApiSchema[]>({
     queryKey: ["api/filters", currentTradingMode],
     queryFn: async () => {
@@ -272,37 +272,44 @@ useEffect(() => {
       <div className="space-y-4">
         <h3 className="text-lg font-semibold">Existing Filters</h3>
         {filters?.length ? (
-          filters.map(filter => (
-            <Card key={filter.id}>
-              <CardContent className="pt-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div
-                    onClick={() => toggleExpand(filter.id!)}
-                    className="cursor-pointer space-x-2 flex items-center"
-                  >
-                    <h4 className="font-medium">{filter.function_name}</h4>
-                    <Badge variant="secondary">{filter.category}</Badge>
-                    <Badge variant={filter.isActive ? "default" : "outline"}>
-                      {filter.isActive ? "Active" : "Inactive"}
-                    </Badge>
+          [...filters]
+            .sort((a, b) => a.function_name.localeCompare(b.function_name))
+            .map(filter => (
+              <Card key={filter.id}>
+                <CardContent className="pt-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div
+                      onClick={() => toggleExpand(filter.id!)}
+                      className="cursor-pointer space-x-2 flex items-center"
+                    >
+                      <h4 className="font-medium">{filter.function_name}</h4>
+                      <Badge variant="secondary">{filter.category}</Badge>
+                      <Badge variant={filter.isActive ? "default" : "outline"}>
+                        {filter.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(filter)}>
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteFilter(filter.id!)}
+                        disabled={isDeleting}
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex space-x-2">
-                    <Button variant="ghost" size="sm" onClick={() => handleEdit(filter)}>
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => deleteFilter(filter.id!)} disabled={isDeleting}>
-                      <Trash2 className="w-4 h-4 text-red-500" />
-                    </Button>
-                  </div>
-                </div>
-                {expandedFilterIds.has(filter.id!) && (
-                  <div className="bg-gray-100 p-3 rounded text-sm font-mono whitespace-pre-wrap">
-                    {filter.function_code}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))
+                  {expandedFilterIds.has(filter.id!) && (
+                    <div className="bg-gray-100 p-3 rounded text-sm font-mono whitespace-pre-wrap">
+                      {filter.function_code}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))
         ) : (
           <p className="text-gray-500 text-center py-4">No filters created yet.</p>
         )}
