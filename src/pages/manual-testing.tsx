@@ -116,7 +116,7 @@ export default function ManualTesting() {
         mutationFn: (data: ManualTestFormSchema) =>
             apiRequest<ApiResponse<ApplyFilterResponse>>(
                 "POST",
-                "apply-filters",
+                "api/apply-filters",
                 {
                     filterIds: data.filters,
                     bucketIds: data.buckets,

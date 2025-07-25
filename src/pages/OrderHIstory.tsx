@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-
-import { zodResolver } from "@hookform/resolvers/zod"
 import { Download, Search, ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { workerData } from "worker_threads";
+import { format } from "path";
 
 export default function OrderHistory() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -127,10 +127,6 @@ export default function OrderHistory() {
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-xl font-semibold text-gray-900">Order History</h2>
-              <p className="text-sm text-gray-600">View all trading activity and results</p>
-            </div>
             <div className="flex space-x-3">
               <Button variant="outline" onClick={handleExport}>
                 <Download className="w-4 h-4 mr-2" />

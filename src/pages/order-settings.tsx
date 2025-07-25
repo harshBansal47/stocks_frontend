@@ -171,17 +171,19 @@ export default function OrderSettings() {
         leverage: data.leverage ? parseInt(data.leverage) : undefined,
         maxOrderAmount: data.maxOrderAmount ? parseFloat(data.maxOrderAmount) : undefined,
       };
-      return await apiRequest("PUT", `api/order-settings`, payload);
+      return await apiRequest<ApiResponse<OrderSettingsFormData>>("PUT", `api/order-settings`, payload);
     },
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/order-settings"] });
-      setEditingSettings(null);
-      form.reset();
-      toast({
-        title: "Success",
-        description: "Order settings updated successfully",
-      });
-    },
+
+ 
+onSuccess: (data, variables) => {
+  queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
+  setEditingSettings(null);
+  form.reset({});
+  toast({
+    title: "Success",
+    description: data?.message || "Order settings updated successfully",
+  });
+},
     onError: (error: Error, variables, context) => {
       toast({
         title: "Error",

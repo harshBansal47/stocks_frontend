@@ -18,6 +18,7 @@ import { queryClient } from "./components/lib/queryClient";
 import Loading from "./components/ui/Loading";
 import FilterManagement from "./pages/filter-management";
 import ServicesManagement from "./pages/services_managment";
+import OrderHistory from "./pages/OrderHIstory";
 
 
 function ProtectedRoutes() {
@@ -32,7 +33,7 @@ function ProtectedRoutes() {
         <Route path="/manual-testing" element={<ManualTesting />} />
         <Route path="/order-settings" element={<OrderSettings />} />
         <Route path="/auto-trade" element={<AutoTrade />} />
-        {/* <Route path="/order-history" element={<OrderHistory />} /> */}
+        <Route path="/order-history" element={<OrderHistory />} />
         <Route path="/services" element={<ServicesManagement />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
