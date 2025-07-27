@@ -6,9 +6,17 @@ import { cn } from "./lib/utils";
 export function ResultGrid({ results, isPassed }: { results: FilterResultStockSchema[]; isPassed: boolean }) {
   const color = isPassed ? "green" : "red";
 
+  // Sort results by symbol (alphabetical order)
+  const sortedResults = [...results].sort((a, b) => 
+    a.symbol.localeCompare(b.symbol)
+  );
+
+  // Alternatively, you could sort by security_id or any other property:
+  // const sortedResults = [...results].sort((a, b) => a.security_id - b.security_id);
+
   return (
    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      {results.map((result) => (
+      {sortedResults.map((result) => (
         <Dialog key={result.security_id}>
           <DialogTrigger asChild>
             <div
@@ -30,7 +38,7 @@ export function ResultGrid({ results, isPassed }: { results: FilterResultStockSc
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-gray-900">{result.symbol}</p>
-                  <p className="text-xs text-gray-500 truncate">{result.filter_name}</p>
+                  {isPassed?<p className="text-xs text-gray-500 truncate">{result.filter_name}</p>:""}
                 </div>
               </div>
             </div>

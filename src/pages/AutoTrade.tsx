@@ -67,7 +67,7 @@ export default function AutoTrade() {
   const queryClient = useQueryClient();
   const { user, currentTradingMode } = useAuth()
 
-  
+
 
   const { data: orderSettings, isLoading: orderSettingsLoading } = useQuery({
     queryKey: ["api/order-settings", user?.userId, user?.role],
@@ -170,7 +170,7 @@ export default function AutoTrade() {
     },
   });
 
-   const { data: strategies, isLoading: strategiesLoading } = useQuery({
+  const { data: strategies, isLoading: strategiesLoading } = useQuery({
     queryKey: ["api/auto-trade-strategies", user?.userId, user?.role],
     queryFn: async () => {
       if (!user?.userId || !user?.role) return [];
@@ -195,30 +195,30 @@ export default function AutoTrade() {
 
 
   const toggleStrategyMutation = useMutation({
-  mutationFn: async (id: string) => {
-    if (!user?.userId) {
-      throw new Error("User ID not found");
-    }
-    return apiRequest("PUT", `api/auto-trade-strategies/${id}`, {
-      userId: user.userId,
-    }, undefined, currentTradingMode);
-  },
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] }); // <-- this line ensures status is updated
-    toast({
-      title: "Success",
-      description: "Strategy status updated",
-    });
-  },
-  onError: () => {
-    toast({
-      title: "Error",
-      description: "Failed to update strategy status",
-      variant: "destructive",
-    });
-  },
-});
+    mutationFn: async (id: string) => {
+      if (!user?.userId) {
+        throw new Error("User ID not found");
+      }
+      return apiRequest("PUT", `api/auto-trade-strategies/${id}`, {
+        userId: user.userId,
+      }, undefined, currentTradingMode);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] }); // <-- this line ensures status is updated
+      toast({
+        title: "Success",
+        description: "Strategy status updated",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update strategy status",
+        variant: "destructive",
+      });
+    },
+  });
 
   const onSubmit = (data: StrategyFormData) => {
     const payload = editingStrategy ? { ...data, _id: editingStrategy._id } : data;
@@ -501,12 +501,11 @@ export default function AutoTrade() {
                             <Button variant="ghost" size="sm" onClick={() => handleEdit(strategy)}>
                               <Settings className="w-4 h-4" />
                             </Button>
+
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() =>
-                                toggleStrategyMutation.mutate(id)
-                              }
+                              onClick={() => toggleStrategyMutation.mutate(id)}
                             >
                               {isRunning ? (
                                 <Pause className="w-4 h-4 text-warning" />
@@ -514,10 +513,23 @@ export default function AutoTrade() {
                                 <Play className="w-4 h-4 text-success" />
                               )}
                             </Button>
+
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => deleteMutation.mutate(id)}
+                              onClick={async () => {
+                                if (isRunning) {
+                                  // Pause the strategy first
+                                  await new Promise<void>((resolve, reject) => {
+                                    toggleStrategyMutation.mutate(id, {
+                                      onSuccess: () => resolve(),
+                                      onError: () => reject(),
+                                    });
+                                  });
+                                }
+                                // Then delete
+                                deleteMutation.mutate(id);
+                              }}
                               disabled={deleteMutation.isPending}
                             >
                               <X className="w-4 h-4 text-red-500" />
