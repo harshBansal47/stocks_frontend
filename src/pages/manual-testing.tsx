@@ -216,7 +216,7 @@ export default function ManualTesting() {
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                                    {filters && filters.map((filter) => {
+                                                    {filters?.slice().sort((a, b) => a.function_name.localeCompare(b.function_name)).map((filter) => {
                                                         if (!filter.id) return null;
                                                         const isChecked = field.value.includes(filter.id);
                                                         return (
@@ -247,8 +247,6 @@ export default function ManualTesting() {
                                 )}
 
                             </div>
-
-
                             <div>
                                 <Label className="block text-sm font-medium text-gray-700 mb-2">Select Bucket</Label>
                                 <FormField
@@ -271,7 +269,7 @@ export default function ManualTesting() {
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                                    {buckets && buckets.map((bucket) => {
+                                                    {buckets?.slice().sort((a, b) => a.name.localeCompare(b.name)).map((bucket) => {
                                                         const isChecked = field.value.includes(bucket._id);
                                                         return (
                                                             <div
@@ -301,8 +299,6 @@ export default function ManualTesting() {
                                 )}
 
                             </div>
-
-
                         </div>
 
                         {/* Test Mode Selection */}

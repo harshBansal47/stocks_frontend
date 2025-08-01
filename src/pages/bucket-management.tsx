@@ -183,7 +183,7 @@ export default function BucketManagement() {
     });
   };
 
-  const handleSavePairs = (pairs:any[]) => {
+  const handleSavePairs = (pairs: any[]) => {
     if (activeBucket) {
       addPairsMutation.mutate({ id: activeBucket._id, pairs: pairs });
     }
@@ -218,75 +218,77 @@ export default function BucketManagement() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {buckets.length > 0 &&
-          buckets.map((bucket) => {
-            const isExpanded = expandedBuckets[bucket._id] || false;
-            const toggleExpand = () => {
-              setExpandedBuckets((prev) => ({
-                ...prev,
-                [bucket._id]: !prev[bucket._id],
-              }));
-            };
+          [...buckets]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((bucket) => {
+              const isExpanded = expandedBuckets[bucket._id] || false;
+              const toggleExpand = () => {
+                setExpandedBuckets((prev) => ({
+                  ...prev,
+                  [bucket._id]: !prev[bucket._id],
+                }));
+              };
 
-            const displayItems =
-              currentTradingMode === "crypto" ? bucket.pairs || [] : bucket.stocks || [];
-            const visibleItems: any[] = isExpanded ? displayItems : displayItems.slice(0, 3);
+              const displayItems =
+                currentTradingMode === "crypto" ? bucket.pairs || [] : bucket.stocks || [];
+              const visibleItems: any[] = isExpanded ? displayItems : displayItems.slice(0, 3);
 
-            return (
-              <Card key={bucket._id} className="border h-64 flex flex-col justify-between">
-                <CardContent className="pt-4 flex flex-col h-full">
-                  <div className="flex justify-between items-center mb-2">
-                    <h4 className="font-semibold">{bucket.name}</h4>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="ghost" onClick={() => handleAddPairsClick(bucket)}>
-                        <Plus className="w-4 h-4" />
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(bucket._id)}>
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
+              return (
+                <Card key={bucket._id} className="border h-64 flex flex-col justify-between">
+                  <CardContent className="pt-4 flex flex-col h-full">
+                    <div className="flex justify-between items-center mb-2">
+                      <h4 className="font-semibold">{bucket.name}</h4>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => handleAddPairsClick(bucket)}>
+                          <Plus className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(bucket._id)}>
+                          <Trash2 className="w-4 h-4 text-red-500" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
 
-                  <Badge variant="outline" className="mb-2">
-                    {bucket.type === "common" ? "Admin" : "User"}
-                  </Badge>
+                    <Badge variant="outline" className="mb-2">
+                      {bucket.type === "common" ? "Admin" : "User"}
+                    </Badge>
 
-                  <div className="text-sm space-y-1 overflow-y-auto flex-1">
-                    {visibleItems.length > 0 ? (
-                      visibleItems.map((item, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center justify-between hover:bg-gray-100 px-2 py-1 rounded"
-                        >
-                          <span>
-                            {currentTradingMode === "crypto" ? item : item.underlying_symbol}
-                          </span>
-                          <button
-                            className="text-xs text-red-500 hover:underline"
-                            onClick={() => handleRemoveItemFromBucket(bucket, item)}
+                    <div className="text-sm space-y-1 overflow-y-auto flex-1">
+                      {visibleItems.length > 0 ? (
+                        visibleItems.map((item, i) => (
+                          <div
+                            key={i}
+                            className="flex items-center justify-between hover:bg-gray-100 px-2 py-1 rounded"
                           >
-                            Remove
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-gray-400">
-                        {currentTradingMode === "crypto" ? "No pairs yet" : "No stocks yet"}
-                      </p>
-                    )}
-                  </div>
+                            <span>
+                              {currentTradingMode === "crypto" ? item : item.underlying_symbol}
+                            </span>
+                            <button
+                              className="text-xs text-red-500 hover:underline"
+                              onClick={() => handleRemoveItemFromBucket(bucket, item)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-gray-400">
+                          {currentTradingMode === "crypto" ? "No pairs yet" : "No stocks yet"}
+                        </p>
+                      )}
+                    </div>
 
-                  {displayItems.length > 3 && (
-                    <button
-                      className="text-xs text-blue-600 mt-2 self-start"
-                      onClick={toggleExpand}
-                    >
-                      {isExpanded ? "Show less" : "Show more"}
-                    </button>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+                    {displayItems.length > 3 && (
+                      <button
+                        className="text-xs text-blue-600 mt-2 self-start"
+                        onClick={toggleExpand}
+                      >
+                        {isExpanded ? "Show less" : "Show more"}
+                      </button>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
       </div>
 
 
@@ -320,7 +322,7 @@ export default function BucketManagement() {
               </div>
             )}
             <div className="flex justify-end mt-4">
-              <Button onClick={()=>handleSavePairs(selectedPairs)} disabled={selectedPairs.length === 0}>
+              <Button onClick={() => handleSavePairs(selectedPairs)} disabled={selectedPairs.length === 0}>
                 Save Pairs
               </Button>
             </div>

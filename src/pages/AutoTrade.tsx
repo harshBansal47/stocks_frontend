@@ -310,28 +310,32 @@ export default function AutoTrade() {
                           <FormItem>
                             <FormLabel>Select Buckets</FormLabel>
                             <div className="h-48 overflow-y-auto border rounded-md p-2 space-y-2">
-                              {buckets?.map((bucket: any) => (
-                                <FormControl key={bucket._id}>
-                                  <div className="flex items-center gap-2">
-                                    <input
-                                      type="checkbox"
-                                      id={`bucket-${bucket._id}`}
-                                      value={bucket._id}
-                                      checked={field.value?.includes(bucket._id.toString())}
-                                      onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        const value = bucket._id.toString();
-                                        if (checked) {
-                                          field.onChange([...(field.value || []), value]);
-                                        } else {
-                                          field.onChange((field.value || []).filter((v: string) => v !== value));
-                                        }
-                                      }}
-                                    />
-                                    <label htmlFor={`bucket-${bucket._id}`}>{bucket.name}</label>
-                                  </div>
-                                </FormControl>
-                              ))}
+                              {buckets
+                                ?.slice()
+                                .sort((a, b) => a.name.localeCompare(b.name))
+                                .map((bucket: any) => (
+
+                                  <FormControl key={bucket._id}>
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="checkbox"
+                                        id={`bucket-${bucket._id}`}
+                                        value={bucket._id}
+                                        checked={field.value?.includes(bucket._id.toString())}
+                                        onChange={(e) => {
+                                          const checked = e.target.checked;
+                                          const value = bucket._id.toString();
+                                          if (checked) {
+                                            field.onChange([...(field.value || []), value]);
+                                          } else {
+                                            field.onChange((field.value || []).filter((v: string) => v !== value));
+                                          }
+                                        }}
+                                      />
+                                      <label htmlFor={`bucket-${bucket._id}`}>{bucket.name}</label>
+                                    </div>
+                                  </FormControl>
+                                ))}
                             </div>
                             <FormMessage />
                           </FormItem>
@@ -344,8 +348,10 @@ export default function AutoTrade() {
                           <FormItem>
                             <FormLabel>Select Filters</FormLabel>
                             <div className="h-48 overflow-y-auto border rounded-md p-2 space-y-2">
+
                               {filters
-                                ?.filter((f: any) => f.isActive)
+                                ?.filter((f: any) => f.isActive)?.slice()
+                                .sort((a, b) => a.function_name.localeCompare(b.function_name))
                                 .map((filter: any) => (
                                   <FormControl key={filter.id}>
                                     <div className="flex items-center gap-2">
