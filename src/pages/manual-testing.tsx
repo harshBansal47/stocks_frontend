@@ -174,7 +174,6 @@ export default function ManualTesting() {
         runTestMutation.mutate(data);
     }
 
-
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mb-4 pb-6">
@@ -194,9 +193,6 @@ export default function ManualTesting() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                             <div>
                                 <Label className="block text-sm font-medium text-gray-700 mb-2">Select Filter</Label>
-
-
-
                                 <FormField
                                     control={form.control}
                                     name="filters"

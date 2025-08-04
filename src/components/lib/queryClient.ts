@@ -14,7 +14,8 @@ export async function apiRequest<T>(
   data?: unknown,
   params?: Record<string, any>,
   backend_mode?: "stocks" | "crypto" | "tick",
-  port?: number
+  port?: number,
+  responseType?: "json" | "blob" | "arraybuffer" | "text"
 ): Promise<T> {
   const isLocalhost =
     window.location.hostname === "localhost" ||
@@ -32,7 +33,6 @@ export async function apiRequest<T>(
         : 5000);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {
-    // Use prefix only for 'crypto' and 'tick'; no prefix for 'stocks'
     const prefix =
       backend_mode === "crypto"
         ? "crypto"
@@ -46,19 +46,34 @@ export async function apiRequest<T>(
   const token = localStorage.getItem("token");
 
   try {
-    const response: AxiosResponse<T> = await axios({
+    const headers: Record<string, string> = {};
+    
+    // Only add Content-Type for non-blob requests when data is present
+    if (responseType !== "blob" && data) {
+      headers["Content-Type"] = "application/json";
+    }
+    
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const config: AxiosRequestConfig = {
       method,
       url,
       data,
       params,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: token ? `Bearer ${token}` : undefined,
-      },
-    });
+      headers,
+      responseType: responseType || "json",
+    };
+
+    const response: AxiosResponse<T> = await axios(config);
     return response.data;
   } catch (error: any) {
     if (error.response) {
+      if (error.response.data instanceof Blob) {
+        const errorText = await error.response.data.text();
+        throw new Error(errorText || "Request failed");
+      }
       throw new Error(error.response.data?.message || "Request failed");
     }
     throw error;
