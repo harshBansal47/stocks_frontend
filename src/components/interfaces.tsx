@@ -34,12 +34,7 @@ export interface Stock {
   tk: number;
 }
 
-// Bucket (group of stocks)
-export interface Bucket {
-  id: string;
-  name: string;
-  stocks: DhanStock[];
-}
+
 
 export interface Order {
   id: number;

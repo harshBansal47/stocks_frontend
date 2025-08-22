@@ -284,9 +284,9 @@ export default function FilterManagement() {
                     >
                       <h4 className="font-medium">{filter.function_name}</h4>
                       <Badge variant="secondary">{filter.category}</Badge>
-                      <Badge variant={filter.isActive ? "default" : "outline"}>
+                      {/* <Badge variant={filter.isActive ? "default" : "outline"}>
                         {filter.isActive ? "Active" : "Inactive"}
-                      </Badge>
+                      </Badge> */}
                     </div>
                     <div className="flex space-x-2">
                       <Button variant="ghost" size="sm" onClick={() => handleEdit(filter)}>

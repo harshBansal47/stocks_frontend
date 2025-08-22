@@ -111,41 +111,42 @@ export default function AutoTrade() {
   });
 
 
-  const saveStrategyMutation = useMutation({
-    mutationFn: (data: StrategyFormData) => {
-      if (!user?.userId || !user?.role) throw new Error("Missing user context");
+const saveStrategyMutation = useMutation({
+  mutationFn: (data: StrategyFormData) => {
+    if (!user?.userId || !user?.role) throw new Error("Missing user context");
 
-      const payload = {
-        ...data,
-        userId: user.userId,
-        userRole: user.role,
-        strategyType: data.strategyType,
-        bucketIds: data.bucketIds,
-        filterIds: data.filterIds,
-        orderSettingId: data.orderSettingId,
-        refreshInterval: data.refreshInterval,
-      };
+    const payload = {
+      ...data,
+      userId: user.userId,
+      userRole: user.role,
+      strategyType: data.strategyType,
+      bucketIds: data.bucketIds,
+      filterIds: data.filterIds,
+      orderSettingId: data.orderSettingId,
+      refreshInterval: data.refreshInterval,
+      category: currentTradingMode// 👈 Add category
+    };
 
-      return apiRequest("POST", "api/auto-trade-strategies", payload);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-      setEditingStrategy(null);
-      form.reset();
-      setShowForm(false);
-      toast({
-        title: "Success",
-        description: "Strategy saved successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to save strategy",
-        variant: "destructive",
-      });
-    },
-  });
+    return apiRequest("POST", "api/auto-trade-strategies", payload);
+  },
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+    setEditingStrategy(null);
+    form.reset();
+    setShowForm(false);
+    toast({
+      title: "Success",
+      description: "Strategy saved successfully",
+    });
+  },
+  onError: () => {
+    toast({
+      title: "Error",
+      description: "Failed to save strategy",
+      variant: "destructive",
+    });
+  },
+});
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -170,18 +171,17 @@ export default function AutoTrade() {
     },
   });
 
-  const { data: strategies, isLoading: strategiesLoading } = useQuery({
-    queryKey: ["api/auto-trade-strategies", user?.userId, user?.role],
-    queryFn: async () => {
-      if (!user?.userId || !user?.role) return [];
-      const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}`;
-      const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
-      return res.data;
-    },
-    enabled: !!user?.userId && !!user?.role,
-  });
+const { data: strategies, isLoading: strategiesLoading } = useQuery({
+  queryKey: ["api/auto-trade-strategies", user?.userId, user?.role, currentTradingMode],
+  queryFn: async () => {
+    if (!user?.userId || !user?.role || !currentTradingMode) return [];
 
-
+    const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
+    const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
+    return res.data;
+  },
+  enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
+});
   const { data: running_bots } = useQuery<AutoTradeRunningStatusResponse | undefined>({
     queryKey: ["api/auto-trade-running-status", user?.userId],
     queryFn: async () => {
@@ -347,10 +347,11 @@ export default function AutoTrade() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Select Filters</FormLabel>
+      
                             <div className="h-48 overflow-y-auto border rounded-md p-2 space-y-2">
 
                               {filters
-                                ?.filter((f: any) => f.isActive)?.slice()
+                                ?.slice()
                                 .sort((a, b) => a.function_name.localeCompare(b.function_name))
                                 .map((filter: any) => (
                                   <FormControl key={filter.id}>
@@ -394,7 +395,7 @@ export default function AutoTrade() {
                               </FormControl>
                               <SelectContent>
                                 {orderSettings?.map((setting: any) => (
-                                  <SelectItem key={setting._id} value={setting._id.toString()}>
+                                  <SelectItem key={setting.id} value={setting.id.toString()}>
                                     {setting.name}
                                   </SelectItem>
                                 ))}

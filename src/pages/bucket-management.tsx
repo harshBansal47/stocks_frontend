@@ -41,7 +41,7 @@ const bucketSchema = z.object({
 
 type BucketFormData = z.infer<typeof bucketSchema>;
 
-interface Bucket {
+export interface Bucket {
   _id: string;
   name: string;
   pairs?: string[];
@@ -83,8 +83,14 @@ export default function BucketManagement() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: Omit<Bucket, "_id" | "pairs" | "updatedAt">) =>
-      apiRequest("POST", "api/bucket", data),
+    mutationFn: (data: Omit<Bucket, "_id" | "pairs" | "updatedAt">) => {
+      const queryParams = new URLSearchParams({
+        userId: user?.userId || "",
+        userRole: user?.role || "",
+      }).toString();
+
+      return apiRequest("POST", `api/bucket?${queryParams}`, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["api/buckets", user?.userId, user?.role, currentTradingMode],
@@ -102,7 +108,7 @@ export default function BucketManagement() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiRequest("DELETE", `api/buckets/${id}`),
+    mutationFn: (id: string) => apiRequest("DELETE", `api/buckets/${id}`, undefined, { "userId": user?.userId, "role": user?.role }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["api/buckets"] }),
     onError: () => {
       toast({
@@ -115,7 +121,11 @@ export default function BucketManagement() {
 
   const addPairsMutation = useMutation({
     mutationFn: async ({ id, pairs }: { id: string; pairs: any[] }) =>
-      apiRequest("POST", `api/buckets/${id}/pairs`, { pairs }),
+      apiRequest("POST", `api/buckets/${id}/pairs`, {
+        pairs,
+        userId: user?.userId,
+        userRole: user?.role,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api/buckets"] });
       toast({ title: "Updated", description: "Pairs added" });
@@ -131,9 +141,11 @@ export default function BucketManagement() {
     },
   });
 
+
   const removePairsMutation = useMutation({
     mutationFn: async ({ id, pairs }: { id: string; pairs: any[] }) =>
-      apiRequest("DELETE", `api/buckets/${id}/pairs`, { pairs }),
+      apiRequest("DELETE", `api/buckets/${id}/pair`, { pairs ,  userId: user?.userId,
+        userRole: user?.role,}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api/buckets"] });
       toast({ title: "Updated", description: "Pairs removed" });

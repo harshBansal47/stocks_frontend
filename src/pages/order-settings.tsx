@@ -36,7 +36,7 @@ const listItemVariants = {
 };
 
 const orderSettingsSchema = z.object({
-  _id: z.string().optional(),
+  id: z.string().optional(),
   userId: z.string().optional(),
   settingType: z.enum(["private", "common"]).optional(),
   name: z.string().min(1, "Name is required"),
@@ -152,7 +152,7 @@ export default function OrderSettings() {
         throw new Error("Invalid order timeout value");
       }
       const payload = {
-        _id: data._id,
+        _id: data.id,
         userId: user?.userId,
         userRole: user?.role,
         name: data.name,
@@ -196,6 +196,8 @@ onSuccess: (data, variables) => {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       if (!id) throw new Error("Missing configuration ID");
+
+      console.log("Mutation Started",id)
 
       const queryParams = new URLSearchParams({
         userId: user?.userId || "",
@@ -255,7 +257,7 @@ onSuccess: (data, variables) => {
     setEditingSettings(settings);
 
     form.reset({
-      _id: settings._id ?? undefined,
+      id: settings.id ?? undefined,
       userId: settings.userId ?? undefined,
       settingType: settings.settingType ?? "private", // optional in schema
       name: settings.name ?? "",
@@ -286,6 +288,7 @@ onSuccess: (data, variables) => {
     setEditingSettings(null);
     form.reset();
   };
+
 
   if (isLoading) {
     return (
@@ -849,7 +852,7 @@ onSuccess: (data, variables) => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => deleteMutation.mutate(settings._id)}
+                                onClick={() => deleteMutation.mutate(settings.id)}
                                 disabled={deleteMutation.isPending}
                                 className="rounded-full hover:bg-destructive/10"
                               >

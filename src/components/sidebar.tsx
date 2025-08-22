@@ -2,7 +2,8 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Home, Filter, Users, Layers, Plug, TestTube,
-  Settings, Bot, History, ChartLine, LogOut, User, Server
+  Settings, Bot, History, ChartLine, LogOut, User, Server,
+  Radar
 } from "lucide-react";
 import { useAuth } from "./features/AuthContext";
 import { useToast } from "../hooks/useToast"
@@ -39,6 +40,7 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
           { to: "/filters", icon: Filter, label: "Filter Management", admin: true },
           { to: "/users", icon: Users, label: "User Management", admin: true },
           { to: "/services", icon: Server, label: "Services Management", admin: true },
+          {to:'/backtest',icon:Radar,label:"Backtest",admin:true}
         ]
       : []),
     { to: "/buckets", icon: Layers, label: "Bucket Management" },
@@ -98,7 +100,7 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
             <item.icon className="w-5 h-5" />
             <span>{item.label}</span>
             {item.admin && (
-              <span className="bg-warning text-white text-xs px-2 py-1 rounded-full ml-auto">
+              <span className="bg-warning text-grey-600 text-xs px-2 py-1 rounded-full ml-auto">
                 Admin
               </span>
             )}

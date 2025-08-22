@@ -19,6 +19,7 @@ import Loading from "./components/ui/Loading";
 import FilterManagement from "./pages/filter-management";
 import ServicesManagement from "./pages/services_managment";
 import OrderHistory from "./pages/OrderHIstory";
+import Backtesting from "./pages/BackTesting";
 
 
 function ProtectedRoutes() {
@@ -35,6 +36,7 @@ function ProtectedRoutes() {
         <Route path="/auto-trade" element={<AutoTrade />} />
         <Route path="/order-history" element={<OrderHistory />} />
         <Route path="/services" element={<ServicesManagement />} />
+        <Route path="/backtest" element={<Backtesting/>}/>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

@@ -17,6 +17,7 @@ export async function apiRequest<T>(
   port?: number,
   responseType?: "json" | "blob" | "arraybuffer" | "text"
 ): Promise<T> {
+
   const isLocalhost =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1";
@@ -30,7 +31,7 @@ export async function apiRequest<T>(
         ? 8001
         : backend_mode === "tick"
         ? 8000
-        : 5000);
+        : 8002);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {
     const prefix =

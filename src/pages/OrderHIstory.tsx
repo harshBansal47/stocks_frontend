@@ -46,7 +46,7 @@ export default function FilterationResults() {
         `api/filteration-results/${user_id}?${params}`,
         undefined,
         undefined,
-        "crypto"
+        "stocks"
       );
       return res.data;
     },
@@ -66,7 +66,7 @@ export default function FilterationResults() {
         `api/filteration-results/${user_id}/download?${params}`,
          undefined,
         undefined,
-        "crypto",
+        "stocks",
         undefined,
         "blob"
       );
