@@ -10,7 +10,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Badge } from "../components/ui/badge";
 import { Checkbox } from "../components/ui/checkbox";
 import { useToast } from "../hooks/useToast";
-
 import { Save, Edit, Trash2, Loader2, Info, ArrowLeft } from "lucide-react";
 import { apiRequest } from "../components/lib/queryClient";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,6 +38,7 @@ const orderSettingsSchema = z.object({
   id: z.string().optional(),
   userId: z.string().optional(),
   settingType: z.enum(["private", "common"]).optional(),
+  category: z.enum(["stocks", "crypto"]),
   name: z.string().min(1, "Name is required"),
   stopLoss: z.string().optional(),
   target: z.string().optional(),
@@ -70,22 +70,13 @@ export default function OrderSettings() {
   const queryClient = useQueryClient();
   const { currentTradingMode, user } = useAuth()
 
-  const { data: orderSettings, isLoading } = useQuery({
-    queryKey: ["api/order-settings", user?.userId],
-    queryFn: async () => {
-      if (!user?.userId || !user?.role || !currentTradingMode) return [];
-      const api_url = `api/order-settings?userId=${user.userId}&role=${user.role}`;
-      const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", api_url)
-      return res.data
-    }
-  });
-
   const form = useForm<OrderSettingsFormData>({
     resolver: zodResolver(orderSettingsSchema),
     defaultValues: {
       name: "",
       stopLoss: "",
       target: "",
+      category: currentTradingMode,
       trailingStopLoss: "",
       orderType: "market",
       limit: "",
@@ -99,6 +90,15 @@ export default function OrderSettings() {
     }
   });
 
+  const { data: orderSettings, isLoading } = useQuery({
+    queryKey: ["api/order-settings", user?.userId, currentTradingMode],
+    queryFn: async () => {
+      if (!user?.userId || !user?.role || !currentTradingMode) return [];
+      const api_url = `api/order-settings?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
+      const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", api_url)
+      return res.data
+    }
+  });
 
   const createMutation = useMutation({
     mutationFn: async (data: OrderSettingsFormData) => {
@@ -112,6 +112,7 @@ export default function OrderSettings() {
         stopLoss: data.stopLoss ? parseFloat(data.stopLoss) : undefined,
         target: data.target ? parseFloat(data.target) : undefined,
         trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
+        category: currentTradingMode,
         orderType: data.orderType,
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
@@ -128,7 +129,7 @@ export default function OrderSettings() {
     },
 
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
+      queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
       setEditingSettings(null);
       form.reset();
       toast({
@@ -160,6 +161,7 @@ export default function OrderSettings() {
         target: data.target ? parseFloat(data.target) : undefined,
         trailingStopLoss: data.trailingStopLoss ? parseFloat(data.trailingStopLoss) : undefined,
         orderType: data.orderType,
+        category: currentTradingMode,
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
@@ -174,16 +176,16 @@ export default function OrderSettings() {
       return await apiRequest<ApiResponse<OrderSettingsFormData>>("PUT", `api/order-settings`, payload);
     },
 
- 
-onSuccess: (data, variables) => {
-  queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId] });
-  setEditingSettings(null);
-  form.reset({});
-  toast({
-    title: "Success",
-    description: data?.message || "Order settings updated successfully",
-  });
-},
+
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
+      setEditingSettings(null);
+      form.reset({});
+      toast({
+        title: "Success",
+        description: data?.message || "Order settings updated successfully",
+      });
+    },
     onError: (error: Error, variables, context) => {
       toast({
         title: "Error",
@@ -194,55 +196,58 @@ onSuccess: (data, variables) => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      if (!id) throw new Error("Missing configuration ID");
+  mutationFn: async (id: string) => {
+    if (!id) throw new Error("Missing configuration ID");
 
-      console.log("Mutation Started",id)
+    console.log("Mutation Started", id);
 
-      const queryParams = new URLSearchParams({
-        userId: user?.userId || "",
-        userRole: user?.role || ""
-      }).toString();
+    const queryParams = new URLSearchParams({
+      userId: user?.userId || "",
+      userRole: user?.role || "",
+    }).toString();
 
-      return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
-    },
+    return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
+  },
 
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["api/order-settings"] });
+  onMutate: async (id) => {
+    // Cancel ongoing queries for the correct key
+    await queryClient.cancelQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
 
-      const previousSettings = queryClient.getQueryData(["api/order-settings"]);
+    // Snapshot the previous data
+    const previousSettings = queryClient.getQueryData(["api/order-settings", user?.userId, currentTradingMode]);
 
-      queryClient.setQueryData(["api/order-settings"], (old: any[]) =>
-        old?.filter(item => item.id !== id)
-      );
+    // Optimistically update cache
+    queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], (old: any[] = []) =>
+      old?.filter((item) => item.id !== id)
+    );
 
-      return { previousSettings };
-    },
+    return { previousSettings };
+  },
 
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Order settings deleted successfully",
-      });
-    },
+  onSuccess: () => {
+    toast({
+      title: "Success",
+      description: "Order settings deleted successfully",
+    });
+  },
 
-    onError: (error: Error, id, context) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete order settings",
-        variant: "destructive",
-      });
+  onError: (error: Error, id, context) => {
+    toast({
+      title: "Error",
+      description: error.message || "Failed to delete order settings",
+      variant: "destructive",
+    });
 
-      if (context?.previousSettings) {
-        queryClient.setQueryData(["api/order-settings"], context.previousSettings);
-      }
-    },
-
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/order-settings"] });
+    // Rollback if error
+    if (context?.previousSettings) {
+      queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], context.previousSettings);
     }
-  });
+  },
 
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
+  },
+});
 
   const onSubmit = (data: OrderSettingsFormData) => {
     if (editingSettings) {
@@ -365,7 +370,7 @@ onSuccess: (data, variables) => {
                 />
 
                 {
-                  user?.role == "admin" ? (<FormField
+                  user?.role === "admin" ? (<FormField
                     control={form.control}
                     name="settingType"
                     render={({ field }) => (
@@ -840,6 +845,15 @@ onSuccess: (data, variables) => {
                             <h4 className="font-semibold text-lg group-hover:text-primary transition-colors">
                               {settings.name}
                             </h4>
+
+                            <Badge
+                                variant="outline"
+                                className="border-primary/20 bg-primary/10 text-primary"
+                              >
+                                {settings.category}
+                              </Badge>
+
+
                             <div className="flex space-x-1">
                               <Button
                                 variant="ghost"

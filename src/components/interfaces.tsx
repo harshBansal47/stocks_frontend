@@ -45,34 +45,6 @@ export interface Order {
   orderType: string; // "Buy" | "Sell"
 }
 
-export interface SidebarProps {
-  addedStocks: DhanStock[];
-  stocksData: DhanStock[];
-  loadingAddStocks: boolean;
-  handleShowAddStocks: () => void;
-  removeStock: (securityId: string) => void;
-  recentOrders: Order[];
-  pendingOrders: Order[];
-  failedOrders: Order[];
-  setShowSettings: (val: boolean) => void;
-
-  // Buckets
-  buckets: Bucket[];
-  loadingBuckets: boolean;
-  onCreateBucket: (name: string) => void;
-  onAddToBucket: (bucketId: string, stocks: DhanStock[]) => void;
-  onRemoveFromBucket: (bucketId: string, securityId: string) => void;
-  onDeleteBucket: (bucketId: string) => void;
-
-  // Bucket UI state (optional for Sidebar control)
-  showAddBucketPopup: boolean;
-  setShowAddBucketPopup: (val: boolean) => void;
-  expandedBucketId: string | null;
-  setExpandedBucketId: (id: string | null) => void;
-  openAddToBucketPopup: (bucketId: string, bucketName: string) => void;
-}
-
-// Popup Modal Props
 
 export interface AddStocksModalProps {
   show: boolean;

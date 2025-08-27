@@ -67,13 +67,11 @@ export default function AutoTrade() {
   const queryClient = useQueryClient();
   const { user, currentTradingMode } = useAuth()
 
-
-
   const { data: orderSettings, isLoading: orderSettingsLoading } = useQuery({
-    queryKey: ["api/order-settings", user?.userId, user?.role],
+     queryKey: ["api/order-settings", user?.userId, currentTradingMode],
     queryFn: async () => {
       if (!user?.userId || !user?.role) return [];
-      const url = `api/order-settings?userId=${user.userId}&role=${user.role}`;
+      const url = `api/order-settings?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
       const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", url);
       return res.data;
     },
@@ -405,34 +403,6 @@ const { data: strategies, isLoading: strategiesLoading } = useQuery({
                           </FormItem>
                         )}
                       />
-
-                      {
-                        user?.role == "admin" ? (<FormField
-                          control={form.control}
-                          name="strategyType"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Privacy Type</FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                  <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
-                                    <SelectValue placeholder="Select Privacy Type" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="common" className="focus:bg-primary/10">
-                                    Common
-                                  </SelectItem>
-                                  <SelectItem value="private" className="focus:bg-primary/10">
-                                    Private
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />) : null
-                      }
 
                       <FormField
                         control={form.control}
