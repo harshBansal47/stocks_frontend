@@ -15,6 +15,7 @@ import { useAuth } from "../components/features/AuthContext";
 import { ApiResponse } from "../components/lib/utils";
 import { FilterApiSchema } from "./manual-testing";
 import { OrderSettingsFormData } from "./order-settings";
+import { Bucket } from "./bucket-management";
 
 const strategySchema = z.object({
   _id: z.string().optional(),
@@ -27,38 +28,30 @@ const strategySchema = z.object({
   refreshInterval: z.string().min(1, "Refresh interval is required"),
 });
 
+type StrategyFormData = z.infer<typeof strategySchema>;
+
+const defaultStrategyValues: StrategyFormData = {
+    _id: undefined,
+    userId: undefined,
+    strategyType: undefined,
+    name: "",
+    bucketIds: [],
+    filterIds: [],
+    orderSettingId: "",
+    refreshInterval: "",
+  };
+export type BotDetail ={
+    bot_id: string;
+    name: string;
+    strategy_type: string;
+    refresh_interval: number;
+}
 export interface AutoTradeRunningStatusResponse {
   status: "success";
   user_id: string;
   running_bot_ids: string[];
   details: BotDetail[];
 }
-
-export type BotDetail =
-  | {
-    bot_id: string;
-    name: string;
-    strategy_type: string;
-    refresh_interval: number;
-  }
-  | {
-    bot_id: string;
-    error: string;
-  };
-
-
-interface Bucket {
-  _id: string;
-  name: string;
-  pairs?: string[];
-  stocks?: { underlying_symbol?: string }[];
-  category: "stocks" | "crypto";
-  userId: string;
-  type: "user" | "common";
-  updatedAt?: string;
-}
-
-type StrategyFormData = z.infer<typeof strategySchema>;
 
 export default function AutoTrade() {
   const [showForm, setShowForm] = useState(false);
@@ -68,7 +61,7 @@ export default function AutoTrade() {
   const { user, currentTradingMode } = useAuth()
 
   const { data: orderSettings, isLoading: orderSettingsLoading } = useQuery({
-     queryKey: ["api/order-settings", user?.userId, currentTradingMode],
+    queryKey: ["api/order-settings", user?.userId, currentTradingMode],
     queryFn: async () => {
       if (!user?.userId || !user?.role) return [];
       const url = `api/order-settings?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
@@ -104,47 +97,49 @@ export default function AutoTrade() {
     enabled: !!currentTradingMode,
   });
 
+
   const form = useForm<StrategyFormData>({
     resolver: zodResolver(strategySchema),
+    defaultValues: defaultStrategyValues,
   });
 
 
-const saveStrategyMutation = useMutation({
-  mutationFn: (data: StrategyFormData) => {
-    if (!user?.userId || !user?.role) throw new Error("Missing user context");
+  const saveStrategyMutation = useMutation({
+    mutationFn: (data: StrategyFormData) => {
+      if (!user?.userId || !user?.role) throw new Error("Missing user context");
 
-    const payload = {
-      ...data,
-      userId: user.userId,
-      userRole: user.role,
-      strategyType: data.strategyType,
-      bucketIds: data.bucketIds,
-      filterIds: data.filterIds,
-      orderSettingId: data.orderSettingId,
-      refreshInterval: data.refreshInterval,
-      category: currentTradingMode// 👈 Add category
-    };
+      const payload = {
+        ...data,
+        userId: user.userId,
+        userRole: user.role,
+        strategyType: data.strategyType,
+        bucketIds: data.bucketIds,
+        filterIds: data.filterIds,
+        orderSettingId: data.orderSettingId,
+        refreshInterval: data.refreshInterval,
+        category: currentTradingMode// 👈 Add category
+      };
 
-    return apiRequest("POST", "api/auto-trade-strategies", payload);
-  },
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-    setEditingStrategy(null);
-    form.reset();
-    setShowForm(false);
-    toast({
-      title: "Success",
-      description: "Strategy saved successfully",
-    });
-  },
-  onError: () => {
-    toast({
-      title: "Error",
-      description: "Failed to save strategy",
-      variant: "destructive",
-    });
-  },
-});
+      return apiRequest("POST", "api/auto-trade-strategies", payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+      setEditingStrategy(null);
+      form.reset();
+      setShowForm(false);
+      toast({
+        title: "Success",
+        description: "Strategy saved successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save strategy",
+        variant: "destructive",
+      });
+    },
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -169,28 +164,27 @@ const saveStrategyMutation = useMutation({
     },
   });
 
-const { data: strategies, isLoading: strategiesLoading } = useQuery({
-  queryKey: ["api/auto-trade-strategies", user?.userId, user?.role, currentTradingMode],
-  queryFn: async () => {
-    if (!user?.userId || !user?.role || !currentTradingMode) return [];
+  const { data: strategies, isLoading: strategiesLoading } = useQuery({
+    queryKey: ["api/auto-trade-strategies", user?.userId, user?.role, currentTradingMode],
+    queryFn: async () => {
+      if (!user?.userId || !user?.role || !currentTradingMode) return [];
 
-    const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
-    const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
-    return res.data;
-  },
-  enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
-});
+      const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
+      const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
+      return res.data;
+    },
+    enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
+  });
   const { data: running_bots } = useQuery<AutoTradeRunningStatusResponse | undefined>({
-    queryKey: ["api/auto-trade-running-status", user?.userId],
+    queryKey: ["api/auto-trade-running-status", user?.userId,currentTradingMode],
     queryFn: async () => {
       if (!user?.userId) return undefined;
       const url = `api/auto-trade-running-status/${user.userId}`;
       const res = await apiRequest<ApiResponse<AutoTradeRunningStatusResponse>>("GET", url, undefined, undefined, currentTradingMode);
       return res.data;
     },
-    enabled: !!user?.userId,
+    enabled: !!user?.userId  && !!currentTradingMode,
   });
-
 
   const toggleStrategyMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -223,17 +217,30 @@ const { data: strategies, isLoading: strategiesLoading } = useQuery({
     saveStrategyMutation.mutate(payload);
   };
 
-  const handleEdit = (strategy: any) => {
-    setEditingStrategy(strategy);
-    form.reset({
-      name: strategy.name,
-      bucketIds: strategy.bucketIds,
-      filterIds: strategy.filterIds,
-      orderSettingId: strategy.orderSettingId.toString(),
-      refreshInterval: strategy.refreshInterval.toString(),
-    });
+  const handleCreateClick = () => {
+    setEditingStrategy(null);
+    form.reset(defaultStrategyValues);
     setShowForm(true);
   };
+
+  const handleEdit = (strategy: StrategyFormData) => {
+    setEditingStrategy(strategy);
+    form.reset(strategy);
+    setShowForm(true);
+  }
+
+
+  // const handleEdit = (strategy: any) => {
+  //   setEditingStrategy(strategy);
+  //   form.reset({
+  //     name: strategy.name,
+  //     bucketIds: strategy.bucketIds,
+  //     filterIds: strategy.filterIds,
+  //     orderSettingId: strategy.orderSettingId.toString(),
+  //     refreshInterval: strategy.refreshInterval.toString(),
+  //   });
+  //   setShowForm(true);
+  // };
 
   const handleCancelForm = () => {
     setShowForm(false);
@@ -262,7 +269,7 @@ const { data: strategies, isLoading: strategiesLoading } = useQuery({
           <div className="flex items-center justify-between mb-6">
             <div className="flex space-x-3">
               <Button
-                onClick={() => setShowForm(true)}
+                onClick={() => handleCreateClick()}
                 disabled={showForm}
               >
                 <Play className="w-4 h-4 mr-2" />
@@ -345,7 +352,7 @@ const { data: strategies, isLoading: strategiesLoading } = useQuery({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Select Filters</FormLabel>
-      
+
                             <div className="h-48 overflow-y-auto border rounded-md p-2 space-y-2">
 
                               {filters
