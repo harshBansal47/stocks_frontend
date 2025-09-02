@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -143,22 +143,21 @@ export default function ManualTesting() {
         },
     });
 
-    const getConfidenceColor = (confidence: string) => {
-        switch (confidence) {
-            case "high": return "text-success";
-            case "medium": return "text-warning";
-            case "low": return "text-warning";
-            case "very_low": return "text-error";
-            default: return "text-gray-500";
-        }
-    };
 
-    const getReturnColor = (expectedReturn: string) => {
-        const value = parseFloat(expectedReturn);
-        if (value > 0) return "text-success";
-        if (value < 0) return "text-error";
-        return "text-gray-500";
-    };
+
+    useEffect(() => {
+
+        form.reset({
+            filters: [],
+            buckets: [],
+            testMode: "live",
+            backtestDateTime: "",
+        });
+
+
+        setPassedStocks([]);
+        setFailedStocks([]);
+    }, [currentTradingMode]);
 
     if (filterLoading || bucketsLoading) {
         return (

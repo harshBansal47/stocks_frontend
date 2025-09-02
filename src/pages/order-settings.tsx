@@ -199,7 +199,6 @@ export default function OrderSettings() {
   mutationFn: async (id: string) => {
     if (!id) throw new Error("Missing configuration ID");
 
-    console.log("Mutation Started", id);
 
     const queryParams = new URLSearchParams({
       userId: user?.userId || "",
@@ -250,6 +249,8 @@ export default function OrderSettings() {
 });
 
   const onSubmit = (data: OrderSettingsFormData) => {
+
+
     if (editingSettings) {
       updateMutation.mutate(data);
     } else {
@@ -266,6 +267,7 @@ export default function OrderSettings() {
       userId: settings.userId ?? undefined,
       settingType: settings.settingType ?? "private", // optional in schema
       name: settings.name ?? "",
+      category: settings.category ?? currentTradingMode, 
 
       stopLoss: settings.stopLoss?.toString() ?? "",
       target: settings.target?.toString() ?? "",
