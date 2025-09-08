@@ -10,6 +10,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest } from "../components/lib/queryClient";
+import { ApiResponse } from "@/components/lib/utils";
 
 const credentialSchema = z.object({
     clientId: z.string().min(1, "Client ID is required"),
@@ -22,11 +23,12 @@ export interface ServiceStatusResponse {
     binance_stream: "running" | "stopped" | "not_initialized";
     market_feed: "connected" | "disconnected" | "running" | "stopped";
     next_historical_run: string;
-    next_binance_run: string;    
+    next_binance_run: string;
 }
 
 
 type CredentialFormData = z.infer<typeof credentialSchema>;
+
 
 const SERVICES = [
     { key: "binance_stream", label: "Binance Seconds Tick Service", hasCredentials: false },
@@ -52,21 +54,21 @@ export default function ServicesManagement() {
 
 
     const { data: statuses, isLoading: loading, isPending: pending } = useQuery({
-  queryKey: ["status"],
-  queryFn: async () => {
-    const isLocalhost =
-      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        queryKey: ["status"],
+        queryFn: async () => {
+            const isLocalhost =
+                window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
-    const res = await apiRequest<ServiceStatusResponse>(
-      "GET",
-      "status",
-      undefined,
-      undefined,
-      "tick",      
-    );
-    return res;
-  },
-});
+            const res = await apiRequest<ServiceStatusResponse>(
+                "GET",
+                "status",
+                undefined,
+                undefined,
+                "tick",
+            );
+            return res;
+        },
+    });
 
     const endpointMap: Record<string, { start: string; stop?: string }> = {
         tick_service: { start: "/control/start", stop: "/control/stop" },
@@ -78,37 +80,37 @@ export default function ServicesManagement() {
 
 
     const toggleMutation = useMutation({
-    mutationFn: async ({
-        serviceKey,
-        action,
-    }: {
-        serviceKey: string;
-        action: "start" | "stop";
-    }) => {
-        const endpoint = endpointMap[serviceKey]?.[action];
-        if (!endpoint) throw new Error("Invalid service action or unsupported operation");
+        mutationFn: async ({
+            serviceKey,
+            action,
+        }: {
+            serviceKey: string;
+            action: "start" | "stop";
+        }) => {
+            const endpoint = endpointMap[serviceKey]?.[action];
+            if (!endpoint) throw new Error("Invalid service action or unsupported operation");
 
-        const isLocalhost =
-        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+            const isLocalhost =
+                window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
-        // Use reverse proxy path on prod, else port 8000 in dev
-        if (isLocalhost) {
-        await apiRequest("POST", endpoint, undefined, undefined, undefined, 8000);
-        } else {
-        const tickPath = `tick/${endpoint}`.replace(/^\/+/, ""); // ensures no double slash
-        await apiRequest("POST", tickPath);
-        }
-    },
-    onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["status"] });
-    },
-    onError: () => {
-        toast({
-        title: "Error",
-        description: "Failed to update service",
-        variant: "destructive",
-        });
-    },
+            // Use reverse proxy path on prod, else port 8000 in dev
+            if (isLocalhost) {
+                await apiRequest("POST", endpoint, undefined, undefined, undefined, 8000);
+            } else {
+                const tickPath = `tick/${endpoint}`.replace(/^\/+/, ""); // ensures no double slash
+                await apiRequest("POST", tickPath);
+            }
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["status"] });
+        },
+        onError: () => {
+            toast({
+                title: "Error",
+                description: "Failed to update service",
+                variant: "destructive",
+            });
+        },
     });
 
     const credentialsMutation = useMutation({
@@ -124,6 +126,28 @@ export default function ServicesManagement() {
             toast({ title: "Error", description: "Failed to update credentials", variant: "destructive" });
         },
     });
+
+    const {
+        data: dhan_api_test_result,
+        isLoading,
+        error,
+        refetch,
+        isFetching,
+    } = useQuery({
+        queryKey: ['dhan_api_test'],
+        queryFn: async () => {
+            const response = await apiRequest<ApiResponse<any>>(
+                "GET",
+                `api/test_dhan_data_api`,
+                undefined,
+                undefined,
+                "stocks",
+                undefined
+            );
+            return response;
+        },
+        enabled: false,  // <-- now separated correctly
+    })
 
     const handleSubmit = (data: CredentialFormData) => {
         if (!editingService) return;
@@ -254,6 +278,33 @@ export default function ServicesManagement() {
                         </div>
                     );
                 })}
+                <div className="border rounded-xl p-4 flex flex-col gap-2">
+                    <div className="flex justify-between items-center">
+                        <div className="font-medium">Test Dhan Data Api</div>
+
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => refetch()}
+                                disabled={isFetching}
+                            >
+                                {isFetching ? "Testing..." : "Test"}
+                            </Button>
+
+                            {error && (
+                                <h3 className="text-red-500 text-sm">
+                                    {(error as Error).message}
+                                </h3>
+                            )}
+
+                            {dhan_api_test_result?.message && (
+                                <h3 className={dhan_api_test_result.status=="error"?"text-red-600":"text-green-600"} >
+                                    {dhan_api_test_result.message}
+                                </h3>
+                            )}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

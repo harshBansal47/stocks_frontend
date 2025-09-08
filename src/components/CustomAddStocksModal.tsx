@@ -3,6 +3,7 @@ import { debounce } from "lodash";
 import { FixedSizeList as List, ListChildComponentProps } from "react-window";
 import { apiRequest } from "./lib/queryClient";
 import PopupModal from "./Dashboard/PopupModel";
+import { ApiResponse } from "./lib/utils";
 
 
 
@@ -17,6 +18,16 @@ interface SearchParams {
   category: string;
 }
 
+export interface InstrumentRecord {
+  exchange_segment: string;   // e.g., "NSE_EQ"
+  fno_true: boolean;          // e.g., false
+  instrument: string;         // e.g., "EQUITY"
+  instrument_type: string;    // e.g., "ES"
+  security_id: number;        // e.g., 10217
+  symbol_name: string;        // e.g., "ADANI ENERGY SOLUTION LTD"
+  underlying_symbol: string;  // e.g., "ADANIENSOL"
+}
+
 export const CustomModelAddStocks: React.FC<StockModalProps> = ({ 
   show,
   onClose, 
@@ -28,17 +39,17 @@ export const CustomModelAddStocks: React.FC<StockModalProps> = ({
   const [filteredStocks, setFilteredStocks] = useState<any[]>([]);
   const [selectedStocks, setSelectedStocks] = useState<any[]>([]);
   
-  const categories = ["Equity", "FNO", "Currency", "Commodity"];
+  const categories = ["Equity", "FNO", "Currency", "Commodity","Index"];
 
-  const getSearchInstruments = async (params: SearchParams): Promise<any[]> => {
+  const getSearchInstruments = async (params: SearchParams):Promise<InstrumentRecord[]> => {
     try {
-      const response = await apiRequest<any[]>(
+      const response = await apiRequest<ApiResponse<InstrumentRecord[]>>(
         "GET", 
         "api/search-instruments-dhan",
         null, 
         params
       );
-      return response || [];
+      return response.data|| [];
     } catch (error) {
       console.error("Error fetching instruments:", error);
       return [];
@@ -54,8 +65,9 @@ export const CustomModelAddStocks: React.FC<StockModalProps> = ({
     }
 
     try {
-      const stocks = await getSearchInstruments({ query, category });
-      setFilteredStocks(stocks);
+      const stocks_data: InstrumentRecord[] = await getSearchInstruments({ query, category });
+      setFilteredStocks(stocks_data);
+   
     } catch (err) {
       console.error("Error fetching filtered stocks:", err);
       setFilteredStocks([]);
@@ -130,6 +142,7 @@ export const CustomModelAddStocks: React.FC<StockModalProps> = ({
 
 
   if (!show) return null;
+
 
   return (
     <PopupModal title="Add Stocks to Bucket" width="500px" onClose={onClose}>
