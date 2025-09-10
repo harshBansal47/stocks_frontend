@@ -45,6 +45,7 @@ const orderSettingsSchema = z.object({
   trailingStopLoss: z.string().optional(),
   orderType: z.enum(["market", "limit", "stop-limit"]),
   limit: z.string().optional(),
+  includeNifty:z.boolean(),
   orderTimeout: z.string().min(1, "Order timeout is required"),
   autoIncreament: z.boolean(),
   strikeDiff: z.enum(["-5", "-4", "-3", "-2", "-1", "0", "1", "2", "3", "4", "5"]),
@@ -82,6 +83,7 @@ export default function OrderSettings() {
       limit: "",
       orderTimeout: "60",
       autoIncreament: false,
+      includeNifty:false,
       strikeDiff: "0",
       maxCapitalUsage: "100",
       orderCategory: "normal",
@@ -117,6 +119,7 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
+        includeNifty:data.includeNifty,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
@@ -165,6 +168,7 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
+        includeNifty:data.includeNifty,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
@@ -279,6 +283,7 @@ export default function OrderSettings() {
       orderTimeout: settings.orderTimeout?.toString() ?? "",
 
       autoIncreament: settings.autoIncreament ?? false,
+      includeNifty:settings.includeNifty??false,
       strikeDiff: settings.strikeDiff ?? "0",
 
       maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
@@ -771,6 +776,29 @@ export default function OrderSettings() {
                           </FormItem>
                         )}
                       />
+
+
+                       <FormField
+                          control={form.control}
+                          name="includeNifty"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                  className="border-2 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>Include Nifty</FormLabel>
+                                <p className="text-sm text-muted-foreground">
+                                  Include nifty in every trade to add a check before order placement
+                                </p>
+                              </div>
+                            </FormItem>
+                          )}
+                        />
                     </div>
                   </motion.div>
                 </div>
