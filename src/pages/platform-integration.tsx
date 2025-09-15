@@ -82,6 +82,7 @@ export default function PlatformIntegration() {
                 "GET",
                 `api/platform-integrations?userId=${user.userId}&category=${currentTradingMode}`
             );
+            console.log("res",res)
             return res.data.integrations;
         },
         enabled: !!user?.userId && !!currentTradingMode,

@@ -45,7 +45,8 @@ const orderSettingsSchema = z.object({
   trailingStopLoss: z.string().optional(),
   orderType: z.enum(["market", "limit", "stop-limit"]),
   limit: z.string().optional(),
-  includeNifty:z.boolean(),
+  includeNifty: z.boolean(),
+  sentimentAnalysis: z.boolean(),
   orderTimeout: z.string().min(1, "Order timeout is required"),
   autoIncreament: z.boolean(),
   strikeDiff: z.enum(["-5", "-4", "-3", "-2", "-1", "0", "1", "2", "3", "4", "5"]),
@@ -83,7 +84,8 @@ export default function OrderSettings() {
       limit: "",
       orderTimeout: "60",
       autoIncreament: false,
-      includeNifty:false,
+      includeNifty: false,
+      sentimentAnalysis: false,
       strikeDiff: "0",
       maxCapitalUsage: "100",
       orderCategory: "normal",
@@ -119,7 +121,8 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
-        includeNifty:data.includeNifty,
+        includeNifty: data.includeNifty,
+        sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
@@ -168,7 +171,8 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
-        includeNifty:data.includeNifty,
+        includeNifty: data.includeNifty,
+        sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
@@ -200,57 +204,57 @@ export default function OrderSettings() {
   });
 
   const deleteMutation = useMutation({
-  mutationFn: async (id: string) => {
-    if (!id) throw new Error("Missing configuration ID");
+    mutationFn: async (id: string) => {
+      if (!id) throw new Error("Missing configuration ID");
 
 
-    const queryParams = new URLSearchParams({
-      userId: user?.userId || "",
-      userRole: user?.role || "",
-    }).toString();
+      const queryParams = new URLSearchParams({
+        userId: user?.userId || "",
+        userRole: user?.role || "",
+      }).toString();
 
-    return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
-  },
+      return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
+    },
 
-  onMutate: async (id) => {
-    // Cancel ongoing queries for the correct key
-    await queryClient.cancelQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
+    onMutate: async (id) => {
+      // Cancel ongoing queries for the correct key
+      await queryClient.cancelQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
 
-    // Snapshot the previous data
-    const previousSettings = queryClient.getQueryData(["api/order-settings", user?.userId, currentTradingMode]);
+      // Snapshot the previous data
+      const previousSettings = queryClient.getQueryData(["api/order-settings", user?.userId, currentTradingMode]);
 
-    // Optimistically update cache
-    queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], (old: any[] = []) =>
-      old?.filter((item) => item.id !== id)
-    );
+      // Optimistically update cache
+      queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], (old: any[] = []) =>
+        old?.filter((item) => item.id !== id)
+      );
 
-    return { previousSettings };
-  },
+      return { previousSettings };
+    },
 
-  onSuccess: () => {
-    toast({
-      title: "Success",
-      description: "Order settings deleted successfully",
-    });
-  },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Order settings deleted successfully",
+      });
+    },
 
-  onError: (error: Error, id, context) => {
-    toast({
-      title: "Error",
-      description: error.message || "Failed to delete order settings",
-      variant: "destructive",
-    });
+    onError: (error: Error, id, context) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete order settings",
+        variant: "destructive",
+      });
 
-    // Rollback if error
-    if (context?.previousSettings) {
-      queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], context.previousSettings);
-    }
-  },
+      // Rollback if error
+      if (context?.previousSettings) {
+        queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], context.previousSettings);
+      }
+    },
 
-  onSettled: () => {
-    queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
-  },
-});
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
+    },
+  });
 
   const onSubmit = (data: OrderSettingsFormData) => {
 
@@ -262,7 +266,6 @@ export default function OrderSettings() {
     }
   };
 
-
   const handleEdit = (settings: OrderSettingsFormData) => {
     setEditingSettings(settings);
 
@@ -271,7 +274,7 @@ export default function OrderSettings() {
       userId: settings.userId ?? undefined,
       settingType: settings.settingType ?? "private", // optional in schema
       name: settings.name ?? "",
-      category: settings.category ?? currentTradingMode, 
+      category: settings.category ?? currentTradingMode,
 
       stopLoss: settings.stopLoss?.toString() ?? "",
       target: settings.target?.toString() ?? "",
@@ -283,7 +286,8 @@ export default function OrderSettings() {
       orderTimeout: settings.orderTimeout?.toString() ?? "",
 
       autoIncreament: settings.autoIncreament ?? false,
-      includeNifty:settings.includeNifty??false,
+      includeNifty: settings.includeNifty ?? false,
+      sentimentAnalysis: settings.sentimentAnalysis ?? false, // ✅ new field
       strikeDiff: settings.strikeDiff ?? "0",
 
       maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
@@ -294,7 +298,6 @@ export default function OrderSettings() {
       maxOrderAmount: settings.maxOrderAmount?.toString() ?? "",
     });
   };
-
 
   const handleCancelEdit = () => {
     setEditingSettings(null);
@@ -346,7 +349,7 @@ export default function OrderSettings() {
           </CardHeader>
           <Separator className="mb-6" />
           <CardContent>
-            <Form { ...form}>
+            <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <FormField
                   control={form.control}
@@ -778,27 +781,50 @@ export default function OrderSettings() {
                       />
 
 
-                       <FormField
-                          control={form.control}
-                          name="includeNifty"
-                          render={({ field }) => (
-                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                  className="border-2 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                />
-                              </FormControl>
-                              <div className="space-y-1 leading-none">
-                                <FormLabel>Include Nifty</FormLabel>
-                                <p className="text-sm text-muted-foreground">
-                                  Include nifty in every trade to add a check before order placement
-                                </p>
-                              </div>
-                            </FormItem>
-                          )}
-                        />
+                      <FormField
+                        control={form.control}
+                        name="includeNifty"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                className="border-2 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>Include Nifty</FormLabel>
+                              <p className="text-sm text-muted-foreground">
+                                Include nifty in every trade to add a check before order placement
+                              </p>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+
+
+                      <FormField
+                        control={form.control}
+                        name="sentimentAnalysis"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                className="border-2 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>Enable Sentiment Analysis</FormLabel>
+                              <p className="text-sm text-muted-foreground">
+                                Use sentiment analysis signals before placing trades
+                              </p>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   </motion.div>
                 </div>
@@ -877,11 +903,11 @@ export default function OrderSettings() {
                             </h4>
 
                             <Badge
-                                variant="outline"
-                                className="border-primary/20 bg-primary/10 text-primary"
-                              >
-                                {settings.category}
-                              </Badge>
+                              variant="outline"
+                              className="border-primary/20 bg-primary/10 text-primary"
+                            >
+                              {settings.category}
+                            </Badge>
 
 
                             <div className="flex space-x-1">
