@@ -6,7 +6,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { apiRequest } from "../components/lib/queryClient";
-import { Play, Check } from "lucide-react";
+import { Play, Check, TrendingUp, TrendingDown, BarChart3, Brain, Activity, Sparkles, Target, Loader2, Users, ChevronDown } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { useToast } from "../hooks/useToast";
 import { useAuth } from "../components/features/AuthContext";
@@ -63,7 +63,6 @@ const FilterApiSchema = z.object({
 
 export type FilterApiSchema = z.infer<typeof FilterApiSchema>;
 
-
 // Define form schema
 const formSchema = z.object({
     filters: z.array(z.string()).min(1, "Please select at least one filter."),
@@ -73,7 +72,6 @@ const formSchema = z.object({
 });
 
 type ManualTestFormSchema = z.infer<typeof formSchema>;
-
 
 export default function ManualTesting() {
     const form = useForm({
@@ -151,18 +149,22 @@ export default function ManualTesting() {
             });
         },
     });
+
     const adrMutation = useMutation({
         mutationFn: async () => {
             if (!user?.userId || !selectedBucket) throw new Error("Missing inputs");
             const res = await apiRequest<ApiResponse<Record<string, string | number>>>(
                 "POST",
-                `api/adr-analysis?userId=${user.userId}&bucket=${selectedBucket}`
+                `api/adr-analysis?userId=${user.userId}&bucket=${selectedBucket}`,
+                undefined,
+                undefined,
+                currentTradingMode === "crypto" ? "crypto" : "stocks"
             );
             return res.data;
         },
         onSuccess: (data) => {
             toast({ title: "Success", description: "ADR analysis completed!" });
-            setAdrResult(data); // 👈 store in state
+            setAdrResult(data);
         },
         onError: () => {
             toast({
@@ -172,12 +174,16 @@ export default function ManualTesting() {
             });
         },
     });
+
     const sentimentMutation = useMutation({
         mutationFn: async () => {
             if (!user?.userId || !selectedBucket) throw new Error("Missing inputs");
             const res = await apiRequest<ApiResponse<Record<string, SentimentStockData>>>(
                 "POST",
-                `api/sentiment-analysis?userId=${user.userId}&bucket=${selectedBucket}`
+                `api/sentiment-analysis?userId=${user.userId}&bucket=${selectedBucket}`,
+                undefined,
+                undefined,
+                currentTradingMode === "crypto" ? "crypto" : "stocks"
             );
             return res.data;
         },
@@ -194,16 +200,13 @@ export default function ManualTesting() {
         },
     });
 
-
     useEffect(() => {
-
         form.reset({
             filters: [],
             buckets: [],
             testMode: "live",
             backtestDateTime: "",
         });
-
 
         setPassedStocks([]);
         setFailedStocks([]);
@@ -219,452 +222,642 @@ export default function ManualTesting() {
             </div>
         );
     }
+
     const onSubmit = (data: ManualTestFormSchema) => {
         runTestMutation.mutate(data);
     }
 
+
     return (
-        <Tabs defaultValue="filters" className="w-full">
-            <TabsList>
-                <TabsTrigger value="filters">Filter Testing</TabsTrigger>
-                <TabsTrigger value="sentiment">Sentiment Analysis</TabsTrigger>
-                <TabsTrigger value="adr">ADR Analysis</TabsTrigger> {/* 👈 New tab */}
-            </TabsList>
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-6">
+            <div className="text-center mb-8">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl mb-4">
+                    <Sparkles className="w-8 h-8 text-white" />
+                </div>
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent mb-2">
+                    Market Analysis Dashboard
+                </h1>
+                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                    Comprehensive testing and analysis tools for your {currentTradingMode} trading strategies
+                </p>
+            </div>
 
-            <TabsContent value="filters">
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mb-4 pb-6">
-                        <Card>
-                            <CardContent className="pt-6">
-                                <div className="flex items-center justify-between mb-6">
-                                    <Button
-                                        type="submit"
-                                        disabled={runTestMutation.isPending}
-                                    >
-                                        <Play className="w-4 h-4 mr-2" />
-                                        {runTestMutation.isPending ? "Running Test..." : "Run Test"}
-                                    </Button>
-                                </div>
+            <Tabs defaultValue="filters" className="w-full">
+                <TabsList className="grid w-full max-w-md grid-cols-3 bg-white shadow-lg rounded-xl p-1">
+                    <TabsTrigger
+                        value="filters"
+                        className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white rounded-lg transition-all"
+                    >
+                        <BarChart3 className="w-4 h-4" />
+                        <span>Filter Testing</span>
+                    </TabsTrigger>
+                    <TabsTrigger
+                        value="sentiment"
+                        className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white rounded-lg transition-all"
+                    >
+                        <Brain className="w-4 h-4" />
+                        <span>Sentiment</span>
+                    </TabsTrigger>
+                    <TabsTrigger
+                        value="adr"
+                        className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white rounded-lg transition-all"
+                    >
+                        <Activity className="w-4 h-4" />
+                        <span>ADR</span>
+                    </TabsTrigger>
+                </TabsList>
 
-                                {/* Test Configuration */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                                    <div>
-                                        <Label className="block text-sm font-medium text-gray-700 mb-2">Select Filter</Label>
+                <TabsContent value="filters">
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mb-4 pb-6">
+                            <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+                                <CardContent className="pt-8">
+                                    <div className="flex items-center justify-between mb-8">
+                                        <div className="flex items-center space-x-3">
+                                            <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                                                <Target className="w-6 h-6 text-white" />
+                                            </div>
+                                            <div>
+                                                <h2 className="text-2xl font-bold text-gray-800">Filter Testing</h2>
+                                                <p className="text-gray-600">Configure and run your strategy filters</p>
+                                            </div>
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={runTestMutation.isPending}
+                                            className="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl shadow-lg transform hover:scale-105 transition-all duration-200"
+                                        >
+                                            <Play className="w-5 h-5 mr-2" />
+                                            {runTestMutation.isPending ? "Running Test..." : "Run Test"}
+                                        </Button>
+                                    </div>
+
+                                    {/* Enhanced Filter and Bucket Selection */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                                        <div className="space-y-3">
+                                            <Label className="text-lg font-semibold text-gray-700 flex items-center">
+                                                <BarChart3 className="w-5 h-5 mr-2 text-blue-500" />
+                                                Select Filters
+                                            </Label>
+                                            <FormField
+                                                control={form.control}
+                                                name="filters"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                                <Button
+                                                                    variant="outline"
+                                                                    role="combobox"
+                                                                    className="w-full justify-between h-12 bg-white border-2 border-gray-200 hover:border-blue-300 rounded-xl"
+                                                                >
+                                                                    <span className="text-left">
+                                                                        {field.value.length > 0
+                                                                            ? `Selected (${field.value.length})`
+                                                                            : "Select Filters"}
+                                                                    </span>
+                                                                    <Check className="ml-2 h-4 w-4 opacity-50" />
+                                                                </Button>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent className="w-full p-3 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                                                <div className="space-y-2">
+                                                                    {filters?.slice().sort((a, b) => a.function_name.localeCompare(b.function_name)).map((filter) => {
+                                                                        if (!filter.id) return null;
+                                                                        const isChecked = field.value.includes(filter.id);
+                                                                        return (
+                                                                            <div
+                                                                                key={filter.id}
+                                                                                className="flex items-center space-x-3 p-3 rounded-lg hover:bg-blue-50 cursor-pointer border border-transparent hover:border-blue-200 transition-all"
+                                                                                onClick={() => {
+                                                                                    const newValue = isChecked
+                                                                                        ? field.value.filter((v) => v !== filter.id)
+                                                                                        : [...field.value, filter.id];
+                                                                                    field.onChange(newValue);
+                                                                                }}
+                                                                            >
+                                                                                <Checkbox
+                                                                                    checked={isChecked}
+                                                                                    onCheckedChange={() => { }}
+                                                                                    className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                                                                                />
+                                                                                <span className="font-medium text-gray-700">{filter.function_name}</span>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </PopoverContent>
+                                                        </Popover>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                            {form.formState.errors.filters && (
+                                                <p className="text-sm text-red-500 font-medium">
+                                                    {form.formState.errors.filters.message}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <Label className="text-lg font-semibold text-gray-700 flex items-center">
+                                                <Target className="w-5 h-5 mr-2 text-purple-500" />
+                                                Select Buckets
+                                            </Label>
+                                            <FormField
+                                                control={form.control}
+                                                name="buckets"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                                <Button
+                                                                    variant="outline"
+                                                                    role="combobox"
+                                                                    className="w-full justify-between h-12 bg-white border-2 border-gray-200 hover:border-purple-300 rounded-xl"
+                                                                >
+                                                                    <span className="text-left">
+                                                                        {field.value.length > 0
+                                                                            ? `Selected (${field.value.length})`
+                                                                            : "Select Buckets"}
+                                                                    </span>
+                                                                    <Check className="ml-2 h-4 w-4 opacity-50" />
+                                                                </Button>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent className="w-full p-3 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                                                <div className="space-y-2">
+                                                                    {buckets?.slice().sort((a, b) => a.name.localeCompare(b.name)).map((bucket) => {
+                                                                        const isChecked = field.value.includes(bucket._id);
+                                                                        return (
+                                                                            <div
+                                                                                key={bucket._id}
+                                                                                className="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 cursor-pointer border border-transparent hover:border-purple-200 transition-all"
+                                                                                onClick={() => {
+                                                                                    const newValue = isChecked
+                                                                                        ? field.value.filter((v) => v !== bucket._id)
+                                                                                        : [...field.value, bucket._id];
+                                                                                    field.onChange(newValue);
+                                                                                }}
+                                                                            >
+                                                                                <Checkbox
+                                                                                    checked={isChecked}
+                                                                                    onCheckedChange={() => { }}
+                                                                                    className="data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500"
+                                                                                />
+                                                                                <span className="font-medium text-gray-700">{bucket.name}</span>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </PopoverContent>
+                                                        </Popover>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                            {form.formState.errors.buckets && (
+                                                <p className="text-sm text-red-500 font-medium">
+                                                    {form.formState.errors.buckets.message}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Enhanced Test Mode Selection */}
+                                    <div className="mb-8">
+                                        <Label className="text-lg font-semibold text-gray-700 mb-4 block">Test Mode</Label>
                                         <FormField
                                             control={form.control}
-                                            name="filters"
+                                            name="testMode"
                                             render={({ field }) => (
-                                                <FormItem>
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button
-                                                                variant="outline"
-                                                                role="combobox"
-                                                                className="w-full justify-between"
-                                                            >
-                                                                {field.value.length > 0
-                                                                    ? `Selected (${field.value.length})`
-                                                                    : "Select Filters"}
-                                                                <Check className="ml-2 h-4 w-4 opacity-50" />
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                                            {filters?.slice().sort((a, b) => a.function_name.localeCompare(b.function_name)).map((filter) => {
-                                                                if (!filter.id) return null;
-                                                                const isChecked = field.value.includes(filter.id);
-                                                                return (
-                                                                    <div
-                                                                        key={filter.id}
-                                                                        className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted cursor-pointer"
-                                                                        onClick={() => {
-                                                                            const newValue = isChecked
-                                                                                ? field.value.filter((v) => v !== filter.id)
-                                                                                : [...field.value, filter.id];
-                                                                            field.onChange(newValue);
-                                                                        }}
-                                                                    >
-                                                                        <Checkbox checked={isChecked} onCheckedChange={() => { }} />
-                                                                        <span>{filter.function_name}</span>
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </PopoverContent>
-                                                    </Popover>
-                                                </FormItem>
+                                                <RadioGroup
+                                                    onValueChange={field.onChange}
+                                                    value={field.value}
+                                                    className="grid grid-cols-2 gap-6"
+                                                >
+                                                    <div className="flex items-center space-x-3 p-4 rounded-xl border-2 border-gray-200 hover:border-green-300 transition-colors">
+                                                        <RadioGroupItem value="live" id="live" className="data-[state=checked]:border-green-500 data-[state=checked]:bg-green-500" />
+                                                        <Label htmlFor="live" className="font-medium text-gray-700 cursor-pointer">Live Test</Label>
+                                                    </div>
+                                                    <div className="flex items-center space-x-3 p-4 rounded-xl border-2 border-gray-200 hover:border-orange-300 transition-colors">
+                                                        <RadioGroupItem value="backtest" id="backtest" className="data-[state=checked]:border-orange-500 data-[state=checked]:bg-orange-500" />
+                                                        <Label htmlFor="backtest" className="font-medium text-gray-700 cursor-pointer">Backtest</Label>
+                                                    </div>
+                                                </RadioGroup>
                                             )}
                                         />
-                                        {form.formState.errors.filters && (
-                                            <p className="text-sm text-red-500 mt-1">
-                                                {form.formState.errors.filters.message}
-                                            </p>
-                                        )}
-
                                     </div>
-                                    <div>
-                                        <Label className="block text-sm font-medium text-gray-700 mb-2">Select Bucket</Label>
-                                        <FormField
-                                            control={form.control}
-                                            name="buckets"
-                                            render={({ field }) => (
-                                                <FormItem>
 
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button
-                                                                variant="outline"
-                                                                role="combobox"
-                                                                className="w-full justify-between"
-                                                            >
-                                                                {field.value.length > 0
-                                                                    ? `Selected (${field.value.length})`
-                                                                    : "Select Buckets"}
-                                                                <Check className="ml-2 h-4 w-4 opacity-50" />
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                                            {buckets?.slice().sort((a, b) => a.name.localeCompare(b.name)).map((bucket) => {
-                                                                const isChecked = field.value.includes(bucket._id);
-                                                                return (
-                                                                    <div
-                                                                        key={bucket._id}
-                                                                        className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted cursor-pointer"
-                                                                        onClick={() => {
-                                                                            const newValue = isChecked
-                                                                                ? field.value.filter((v) => v !== bucket._id)
-                                                                                : [...field.value, bucket._id];
-                                                                            field.onChange(newValue);
-                                                                        }}
-                                                                    >
-                                                                        <Checkbox checked={isChecked} onCheckedChange={() => { }} />
-                                                                        <span>{bucket.name}</span>
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </PopoverContent>
-                                                    </Popover>
-                                                </FormItem>
-                                            )}
-                                        />
-                                        {form.formState.errors.buckets && (
-                                            <p className="text-sm text-red-500 mt-1">
-                                                {form.formState.errors.buckets.message}
-                                            </p>
-                                        )}
-
-                                    </div>
-                                </div>
-
-                                {/* Test Mode Selection */}
-                                <div className="mb-6">
-                                    <Label className="text-sm font-medium text-gray-700 mb-3 block">Test Mode</Label>
-                                    <FormField
-                                        control={form.control}
-                                        name="testMode"
-                                        render={({ field }) => (
-                                            <RadioGroup
-                                                onValueChange={field.onChange}
-                                                value={field.value}
-                                                className="grid grid-cols-2 gap-4"
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="live" id="live" />
-                                                    <Label htmlFor="live">Live Test</Label>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="backtest" id="backtest" />
-                                                    <Label htmlFor="backtest">Backtest</Label>
-                                                </div>
-                                            </RadioGroup>
-                                        )}
-                                    />
-                                </div>
-
-                                {/* Dynamic Configuration Based on Test Mode */}
-                                <div className="mb-6">
+                                    {/* Backtest Configuration */}
                                     {testMode === "backtest" && (
-                                        <FormField
-                                            control={form.control}
-                                            name="backtestDateTime"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <Label htmlFor="datetime" className="block text-sm font-medium text-gray-700 mb-2">
-                                                        Backtest Date & Time
-                                                    </Label>
-                                                    <FormControl>
-                                                        <Input
-                                                            id="datetime"
-                                                            type="datetime-local"
-                                                            {...field}
-                                                            className="w-full md:w-64"
-                                                        />
-                                                    </FormControl>
-                                                </FormItem>
-                                            )}
-                                        />
+                                        <div className="mb-8">
+                                            <FormField
+                                                control={form.control}
+                                                name="backtestDateTime"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <Label className="text-lg font-semibold text-gray-700 mb-2 block">
+                                                            Backtest Date & Time
+                                                        </Label>
+                                                        <FormControl>
+                                                            <Input
+                                                                type="datetime-local"
+                                                                {...field}
+                                                                className="w-full max-w-md h-12 border-2 border-gray-200 rounded-xl"
+                                                            />
+                                                        </FormControl>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </div>
                                     )}
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Results Display */}
-                        {allTestResults.length > 0 && (
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Verified Results */}
-                                <Card>
-                                    <CardContent className="pt-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Verified Results</h3>
-                                        <ResultGrid results={passedStocks} isPassed={true} />
-                                    </CardContent>
-                                </Card>
-                                {/* Non-Verified Results */}
-                                <Card>
-                                    <CardContent className="pt-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Non-Verified Results</h3>
-                                        <ResultGrid results={failedStocks} isPassed={false} />
-                                    </CardContent>
-                                </Card>
-
-                            </div>
-                        )}
-
-                        {/* Test Summary */}
-
-
-                        {allTestResults.length > 0 && (
-                            <Card>
-                                <CardContent className="pt-6">
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Test Summary</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                        <div className="text-center">
-                                            <p className="text-2xl font-bold text-gray-900">{allTestResults.length}</p>
-                                            <p className="text-sm text-gray-600">Total Pairs Tested</p>
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-2xl font-bold text-success">{passedStocks.length}</p>
-                                            <p className="text-sm text-gray-600">Passed</p>
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-2xl font-bold text-warning">{failedStocks.length}</p>
-                                            <p className="text-sm text-gray-600">Not Passed</p>
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-2xl font-bold text-primary">
-                                                {Math.round((passedStocks.length / allTestResults.length) * 100)}%
-                                            </p>
-                                            <p className="text-sm text-gray-600">Success Rate</p>
-                                        </div>
-                                    </div>
                                 </CardContent>
                             </Card>
-                        )}
-
-                    </form>
-                </Form>
-            </TabsContent>
-
-            <TabsContent value="sentiment">
-                <Card className="mt-4">
-                    <CardContent className="pt-6 space-y-6">
-                        {/* Bucket Selection */}
-                        <div>
-                            <Label className="block text-sm font-medium text-gray-700 mb-2">Select Bucket</Label>
-                            <Popover>
-                                <PopoverTrigger asChild>
-
-                                    <Button variant="outline" className="w-full justify-between">
-                                        {selectedBucket
-                                            ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Bucket"
-                                            : "Select Bucket"}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                    {buckets && buckets.map((bucket) => (
-                                        <div
-                                            key={bucket._id}
-                                            className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted cursor-pointer"
-                                            onClick={() => setSelectedBucket(bucket._id)}
-                                        >
-                                            <Checkbox checked={selectedBucket === bucket._id} />
-                                            <span>{bucket.name}</span>
-                                        </div>
-                                    ))}
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-
-                        {/* Run Button */}
-                        <Button
-                            onClick={() => sentimentMutation.mutate()}
-                            disabled={sentimentMutation.isPending || !selectedBucket}
-                        >
-                            <Play className="w-4 h-4 mr-2" />
-                            {sentimentMutation.isPending ? "Analyzing..." : "Run Sentiment Analysis"}
-                        </Button>
-
-                        {/* Results */}
-                        {sentimentResult && (
-                            <div className="space-y-4">
-                                <h3 className="text-lg font-semibold">Results</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {Object.entries(sentimentResult).map(([symbol, data]) => {
-                                        // Skip FINAL_SENTIMENT object
-                                        if (symbol === "FINAL_SENTIMENT") return null;
-
-                                        const { sentiment, score, confidence, timing, option_recommendation } = data;
-
-                                        return (
-                                            <div
-                                                key={symbol}
-                                                className="p-3 rounded-xl shadow bg-white flex flex-col space-y-2"
-                                            >
-                                                <div className="flex justify-between items-center">
-                                                    <span className="font-medium">{symbol}</span>
-                                                    <span
-                                                        className={`font-bold ${sentiment === "Bullish"
-                                                            ? "text-green-600"
-                                                            : sentiment === "Bearish"
-                                                                ? "text-red-600"
-                                                                : "text-gray-600"
-                                                            }`}
-                                                    >
-                                                        {sentiment}
-                                                    </span>
+                            {allTestResults.length > 0 && (
+                                <>
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                        {/* Passed Results */}
+                                        <Card className="shadow-xl border-0 bg-gradient-to-br from-green-50 to-white">
+                                            <CardContent className="pt-6">
+                                                <div className="flex items-center space-x-3 mb-6">
+                                                    <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center">
+                                                        <TrendingUp className="w-5 h-5 text-white" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-xl font-bold text-gray-800">Verified Results</h3>
+                                                        <p className="text-green-600 font-medium">{passedStocks.length} signals passed</p>
+                                                    </div>
                                                 </div>
+                                                <ResultGrid results={passedStocks} isPassed={true} />
+                                            </CardContent>
+                                        </Card>
 
-                                                <div className="text-sm text-gray-700">
-                                                    <p>Score: {score.toFixed(3)}</p>
-                                                    <p>Confidence: {(confidence * 100).toFixed(1)}%</p>
-                                                    {timing && Object.keys(timing).length > 0 && (
-                                                        <p>Timing Signal: {JSON.stringify(timing)}</p>
-                                                    )}
-                                                    {option_recommendation && (
-                                                        <p>Option: {JSON.stringify(option_recommendation)}</p>
-                                                    )}
+                                        {/* Failed Results */}
+                                        <Card className="shadow-xl border-0 bg-gradient-to-br from-red-50 to-white">
+                                            <CardContent className="pt-6">
+                                                <div className="flex items-center space-x-3 mb-6">
+                                                    <div className="w-10 h-10 bg-red-500 rounded-xl flex items-center justify-center">
+                                                        <TrendingDown className="w-5 h-5 text-white" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-xl font-bold text-gray-800">Non-Verified Results</h3>
+                                                        <p className="text-red-600 font-medium">{failedStocks.length} signals failed</p>
+                                                    </div>
+                                                </div>
+                                                <ResultGrid results={failedStocks} isPassed={false} />
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+
+                                    {/* Enhanced Summary Card */}
+                                    <Card className="shadow-xl border-0 bg-gradient-to-r from-blue-50 via-white to-purple-50">
+                                        <CardContent className="pt-8">
+                                            <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">Test Summary</h3>
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                                <div className="text-center p-4 bg-white rounded-xl shadow-md">
+                                                    <p className="text-3xl font-bold text-gray-900 mb-2">{allTestResults.length}</p>
+                                                    <p className="text-sm text-gray-600 font-medium">Total Tested</p>
+                                                </div>
+                                                <div className="text-center p-4 bg-green-50 rounded-xl shadow-md">
+                                                    <p className="text-3xl font-bold text-green-600 mb-2">{passedStocks.length}</p>
+                                                    <p className="text-sm text-gray-600 font-medium">Passed</p>
+                                                </div>
+                                                <div className="text-center p-4 bg-red-50 rounded-xl shadow-md">
+                                                    <p className="text-3xl font-bold text-red-600 mb-2">{failedStocks.length}</p>
+                                                    <p className="text-sm text-gray-600 font-medium">Failed</p>
+                                                </div>
+                                                <div className="text-center p-4 bg-blue-50 rounded-xl shadow-md">
+                                                    <p className="text-3xl font-bold text-blue-600 mb-2">
+                                                        {Math.round((passedStocks.length / allTestResults.length) * 100)}%
+                                                    </p>
+                                                    <p className="text-sm text-gray-600 font-medium">Success Rate</p>
                                                 </div>
                                             </div>
-                                        );
-                                    })}
+                                        </CardContent>
+                                    </Card>
+                                </>
+                            )}
+
+                        </form>
+                    </Form>
+                </TabsContent>
+
+                <TabsContent value="sentiment">
+                    <Card className="mt-4">
+                        <CardContent className="pt-6 space-y-6">
+                            {/* Bucket Selection */}
+                            <div className="flex items-center space-x-3 mb-6">
+                                <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-600 rounded-xl flex items-center justify-center">
+                                    <Brain className="w-6 h-6 text-white" />
                                 </div>
-
-                                {/* Display final market sentiment */}
-                                {sentimentResult.FINAL_SENTIMENT && (
-                                    <div className="mt-4 p-3 rounded-xl shadow bg-gray-100 text-center">
-                                        <span className="font-semibold">Market Sentiment: </span>
-                                        <span
-                                            className={`font-bold ${sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
-                                                ? "text-green-600"
-                                                : "text-red-600"
-                                                }`}
-                                        >
-                                            {sentimentResult.FINAL_SENTIMENT.sentiment}
-                                        </span>
-                                    </div>
-                                )}
+                                <div>
+                                    <h2 className="text-2xl font-bold text-gray-800">Sentiment Analysis</h2>
+                                    <p className="text-gray-600">Analyze market sentiment for portfolio</p>
+                                </div>
                             </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
 
-            <TabsContent value="adr">
-                <Card className="mt-4">
-                    <CardContent className="pt-6 space-y-6">
-                        {/* Bucket Selection */}
-                        <div>
-                            <Label className="block text-sm font-medium text-gray-700 mb-2">Select Bucket</Label>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" className="w-full justify-between">
-                                        {selectedBucket
-                                            ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Bucket"
-                                            : "Select Bucket"}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-full p-2 max-h-60 overflow-y-auto">
-                                    {buckets && buckets.map((bucket) => (
-                                        <div
-                                            key={bucket._id}
-                                            className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted cursor-pointer"
-                                            onClick={() => setSelectedBucket(bucket._id)}
-                                        >
-                                            <Checkbox checked={selectedBucket === bucket._id} />
-                                            <span>{bucket.name}</span>
+                            {/* Enhanced Bucket Selection */}
+                            <div className="space-y-3">
+                                <Label className="text-lg font-semibold text-gray-700">Select Bucket</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className="w-full justify-between h-12 bg-white border-2 border-gray-200 hover:border-purple-300 rounded-xl">
+                                            <span className="text-left">
+                                                {selectedBucket
+                                                    ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Bucket"
+                                                    : "Select Bucket"}
+                                            </span>
+                                            <Check className="ml-2 h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-full p-3 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                        <div className="space-y-2">
+                                            {buckets && buckets.map((bucket) => (
+                                                <div
+                                                    key={bucket._id}
+                                                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-purple-50 cursor-pointer border border-transparent hover:border-purple-200 transition-all"
+                                                    onClick={() => setSelectedBucket(bucket._id)}
+                                                >
+                                                    <Checkbox checked={selectedBucket === bucket._id} className="data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500" />
+                                                    <span className="font-medium text-gray-700">{bucket.name}</span>
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
-                                </PopoverContent>
-                            </Popover>
-                        </div>
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
 
-                        {/* Run Button */}
-                        <Button
-                            onClick={() => adrMutation.mutate()}
-                            disabled={adrMutation.isPending || !selectedBucket}
-                        >
-                            <Play className="w-4 h-4 mr-2" />
-                            {adrMutation.isPending ? "Analyzing..." : "Run ADR Analysis"}
-                        </Button>
+                            {/* Run Button */}
+                            <Button
+                                        onClick={() => sentimentMutation.mutate()}
+                                        disabled={sentimentMutation.isPending || !selectedBucket}
+                                        size="lg"
+                                        className="w-full h-14 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-600 hover:from-purple-600 hover:via-pink-600 hover:to-rose-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {sentimentMutation.isPending ? (
+                                            <>
+                                                <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+                                                Analyzing Market Sentiment...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Play className="w-5 h-5 mr-3" />
+                                                Execute Sentiment Analysis
+                                            </>
+                                        )}
+                                    </Button>
 
-                        {/* Results */}
-                        {adrResult && (
+
+                            {/* Results */}
+                            {sentimentResult && (
+                                        <div className="space-y-6">
+                                            <div className="flex items-center space-x-3">
+                                                <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center">
+                                                    <BarChart3 className="w-5 h-5 text-white" />
+                                                </div>
+                                                <h3 className="text-2xl font-bold text-gray-800">Sentiment Analysis Results</h3>
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                                                {Object.entries(sentimentResult).map(([symbol, data]) => {
+                                                    if (symbol === "FINAL_SENTIMENT") return null;
+
+                                                    const { sentiment, score, confidence, timing, option_recommendation } = data;
+                                                    const sentimentColor = sentiment === "Bullish" 
+                                                        ? "from-green-500 to-emerald-600" 
+                                                        : sentiment === "Bearish" 
+                                                            ? "from-red-500 to-pink-600" 
+                                                            : "from-gray-500 to-slate-600";
+
+                                                    return (
+                                                        <div key={symbol} className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-200">
+                                                            <div className={`bg-gradient-to-r ${sentimentColor} p-4`}>
+                                                                <div className="flex justify-between items-center">
+                                                                    <span className="font-bold text-white text-lg">{symbol}</span>
+                                                                    <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-white font-semibold text-sm">
+                                                                        {sentiment}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="p-4 space-y-3">
+                                                                <div className="flex justify-between items-center">
+                                                                    <span className="text-gray-600 font-medium">Sentiment Score</span>
+                                                                    <span className="font-bold text-gray-900">{score.toFixed(3)}</span>
+                                                                </div>
+                                                                <div className="flex justify-between items-center">
+                                                                    <span className="text-gray-600 font-medium">Confidence</span>
+                                                                    <div className="flex items-center space-x-2">
+                                                                        <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                                                            <div 
+                                                                                className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-500"
+                                                                                style={{ width: `${confidence * 100}%` }}
+                                                                            />
+                                                                        </div>
+                                                                        <span className="font-bold text-gray-900">{(confidence * 100).toFixed(1)}%</span>
+                                                                    </div>
+                                                                </div>
+                                                                {timing && Object.keys(timing).length > 0 && (
+                                                                    <div className="pt-2 border-t border-gray-100">
+                                                                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Timing Signal</span>
+                                                                        <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(timing)}</p>
+                                                                    </div>
+                                                                )}
+                                                                {option_recommendation && (
+                                                                    <div className="pt-2 border-t border-gray-100">
+                                                                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Option Recommendation</span>
+                                                                        <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(option_recommendation)}</p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {/* Enhanced Final Sentiment Display */}
+                                            {sentimentResult.FINAL_SENTIMENT && (
+                                                <Card className="shadow-2xl border-0 bg-gradient-to-r from-indigo-50 to-purple-50 overflow-hidden">
+                                                    <div className="bg-gradient-to-r from-indigo-600 to-purple-700 p-6">
+                                                        <div className="text-center">
+                                                            <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/30">
+                                                                <Brain className="w-8 h-8 text-white" />
+                                                            </div>
+                                                            <h3 className="text-2xl font-bold text-white mb-2">Overall Market Sentiment</h3>
+                                                            <div className={`inline-flex items-center space-x-2 px-6 py-3 rounded-full font-bold text-lg ${
+                                                                sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
+                                                                    ? "bg-green-500 text-white"
+                                                                    : "bg-red-500 text-white"
+                                                            }`}>
+                                                                {sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish" ? (
+                                                                    <TrendingUp className="w-5 h-5" />
+                                                                ) : (
+                                                                    <TrendingDown className="w-5 h-5" />
+                                                                )}
+                                                                <span>{sentimentResult.FINAL_SENTIMENT.sentiment}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </Card>
+                                            )}
+                                        </div>
+                                    )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="adr">
+                    <Card className="mt-4">
+                          <div className="bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 p-6">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center space-x-4">
+                                            <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30">
+                                                <Activity className="w-7 h-7 text-white" />
+                                            </div>
+                                            <div>
+                                                <h2 className="text-3xl font-bold text-white">ADR Analysis</h2>
+                                                <p className="text-green-100 text-lg">Advance-Decline Ratio market breadth analysis</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                        <CardContent className="pt-6 space-y-6">
+                            {/* Bucket Selection */}
                             <div className="space-y-4">
-                                <h3 className="text-lg font-semibold">ADR Results</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                    {Object.entries(adrResult).map(([key, value]) => {
-                                        if (Array.isArray(value)) {
-                                            // Handle lists (advancing/declining stocks)
+                                        <div className="flex items-center space-x-3 mb-4">
+                                            <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
+                                                <Users className="w-5 h-5 text-white" />
+                                            </div>
+                                            <div>
+                                                <Label className="text-lg font-semibold text-gray-800">Portfolio Selection</Label>
+                                                <p className="text-sm text-gray-600">Choose a bucket for ADR analysis</p>
+                                            </div>
+                                        </div>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant="outline" className="w-full justify-between h-14 bg-gradient-to-r from-green-50 to-teal-50 border-2 border-green-200 hover:border-green-400 rounded-xl font-medium">
+                                                    <div className="flex items-center space-x-3">
+                                                        {selectedBucket && (
+                                                            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                                                                <Check className="w-3 h-3 text-white" />
+                                                            </div>
+                                                        )}
+                                                        <span className="text-gray-700">
+                                                            {selectedBucket
+                                                                ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Portfolio"
+                                                                : "Select Portfolio for Analysis"}
+                                                        </span>
+                                                    </div>
+                                                    <ChevronDown className="h-5 w-5 text-gray-400" />
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-full p-0 max-h-80 overflow-hidden bg-white rounded-2xl shadow-2xl border-0">
+                                                <div className="p-3 bg-gradient-to-r from-green-50 to-teal-50 border-b">
+                                                    <h4 className="font-semibold text-gray-800">Available Portfolios</h4>
+                                                </div>
+                                                <div className="max-h-64 overflow-y-auto p-3 space-y-2">
+                                                    {buckets && buckets.map((bucket) => (
+                                                        <div
+                                                            key={bucket._id}
+                                                            className={`flex items-center space-x-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${
+                                                                selectedBucket === bucket._id 
+                                                                    ? 'bg-green-50 border-2 border-green-200' 
+                                                                    : 'hover:bg-gray-50 border-2 border-transparent'
+                                                            }`}
+                                                            onClick={() => setSelectedBucket(bucket._id)}
+                                                        >
+                                                            <Checkbox checked={selectedBucket === bucket._id} className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500" />
+                                                            <div className="flex-1">
+                                                                <span className="font-medium text-gray-800">{bucket.name}</span>
+                                                                <p className="text-xs text-gray-500 mt-1">Asset Portfolio</p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </PopoverContent>
+                                        </Popover>
+                                    </div>
+
+
+                            {/* Run Button */}
+                            <Button
+                                        onClick={() => adrMutation.mutate()}
+                                        disabled={adrMutation.isPending || !selectedBucket}
+                                        size="lg"
+                                        className="w-full h-14 bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 hover:from-green-600 hover:via-teal-600 hover:to-cyan-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {adrMutation.isPending ? (
+                                            <>
+                                                <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+                                                Analyzing Market Breadth...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Play className="w-5 h-5 mr-3" />
+                                                Execute ADR Analysis
+                                            </>
+                                        )}
+                                    </Button>
+
+                            {/* Results */}
+                            {adrResult && (
+                                <div className="space-y-4">
+                                    <h3 className="text-lg font-semibold">ADR Results</h3>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                        {Object.entries(adrResult).map(([key, value]) => {
+                                            if (Array.isArray(value)) {
+                                                // Handle lists (advancing/declining stocks)
+                                                return (
+                                                    <div
+                                                        key={key}
+                                                        className="p-3 rounded-xl shadow bg-white col-span-2 md:col-span-3"
+                                                    >
+                                                        <span className="font-medium block mb-2">{key}</span>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {value.length > 0 ? (
+                                                                value.map((stock) => (
+                                                                    <span
+                                                                        key={stock}
+                                                                        className={`px-2 py-1 rounded-lg text-sm font-semibold ${key.includes("ADVANCING")
+                                                                            ? "bg-green-100 text-green-700"
+                                                                            : "bg-red-100 text-red-700"
+                                                                            }`}
+                                                                    >
+                                                                        {stock}
+                                                                    </span>
+                                                                ))
+                                                            ) : (
+                                                                <span className="text-gray-500 italic">None</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            }
+
+                                            // Handle scalar values (counts, ratios, sentiments)
                                             return (
                                                 <div
                                                     key={key}
-                                                    className="p-3 rounded-xl shadow bg-white col-span-2 md:col-span-3"
+                                                    className="p-3 rounded-xl shadow bg-white flex justify-between"
                                                 >
-                                                    <span className="font-medium block mb-2">{key}</span>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {value.length > 0 ? (
-                                                            value.map((stock) => (
-                                                                <span
-                                                                    key={stock}
-                                                                    className={`px-2 py-1 rounded-lg text-sm font-semibold ${key.includes("ADVANCING")
-                                                                            ? "bg-green-100 text-green-700"
-                                                                            : "bg-red-100 text-red-700"
-                                                                        }`}
-                                                                >
-                                                                    {stock}
-                                                                </span>
-                                                            ))
-                                                        ) : (
-                                                            <span className="text-gray-500 italic">None</span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        }
-
-                                        // Handle scalar values (counts, ratios, sentiments)
-                                        return (
-                                            <div
-                                                key={key}
-                                                className="p-3 rounded-xl shadow bg-white flex justify-between"
-                                            >
-                                                <span className="font-medium">{key}</span>
-                                                <span
-                                                    className={`font-bold ${value === "Bullish"
+                                                    <span className="font-medium">{key}</span>
+                                                    <span
+                                                        className={`font-bold ${value === "Bullish"
                                                             ? "text-green-600"
                                                             : value === "Bearish"
                                                                 ? "text-red-600"
                                                                 : "text-gray-600"
-                                                        }`}
-                                                >
-                                                    {String(value)}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
+                                                            }`}
+                                                    >
+                                                        {String(value)}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+        </div>
     );
 }

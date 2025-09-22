@@ -45,7 +45,7 @@ const orderSettingsSchema = z.object({
   trailingStopLoss: z.string().optional(),
   orderType: z.enum(["market", "limit", "stop-limit"]),
   limit: z.string().optional(),
-  includeNifty: z.boolean(),
+  checkBenchmark: z.boolean(),
   sentimentAnalysis: z.boolean(),
   orderTimeout: z.string().min(1, "Order timeout is required"),
   autoIncreament: z.boolean(),
@@ -55,14 +55,20 @@ const orderSettingsSchema = z.object({
   ]).optional(),
   orderCategory: z.enum(["normal", "derivative"]),
   tradeType: z.enum(["delivery", "intraday"]).optional(),
-  leverage: z
-    .string()
-    .optional()
-    .refine(val => val === undefined || (parseInt(val) >= 5 && parseInt(val) <= 125), {
-      message: "Leverage must be between 5x and 125x",
-    }),
+  leverage: z.string().optional(),
   maxOrderAmount: z.string().optional(),
-});
+}) .refine(
+    (data) =>
+      data.category === "stocks" || // ✅ skip check for stocks
+      (data.leverage !== undefined &&
+        !isNaN(parseInt(data.leverage)) &&
+        parseInt(data.leverage) >= 5 &&
+        parseInt(data.leverage) <= 125),
+    {
+      message: "Leverage must be between 5x and 125x",
+      path: ["leverage"],
+    }
+  );
 
 export type OrderSettingsFormData = z.infer<typeof orderSettingsSchema>;
 
@@ -84,7 +90,7 @@ export default function OrderSettings() {
       limit: "",
       orderTimeout: "60",
       autoIncreament: false,
-      includeNifty: false,
+      checkBenchmark: false,
       sentimentAnalysis: false,
       strikeDiff: "0",
       maxCapitalUsage: "100",
@@ -121,7 +127,7 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
-        includeNifty: data.includeNifty,
+        checkBenchmark: data.checkBenchmark,
         sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
@@ -171,7 +177,7 @@ export default function OrderSettings() {
         limit: data.limit ? parseFloat(data.limit) : undefined,
         orderTimeout: parseInt(data.orderTimeout),
         autoIncreament: data.autoIncreament,
-        includeNifty: data.includeNifty,
+        checkBenchmark: data.checkBenchmark,
         sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
@@ -257,8 +263,7 @@ export default function OrderSettings() {
   });
 
   const onSubmit = (data: OrderSettingsFormData) => {
-
-
+    console.log("errrrrr")
     if (editingSettings) {
       updateMutation.mutate(data);
     } else {
@@ -286,7 +291,7 @@ export default function OrderSettings() {
       orderTimeout: settings.orderTimeout?.toString() ?? "",
 
       autoIncreament: settings.autoIncreament ?? false,
-      includeNifty: settings.includeNifty ?? false,
+      checkBenchmark: settings.checkBenchmark ?? false,
       sentimentAnalysis: settings.sentimentAnalysis ?? false, // ✅ new field
       strikeDiff: settings.strikeDiff ?? "0",
 
@@ -350,7 +355,17 @@ export default function OrderSettings() {
           <Separator className="mb-6" />
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <form onSubmit={form.handleSubmit(
+                onSubmit,
+                (errors) => {
+                  console.error("❌ Zod validation errors:", errors);
+                  toast({
+                    title: "Validation Error",
+                    description: "Please fix the highlighted fields.",
+                    variant: "destructive",
+                  });
+                }
+              )} className="space-y-8">
                 <FormField
                   control={form.control}
                   name="name"
@@ -783,7 +798,7 @@ export default function OrderSettings() {
 
                       <FormField
                         control={form.control}
-                        name="includeNifty"
+                        name="checkBenchmark"
                         render={({ field }) => (
                           <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-muted/50 rounded-lg">
                             <FormControl>
@@ -794,9 +809,9 @@ export default function OrderSettings() {
                               />
                             </FormControl>
                             <div className="space-y-1 leading-none">
-                              <FormLabel>Include Nifty</FormLabel>
+                              <FormLabel>Include Benchmark</FormLabel>
                               <p className="text-sm text-muted-foreground">
-                                Include nifty in every trade to add a check before order placement
+                                Include benchmark in every trade to add a check before order placement
                               </p>
                             </div>
                           </FormItem>
