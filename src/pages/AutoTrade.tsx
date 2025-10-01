@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm, useFieldArray, UseFormReturn } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Play, Settings, RotateCcw, X, Pause, Plus, Trash2 } from "lucide-react";
+import { Play, Settings, RotateCcw, X, Pause, Plus, Edit, Save, ChevronDown, ChevronUp, Power } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../components/ui/form";
@@ -16,6 +15,11 @@ import { ApiResponse } from "../components/lib/utils";
 import { FilterApiSchema } from "./manual-testing";
 import { OrderSettingsFormData } from "./order-settings";
 import { Bucket } from "./bucket-management";
+import { Checkbox } from "../components/ui/checkbox";
+import { useCallback, useRef, useState } from "react";
+import FilterConfigurationForm from "../components/FilterConfigFormAutoTrade";
+import { timeOptions } from "../utilities/util";
+import EditableStrategy from "../components/EditStrategyFormProps";
 
 const filterConfigSchema = z.object({
   filterId: z.string().min(1, "Filter is required"),
@@ -25,36 +29,24 @@ const filterConfigSchema = z.object({
   orderSettingId: z.string().min(1, "Order setting is required"),
 });
 
-const strategySchema = z.object({
+export const strategySchema = z.object({
   _id: z.string().optional(),
   userId: z.string(),
-  strategyType: z.string().optional(),
   name: z.string().min(1, "Name is required"),
-  filterConfig: z.array(filterConfigSchema).min(1, "At least one filter configuration is required"),
-  refreshInterval: z.string().min(1, "Refresh interval is required"),
+  filterConfigs: z.array(filterConfigSchema).min(1, "At least one filter configuration is required"),
+  refreshInterval: z.number().int().min(1, "Must be at least 1 second"),
+  tradingEnabled: z.boolean(),
 });
 
-type StrategyFormData = z.infer<typeof strategySchema>;
-type FilterConfigFormData = z.infer<typeof filterConfigSchema>;
+export type FilterConfigFormData = z.infer<typeof filterConfigSchema>;
+export type StrategyFormData = z.infer<typeof strategySchema>;
 
-const timeOptions = [
-  { value: 5, label: "5 minutes" },
-  { value: 15, label: "15 minutes" },
-  { value: 30, label: "30 minutes" },
-  { value: 60, label: "1 hour" },
-  { value: 120, label: "2 hours" },
-  { value: 240, label: "4 hours" },
-  { value: 480, label: "8 hours" },
-  { value: 720, label: "12 hours" },
-  { value: 1440, label: "1 day" },
-  { value: 2880, label: "2 days" },
-];
+
 
 const defaultStrategyValues: StrategyFormData = {
   name: "",
   userId: "",
-  strategyType: "",
-  filterConfig: [
+  filterConfigs: [
     {
       filterId: "",
       bucketIds: [],
@@ -63,7 +55,8 @@ const defaultStrategyValues: StrategyFormData = {
       orderSettingId: "",
     },
   ],
-  refreshInterval: "60",
+  refreshInterval: 60,
+  tradingEnabled: false
 };
 
 export type BotDetail = {
@@ -72,6 +65,7 @@ export type BotDetail = {
   strategy_type: string;
   refresh_interval: number;
 }
+
 export interface AutoTradeRunningStatusResponse {
   status: "success";
   user_id: string;
@@ -80,12 +74,27 @@ export interface AutoTradeRunningStatusResponse {
 }
 
 export default function AutoTrade() {
-  const [showForm, setShowForm] = useState(false);
-  const [editingStrategy, setEditingStrategy] = useState<any>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
+  const [expandedStrategies, setExpandedStrategies] = useState<Set<string>>(new Set());
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user, currentTradingMode } = useAuth()
+  const { user, currentTradingMode } = useAuth();
 
+  // Create form for new strategies
+  const createForm = useForm({
+    resolver: zodResolver(strategySchema),
+    defaultValues: defaultStrategyValues,
+  });
+
+  const { fields: createFields, append: createAppend, remove: createRemove } = useFieldArray({
+    control: createForm.control,
+    name: "filterConfigs",
+  });
+
+  // Data fetching queries
+  // 🔹 Data Fetching Queries
   const { data: orderSettings, isLoading: orderSettingsLoading } = useQuery({
     queryKey: ["api/order-settings", user?.userId, currentTradingMode],
     queryFn: async () => {
@@ -101,110 +110,35 @@ export default function AutoTrade() {
     queryKey: ["api/buckets", user?.userId, user?.role, currentTradingMode],
     queryFn: async () => {
       if (!user?.userId || !user?.role || !currentTradingMode) return [];
-      const api_url = `api/buckets?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
-      const res = await apiRequest<ApiResponse<Bucket[]>>("GET", api_url);
+      const url = `api/buckets?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
+      const res = await apiRequest<ApiResponse<Bucket[]>>("GET", url);
       return res.data;
     },
-  })
+    enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
+  });
 
-  const { data: filters, isLoading: filterLoading } = useQuery<FilterApiSchema[]>({
+  const { data: filters, isLoading: filterLoading } = useQuery({
     queryKey: ["api/filters", currentTradingMode],
     queryFn: async () => {
-      const params = new URLSearchParams({
-        category: currentTradingMode,
-        code: "0"
-      });
-      const res = await apiRequest<ApiResponse<FilterApiSchema[]>>(
-        "GET",
-        `api/filters?${params.toString()}`
-      );
+      const params = new URLSearchParams({ category: currentTradingMode, code: "0" });
+      const res = await apiRequest<ApiResponse<FilterApiSchema[]>>("GET", `api/filters?${params}`);
       return res.data;
     },
     enabled: !!currentTradingMode,
-  });
-
-  const form = useForm<StrategyFormData>({
-    resolver: zodResolver(strategySchema),
-    defaultValues: defaultStrategyValues,
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "filterConfig",
-  });
-
-  const saveStrategyMutation = useMutation({
-    mutationFn: (data: StrategyFormData) => {
-      if (!user?.userId || !user?.role) throw new Error("Missing user context");
-
-      const payload = {
-        ...data,
-        userId: user.userId,
-        userRole: user.role,
-        category: currentTradingMode
-      };
-
-      if (editingStrategy && editingStrategy._id) {
-        return apiRequest("PUT", `api/auto-trade-strategies/${editingStrategy._id}`, payload);
-      } else {
-        return apiRequest("POST", "api/auto-trade-strategies", payload);
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-      setEditingStrategy(null);
-      form.reset();
-      setShowForm(false);
-      toast({
-        title: "Success",
-        description: "Strategy saved successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to save strategy",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      if (!user?.userId || !user?.role) throw new Error("Missing user context");
-
-      const url = `/api/auto-trade-strategies/${id}?userId=${user.userId}&userRole=${user.role}`;
-      return await apiRequest("DELETE", url);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-      toast({
-        title: "Success",
-        description: "Strategy deleted successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete strategy",
-        variant: "destructive",
-      });
-    },
   });
 
   const { data: strategies, isLoading: strategiesLoading } = useQuery({
     queryKey: ["api/auto-trade-strategies", user?.userId, user?.role, currentTradingMode],
     queryFn: async () => {
       if (!user?.userId || !user?.role || !currentTradingMode) return [];
-
       const url = `api/auto-trade-strategies?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
       const res = await apiRequest<ApiResponse<StrategyFormData[]>>("GET", url);
       return res.data;
     },
     enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
   });
-  
-  const { data: running_bots } = useQuery<AutoTradeRunningStatusResponse | undefined>({
+
+  const { data: running_bots } = useQuery({
     queryKey: ["api/auto-trade-running-status", user?.userId, currentTradingMode],
     queryFn: async () => {
       if (!user?.userId) return undefined;
@@ -215,56 +149,151 @@ export default function AutoTrade() {
     enabled: !!user?.userId && !!currentTradingMode,
   });
 
-  const toggleStrategyMutation = useMutation({
-    mutationFn: async (id: string) => {
-      if (!user?.userId) {
-        throw new Error("User ID not found");
-      }
-      return apiRequest("PUT", `api/auto-trade-strategies/${id}`, {
-        userId: user.userId,
-      }, undefined, currentTradingMode);
+  // 🔹 Trading Status for All Strategies
+  const { data: tradingStatus, isLoading: tradingStatusLoading } = useQuery({
+    queryKey: ["api/auto-trade-trading-status", user?.userId, currentTradingMode],
+    queryFn: async () => {
+      if (!user?.userId) return {};
+      const url = `api/auto-trade-trading-status/${user.userId}?category=${currentTradingMode}`;
+      const res = await apiRequest<ApiResponse<{ strategyId: string; tradingEnabled: boolean }[]>>("GET", url);
+
+      // Convert array → dictionary
+      return res.data.reduce((acc, item) => {
+        acc[item.strategyId] = item.tradingEnabled;
+        return acc;
+      }, {} as { [strategyId: string]: boolean });
     },
-    onSuccess: () => {
+    enabled: !!user?.userId && !!currentTradingMode,
+  });
+
+
+  // 🔹 Mutations
+  const saveStrategyMutation = useMutation({
+    mutationFn: (data: StrategyFormData & { isEdit?: boolean; strategyId?: string }) => {
+      if (!user?.userId || !user?.role) {
+        throw new Error("Missing user context");
+      }
+
+      const payload = {
+        ...data,
+        userId: user.userId,
+        userRole: user.role,
+        category: currentTradingMode,
+      };
+
+      return data.isEdit && data.strategyId
+        ? apiRequest("PUT", `api/auto-trade-strategies/${data.strategyId}`, payload)
+        : apiRequest("POST", "api/auto-trade-strategies", payload);
+    },
+
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
-      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] });
+
+      if (variables.isEdit) {
+        setEditingStrategyId(null);
+      } else {
+        createForm.reset(defaultStrategyValues);
+        setShowCreateForm(false);
+      }
+
       toast({
         title: "Success",
-        description: "Strategy status updated",
+        description: "Strategy saved successfully",
       });
     },
-    onError: () => {
+
+    onError: (error: any) => {
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to save strategy";
+
       toast({
         title: "Error",
-        description: "Failed to update strategy status",
+        description: message,
         variant: "destructive",
       });
     },
   });
 
-  const onSubmit = (data: StrategyFormData) => {
-    saveStrategyMutation.mutate(data);
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!user?.userId || !user?.role) throw new Error("Missing user context");
+      const url = `/api/auto-trade-strategies/${id}?userId=${user.userId}&userRole=${user.role}`;
+      return apiRequest("DELETE", url);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+      toast({ title: "Success", description: "Strategy deleted successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message || "Failed to delete strategy", variant: "destructive" });
+    },
+  });
+
+  const toggleStrategyMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!user?.userId) throw new Error("User ID not found");
+      return apiRequest("PUT", `api/run-auto-trade-strategies/${id}`, { userId: user.userId }, undefined, currentTradingMode);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] });
+      toast({ title: "Success", description: "Strategy status updated" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update strategy status", variant: "destructive" });
+    },
+  });
+
+  const toggleTradingMutation = useMutation({
+    mutationFn: async ({ strategyId, tradingEnabled }: { strategyId: string; tradingEnabled: boolean }) => {
+      if (!user?.userId) throw new Error("User ID not found");
+      return apiRequest("PUT", `api/auto-trade-strategies/${strategyId}/trading-enabled`, {
+        userId: user.userId,
+        tradingEnabled,
+      }, undefined, currentTradingMode);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies", user?.userId] });
+      toast({ title: "Success", description: "Trading status updated" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update trading status", variant: "destructive" });
+    },
+  });
+
+
+  // 🔹 Helpers
+  const toggleStrategyExpansion = useCallback((strategyId: string) => {
+    setExpandedStrategies(prev => {
+      const next = new Set(prev);
+      next.has(strategyId) ? next.delete(strategyId) : next.add(strategyId);
+      return next;
+    });
+  }, []);
+  const startEditing = (strategyId: string) => {
+    setEditingStrategyId(strategyId);
   };
 
-  const handleCreateClick = () => {
-    setEditingStrategy(null);
-    form.reset(defaultStrategyValues);
-    setShowForm(true);
+  const cancelEditing = () => {
+    setEditingStrategyId(null);
   };
 
-  const handleEdit = (strategy: StrategyFormData) => {
-    setEditingStrategy(strategy);
-    form.reset(strategy);
-    setShowForm(true);
-  }
+  const onCreateSubmit = useCallback((data: StrategyFormData) => {
+    saveStrategyMutation.mutate({ ...data, isEdit: false });
+  }, [saveStrategyMutation]);
 
-  const handleCancelForm = () => {
-    setShowForm(false);
-    setEditingStrategy(null);
-    form.reset();
-  };
+  const onEditSubmit = useCallback((strategyId: string, data: StrategyFormData) => {
+    console.log("editing strategy", strategyId, data)
+    saveStrategyMutation.mutate({ ...data, isEdit: true, strategyId });
+  }, [saveStrategyMutation]);
 
   const activeStrategies = strategies?.filter((s: any) => running_bots?.running_bot_ids.includes(s._id)) || [];
   const isLoading = strategiesLoading || bucketsLoading || filterLoading || orderSettingsLoading;
+
+  const formsRef = useRef<Map<string, UseFormReturn<StrategyFormData>>>(new Map());
+
 
   if (isLoading) {
     return (
@@ -278,45 +307,83 @@ export default function AutoTrade() {
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardContent >
-          <div className="flex items-center justify-between mt-8 p-4 bg-white rounded-2xl shadow-sm border border-gray-200">
-            <div>
-              <p className="text-sm text-gray-500">
-                Create Auto Trade Strategies
-              </p>
+    <div className="min-h-screen bg-gray-50 p-2">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-2">
+          {/* Mobile: Stacked layout */}
+          <div className="block sm:hidden space-y-4">
+            <div className="text-center">
+              <h1 className="text-xl font-bold text-gray-900">Auto Trade Strategies</h1>
+              <p className="text-gray-600 mt-1 text-sm">Manage your automated trading strategies</p>
             </div>
-            <div className="flex space-x-3">
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
+                <span className="text-xs font-medium">
+                  {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+
               <Button
-                onClick={handleCreateClick}
-                disabled={showForm}
-                className="flex items-center px-4 py-2"
+                onClick={() => setShowCreateForm(!showCreateForm)}
+                className="bg-gray-200 hover:bg-gray-300 flex items-center gap-2"
+                size="sm"
               >
-                <Play className="w-5 h-5 mr-2" />
-                <span className="text-sm font-medium">Create Strategy</span>
+                <Plus className="w-3 h-3" />
+                {showCreateForm ? 'Hide' : 'Create'}
               </Button>
             </div>
           </div>
 
-          {/* Strategy Configuration Form */}
-          {showForm && (
-            <Card className="mb-6">
-              <CardContent className="pt-6">
-                <h3 className="font-medium text-gray-900 mb-4">
-                  {editingStrategy ? "Edit Strategy" : "Create Auto Trade Strategy"}
-                </h3>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Desktop: Side-by-side layout */}
+          <div className="hidden sm:flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Auto Trade Strategies</h1>
+              <p className="text-gray-600 mt-1">Manage and monitor your automated trading strategies</p>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div className={`w-3 h-3 rounded-full ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
+                <span className="text-sm font-medium">
+                  {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'System Active' : 'System Inactive'}
+                </span>
+              </div>
+
+              <Button
+                onClick={() => setShowCreateForm(!showCreateForm)}
+                className="bg-gray-200 hover:bg-gray-300 flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                {showCreateForm ? 'Hide Form' : 'Create Strategy'}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Create Strategy Form */}
+        {showCreateForm && (
+          <Card className="shadow-lg border-0">
+            <CardContent className="p-2">
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Create New Strategy</h2>
+                <p className="text-gray-600">Configure your automated trading strategy</p>
+              </div>
+
+              <Form {...createForm}>
+                <form onSubmit={createForm.handleSubmit(onCreateSubmit)} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Strategy Name</FormLabel>
+                          <FormLabel className="text-base font-medium">Strategy Name</FormLabel>
                           <FormControl>
                             <input
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                               placeholder="e.g., Crypto Momentum Strategy"
                               {...field}
                             />
@@ -327,14 +394,18 @@ export default function AutoTrade() {
                     />
 
                     <FormField
-                      control={form.control}
+                      control={createForm.control}
                       name="refreshInterval"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Refresh Interval</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                          <FormLabel className="text-base font-medium">Refresh Interval</FormLabel>
+                          <Select value={field.value?.toString()}
+                            onValueChange={(val) => {
+                              const numValue = val ? parseInt(val) : undefined;
+                              field.onChange(numValue);
+                            }}>
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="h-12">
                                 <SelectValue placeholder="Choose refresh interval" />
                               </SelectTrigger>
                             </FormControl>
@@ -350,375 +421,419 @@ export default function AutoTrade() {
                       )}
                     />
 
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <FormLabel>Filter Configurations</FormLabel>
-                        <Button 
-                          type="button" 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => append({
-                            filterId: "",
-                            bucketIds: [],
-                            timeInMinutes: 60,
-                            autoCutoffEnabled: false,
-                            orderSettingId: "",
-                          })}
-                        >
-                          <Plus className="w-4 h-4 mr-1" /> Add Filter
-                        </Button>
-                      </div>
 
-                      {fields.map((field, index) => (
-                        <Card key={field.id} className="p-4 relative">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="absolute top-2 right-2"
-                            onClick={() => remove(index)}
-                          >
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                          </Button>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField
-                              control={form.control}
-                              name={`filterConfig.${index}.filterId`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Filter</FormLabel>
-                                  <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                      <SelectTrigger>
-                                        <SelectValue placeholder="Select filter" />
-                                      </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                      {filters
-                                        ?.slice()
-                                        .sort((a, b) => a.function_name.localeCompare(b.function_name))
-                                        .map((filter: any) => (
-                                          <SelectItem key={filter.id} value={filter.id.toString()}>
-                                            {filter.function_name}
-                                          </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
+                    <FormField
+                      control={createForm.control} // or editForm.control for edit
+                      name="tradingEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 mt-4">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
                             />
+                          </FormControl>
+                          <FormLabel className="font-normal">Enable Trading</FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                            <FormField
-                              control={form.control}
-                              name={`filterConfig.${index}.orderSettingId`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Order Setting</FormLabel>
-                                  <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                      <SelectTrigger>
-                                        <SelectValue placeholder="Choose setting" />
-                                      </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                      {orderSettings?.map((setting: any) => (
-                                        <SelectItem key={setting.id} value={setting.id.toString()}>
-                                          {setting.name}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
+                  <FilterConfigurationForm
+                    form={createForm}
+                    fields={createFields}
+                    append={createAppend}
+                    remove={createRemove}
+                    buckets={buckets}
+                    orderSettings={orderSettings}
+                    filters={filters}
+                  />
 
-                            <FormField
-                              control={form.control}
-                              name={`filterConfig.${index}.timeInMinutes`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Cutoff Time</FormLabel>
-                                  <Select 
-                                    onValueChange={(value) => field.onChange(parseInt(value))} 
-                                    value={field.value.toString()}
-                                  >
-                                    <FormControl>
-                                      <SelectTrigger>
-                                        <SelectValue placeholder="Select cutoff time" />
-                                      </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                      {timeOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value.toString()}>
-                                          {option.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
+                  <div className="flex gap-3 pt-4">
+                    <Button
+                      type="submit"
+                      disabled={saveStrategyMutation.isPending}
+                      className="bg-green-600 hover:bg-green-700 flex items-center gap-2"
+                    >
+                      <Save className="w-4 h-4" />
+                      Create Strategy
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowCreateForm(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )}
 
-                            <FormField
-                              control={form.control}
-                              name={`filterConfig.${index}.bucketIds`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Buckets</FormLabel>
-                                  <div className="h-32 overflow-y-auto border rounded-md p-2 space-y-1">
-                                    {buckets
-                                      ?.slice()
-                                      .sort((a, b) => a.name.localeCompare(b.name))
-                                      .map((bucket: any) => (
-                                        <FormControl key={bucket._id}>
-                                          <div className="flex items-center gap-2">
-                                            <input
-                                              type="checkbox"
-                                              id={`bucket_${bucket._id}`}
-                                              value={bucket._id}
-                                              checked={field.value?.includes(bucket._id.toString())}
-                                              onChange={(e) => {
-                                                const checked = e.target.checked;
-                                                const value = bucket._id.toString();
-                                                if (checked) {
-                                                  field.onChange([...(field.value || []), value]);
-                                                } else {
-                                                  field.onChange((field.value || []).filter((v: string) => v !== value));
-                                                }
-                                              }}
-                                            />
-                                            <label htmlFor={`bucket-$-${bucket._id}`} className="text-sm">
-                                              {bucket.name}
-                                            </label>
-                                          </div>
-                                        </FormControl>
-                                      ))}
-                                  </div>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
+        {/* Strategies List */}
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900">Your Strategies</h2>
 
-                            <FormField
-                              control={form.control}
-                              name={`filterConfig.${index}.autoCutoffEnabled`}
-                              render={({ field }) => (
-                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                                  <FormControl>
-                                    <input
-                                      type="checkbox"
-                                      checked={field.value}
-                                      onChange={field.onChange}
-                                      className="w-4 h-4"
-                                    />
-                                  </FormControl>
-                                  <FormLabel className="mt-0">Enable Auto Cutoff</FormLabel>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
+          {strategies && strategies.length > 0 ? (
+            strategies.map((strategy) => {
+              if (!strategy || !strategy._id) return null;
 
-                    <div className="flex space-x-3">
-                      <Button
-                        type="submit"
-                        disabled={saveStrategyMutation.isPending}
-                      >
-                        {editingStrategy ? "Update Strategy" : "Create Strategy"}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={handleCancelForm}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          )}
-        </CardContent>
-      </Card>
+              const isRunning = running_bots?.running_bot_ids?.includes(strategy._id);
+              const isEditing = editingStrategyId === strategy._id;
+              const isExpanded = expandedStrategies.has(strategy._id);
 
-      {/* Active Strategies and Live Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardContent className="pt-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Active Strategies</h3>
+              if (isEditing) {
+                return (
+                  <EditableStrategy
+                    key={strategy._id}
+                    strategy={strategy}
+                    onSave={onEditSubmit}
+                    onCancel={cancelEditing}
+                    buckets={buckets}
+                    orderSettings={orderSettings}
+                    filters={filters}
+                    saveStrategyMutation={saveStrategyMutation}
+                  />
+                );
+              }
 
-            <div className="space-y-4">
-              {strategies && strategies.length > 0 ? (
-                strategies.map((strategy) => {
-                  if (!strategy || !strategy._id) return null;
-                  const id = strategy._id;
-                  const isRunning = id !== undefined && running_bots?.running_bot_ids?.includes(strategy._id);
-                  
-                  return (
-                    <Card key={strategy._id} className="border border-gray-200">
-                      <CardContent className="pt-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center space-x-3">
-                            <h4 className="font-medium text-gray-900">{strategy.name}</h4>
-                            <Badge variant={isRunning ? "default" : "outline"}>
+
+
+              // Default card view (not editing)
+              return (
+                <Card key={strategy._id} className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardContent className="p-2">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      {/* Left side - Strategy info with inline trading toggle on mobile */}
+                      <div className="flex items-center justify-between sm:block">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 truncate sm:text-lg">
+                            {strategy.name}
+                          </h3>
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className="text-xs text-gray-600 sm:text-sm">
+                              {strategy.refreshInterval}s
+                            </span>
+                            <Badge
+                              variant={isRunning ? "default" : "secondary"}
+                              className={`text-xs ${isRunning ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
+                                }`}
+                            >
                               {isRunning ? "Running" : "Stopped"}
                             </Badge>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Button variant="ghost" size="sm" onClick={() => handleEdit(strategy)}>
-                              <Settings className="w-4 h-4" />
-                            </Button>
 
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => toggleStrategyMutation.mutate(id)}
-                            >
-                              {isRunning ? (
-                                <Pause className="w-4 h-4 text-warning" />
-                              ) : (
-                                <Play className="w-4 h-4 text-success" />
-                              )}
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={async () => {
-                                if (isRunning) {
-                                  await new Promise<void>((resolve, reject) => {
-                                    toggleStrategyMutation.mutate(id, {
-                                      onSuccess: () => resolve(),
-                                      onError: () => reject(),
-                                    });
+                            {/* Mobile trading toggle */}
+                            <div className="flex items-center gap-1 sm:hidden">
+                              <span className="text-xs text-gray-600">Trade:</span>
+                              <Checkbox
+                                checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
+                                onCheckedChange={(checked) => {
+                                  toggleTradingMutation.mutate({
+                                    strategyId: strategy._id!,
+                                    tradingEnabled: checked === true,
                                   });
-                                }
-                                deleteMutation.mutate(id);
-                              }}
-                              disabled={deleteMutation.isPending}
-                            >
-                              <X className="w-4 h-4 text-red-500" />
-                            </Button>
+                                }}
+                                className="scale-75"
+                              />
+                            </div>
                           </div>
                         </div>
+                      </div>
 
-                        <div className="mb-2">
-                          <p className="text-gray-500 text-sm">Refresh Interval: {strategy.refreshInterval}s</p>
+                      {/* Right side - Actions */}
+                      <div className="flex items-center justify-between sm:gap-4">
+                        {/* Desktop trading toggle */}
+                        <div className="hidden sm:flex items-center gap-2">
+                          <span className="text-sm text-gray-600">Trading:</span>
+                          <Checkbox
+                            checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
+                            onCheckedChange={(checked) => {
+                              toggleTradingMutation.mutate({
+                                strategyId: strategy._id!,
+                                tradingEnabled: checked === true,
+                              });
+                            }}
+                          />
                         </div>
 
-                        <div className="space-y-3">
-                          <p className="text-gray-500 text-sm font-medium">Filter Configurations:</p>
-                          {strategy.filterConfig.map((config, index) => {
-                            const filter = filters?.find(f => f.id === config.filterId);
-                            const orderSetting = orderSettings?.find(o => o.id === config.orderSettingId);
-                            const selectedBuckets = buckets?.filter(b => config.bucketIds.includes(b._id));
-                            
+                        {/* Action buttons with tooltips */}
+                        <div className="flex items-center gap-1 sm:gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleStrategyExpansion(strategy._id!)}
+                            className="h-8 w-8 p-0 sm:h-9 sm:w-9"
+                            title="Toggle details"
+                          >
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEditing(strategy._id ?? "")}
+                            className="h-8 w-8 p-0 sm:h-9 sm:w-9"
+                            title="Edit"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleStrategyMutation.mutate(strategy._id!)}
+                            className="h-8 w-8 p-0 sm:h-9 sm:w-9"
+                            disabled={toggleStrategyMutation.isPending}
+                            title={isRunning ? "Pause" : "Start"}
+                          >
+                            {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              if (isRunning) {
+                                await toggleStrategyMutation.mutateAsync(strategy._id!);
+                              }
+                              deleteMutation.mutate(strategy._id!);
+                            }}
+                            disabled={deleteMutation.isPending}
+                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 sm:h-9 sm:w-9"
+                            title="Delete"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="mt-4 pt-4 border-t border-gray-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-medium text-gray-900 text-sm">Filter Configurations</h4>
+                          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                            {strategy.filterConfigs.length} filter(s)
+                          </span>
+                        </div>
+
+                        <div className="space-y-2">
+                          {strategy.filterConfigs.map((config, index) => {
+                            const filter = filters?.find((f) => f.id === config.filterId);
+                            const orderSetting = orderSettings?.find((o) => o.id === config.orderSettingId);
+                            const selectedBuckets = buckets?.filter((b) => config.bucketIds.includes(b._id));
+                            const timeLabel =
+                              timeOptions.find((opt) => opt.value === config.timeInMinutes)?.label ||
+                              `${config.timeInMinutes}m`;
+
                             return (
-                              <div key={index} className="pl-4 border-l-2 border-gray-200">
-                                <p className="font-medium text-sm">{filter?.function_name || "Unknown Filter"}</p>
-                                <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mt-1">
-                                  <div>
-                                    <span className="text-gray-500">Buckets: </span>
-                                    {selectedBuckets?.map(b => b.name).join(", ") || "-"}
-                                  </div>
-                                  <div>
-                                    <span className="text-gray-500">Order Setting: </span>
-                                    {orderSetting?.name || "-"}
-                                  </div>
-                                  <div>
-                                    <span className="text-gray-500">Cutoff Time: </span>
-                                    {timeOptions.find(t => t.value === config.timeInMinutes)?.label || `${config.timeInMinutes} min`}
-                                  </div>
-                                  <div>
-                                    <span className="text-gray-500">Auto Cutoff: </span>
-                                    {config.autoCutoffEnabled ? "Enabled" : "Disabled"}
-                                  </div>
+                              <div
+                                key={index}
+                                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2 border border-gray-200 rounded-md bg-gray-50"
+                              >
+                                {/* Left side: Index + Filter name */}
+                                <div className="flex items-center gap-2 min-w-[150px]">
+                                  <span className="text-xs font-medium text-gray-500 bg-white px-2 py-0.5 rounded border">
+                                    #{index + 1}
+                                  </span>
+                                  <span className="text-sm font-medium text-gray-900 truncate">
+                                    {filter?.function_name || "Unknown Filter"}
+                                  </span>
+                                  <Badge
+                                    variant={config.autoCutoffEnabled ? "default" : "secondary"}
+                                    className="text-xs scale-90"
+                                  >
+                                    {config.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
+                                  </Badge>
                                 </div>
+
+                                {/* Middle: order setting + cutoff */}
+                                <div className="flex flex-wrap gap-3 text-xs text-gray-700">
+                                  <span>
+                                    <span className="font-medium">Setting:</span>{" "}
+                                    {orderSetting?.name || "—"}
+                                  </span>
+                                  <span>
+                                    <span className="font-medium">Cutoff:</span> {timeLabel}
+                                  </span>
+                                </div>
+
+                                {/* Right side: Buckets */}
+                                {selectedBuckets && selectedBuckets.length > 0 && (
+                                  <div className="flex items-center gap-1 flex-wrap text-xs">
+                                    <span className="font-medium text-gray-600">Buckets:</span>
+                                    {selectedBuckets.slice(0, 3).map((bucket) => (
+                                      <span
+                                        key={bucket._id}
+                                        className="inline-block bg-white border border-gray-300 rounded px-2 py-0.5 truncate max-w-[100px]"
+                                        title={bucket.name}
+                                      >
+                                        {bucket.name}
+                                      </span>
+                                    ))}
+                                    {selectedBuckets.length > 3 && (
+                                      <span className="text-gray-500">+{selectedBuckets.length - 3}</span>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
                         </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })
-              ) : (
-                <p className="text-gray-500 text-center py-8">No strategies created yet.</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })
+          ) : (
+            <Card className="text-center py-12">
+              <CardContent>
+                <div className="text-gray-500">
+                  <Settings className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                  <h3 className="text-lg font-medium mb-2">No strategies created yet</h3>
+                  <p className="text-gray-400 mb-6">Create your first automated trading strategy to get started</p>
+                  <Button onClick={() => setShowCreateForm(true)} className="bg-gray-300 hover:bg-gray-400">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Your First Strategy
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
-        <Card>
-          <CardContent className="pt-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Live Status</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-success rounded-full animate-pulse"></div>
-                  <span className="text-gray-700">System Status</span>
+        {/* System Status and Emergency Controls */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Live Status */}
+          <Card className="shadow-md">
+            <CardContent className="p-2">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Live Status</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-3 h-3 rounded-full ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
+                    <div>
+                      <p className="font-medium text-gray-900">System Status</p>
+                      <p className="text-sm text-gray-600">
+                        {running_bots?.running_bot_ids?.length || 0} active strategies
+                      </p>
+                    </div>
+                  </div>
+                  <Badge
+                    className={`px-3 py-1 ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
+                      ? "bg-green-100 text-green-800 border-green-200"
+                      : "bg-red-100 text-red-800 border-red-200"
+                      }`}
+                  >
+                    {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
+                      ? "Active"
+                      : "Inactive"}
+                  </Badge>
                 </div>
 
-                <Badge
-                  className={`text-white ${running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
-                    ? "bg-green-600"
-                    : "bg-red-600"
-                    }`}
-                >
-                  {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0
-                    ? "Running"
-                    : "Stopped"}
-                </Badge>
+                {running_bots?.details && running_bots.details.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-gray-900 text-sm">Running Strategies:</h4>
+                    {running_bots.details.map((bot) => (
+                      <div key={bot.bot_id} className="flex items-center justify-between p-3 bg-white rounded border">
+                        <span className="text-sm font-medium text-gray-900">{bot.name}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-gray-500">{bot.refresh_interval}s</span>
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          {/* Emergency Controls */}
+          <Card className="shadow-md border-red-200 bg-red-50">
+            <CardContent className="p-6">
+              <h3 className="text-lg font-semibold text-red-900 mb-4 flex items-center gap-2">
+                <Power className="w-5 h-5" />
+                Emergency Controls
+              </h3>
+              <div className="space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full border-orange-300 text-orange-700 hover:bg-orange-100 hover:border-orange-400 flex items-center gap-2"
+                  onClick={() => {
+                    activeStrategies.forEach((strategy) => {
+                      if (strategy._id) {
+                        toggleStrategyMutation.mutate(strategy._id);
+                      }
+                    });
+                    toast({
+                      title: "All Strategies Paused",
+                      description: "You can restart them individually",
+                    });
+                  }}
+                  disabled={activeStrategies.length === 0}
+                >
+                  <Pause className="w-4 h-4" />
+                  Pause All Strategies
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="w-full border-gray-400 text-gray-700 hover:bg-gray-100 hover:border-gray-500 flex items-center gap-2"
+                  onClick={() => {
+                    toast({
+                      title: "Position Closure",
+                      description: "All open positions will be closed",
+                    });
+                  }}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Close All Positions
+                </Button>
+
+                <div className="text-xs text-red-600 mt-2 p-2 bg-red-100 rounded border border-red-200">
+                  <strong>Warning:</strong> Use emergency controls only when necessary. These actions cannot be undone.
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-2xl font-bold text-blue-700">{strategies?.length || 0}</div>
+              <div className="text-sm text-blue-600">Total Strategies</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-2xl font-bold text-green-700">{running_bots?.running_bot_ids?.length || 0}</div>
+              <div className="text-sm text-green-600">Active Strategies</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-2xl font-bold text-purple-700">{filters?.length || 0}</div>
+              <div className="text-sm text-purple-600">Available Filters</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200">
+            <CardContent className="p-4 text-center">
+              <div className="text-2xl font-bold text-orange-700">{buckets?.length || 0}</div>
+              <div className="text-sm text-orange-600">Available Buckets</div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
-
-      <Card className="bg-red-50 border-red-200">
-        <CardContent className="pt-6">
-          <h3 className="text-lg font-semibold text-error mb-4">Emergency Controls</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Button
-              variant="outline"
-              className="border-warning text-warning hover:bg-warning hover:text-gray-700"
-              onClick={() => {
-                activeStrategies.forEach((strategy) => {
-                  if (strategy._id) {
-                    toggleStrategyMutation.mutate(strategy._id);
-                  }
-                });
-
-                toast({
-                  title: "All Strategies Paused",
-                  description: "You can restart them individually",
-                });
-              }}
-              disabled={activeStrategies.length === 0}
-            >
-              <Pause className="w-4 h-4 mr-2" />
-              Pause Execution
-            </Button>
-            <Button
-              variant="outline"
-              className="border-gray-600 text-gray-600 hover:bg-gray-600 hover:text-white"
-              onClick={() => {
-                toast({
-                  title: "Position Closure",
-                  description: "All open positions will be closed",
-                });
-              }}
-            >
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Close All Positions
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

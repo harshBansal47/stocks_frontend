@@ -3,10 +3,10 @@ export const IsNull = (value) => {
         return true;
     }
 
-    if (value == "undefined" || value === "null") {
+    if (value === "undefined" || value === "null") {
         return true;
     }
-    if (value == "" || value == " ") {
+    if (value === "" || value === " ") {
         return true;
     }
     return false;
@@ -37,5 +37,15 @@ export function convertDate(dateStr) {
 
 
 
-
-
+export const timeOptions = [
+  { value: 5, label: "5 minutes" },
+  { value: 15, label: "15 minutes" },
+  { value: 30, label: "30 minutes" },
+  { value: 60, label: "1 hour" },
+  { value: 120, label: "2 hours" },
+  { value: 240, label: "4 hours" },
+  { value: 480, label: "8 hours" },
+  { value: 720, label: "12 hours" },
+  { value: 1440, label: "1 day" },
+  { value: 2880, label: "2 days" },
+];
