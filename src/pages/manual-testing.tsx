@@ -56,6 +56,7 @@ const FilterApiSchema = z.object({
     id: z.string().optional(),
     function_code: z.string().min(1, "Code is required"),
     variables: z.array(z.string()),
+    type:z.string(),
     function_name: z.string().min(1, "Function name is required"),
     category: z.enum(["stocks", "crypto"]),
     isActive: z.boolean(),

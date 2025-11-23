@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Checkbox } from "./ui/checkbox";
 import { Button } from "./ui/button";
 import { timeOptions } from "../utilities/util";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Check } from "lucide-react";
 
 type FilterConfigurationFormProps = {
   form: UseFormReturn<StrategyFormData>;
@@ -35,64 +37,125 @@ function FilterConfigurationForm({
           `filterConfigs.${index}.${name}` as const;
 
         return (
+
           <div
             key={field.id}
-            className="grid grid-cols-1 md:grid-cols-5 items-center gap-3 p-3 border rounded-lg bg-gray-50"
+            className="grid grid-cols-1 md:grid-cols-[1.2fr_1.8fr_1.2fr_0.8fr_1.8fr_auto] items-center gap-3 p-3 border rounded-lg bg-gray-50"
           >
             {/* Filter ID */}
             <FormField
-              control={form.control}
-              name={fieldName("filterId")}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">Filter</FormLabel>
-                  <FormControl>
-                    <Select value={String(field.value)} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder="Filter" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {filters?.map((filter) => (
-                          <SelectItem key={filter.id ?? ""} value={filter.id ?? ""}>
-                            {filter.function_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+  control={form.control}
+  name={fieldName("filterId")}
+  render={({ field }) => (
+    <FormItem>
+      <FormLabel className="text-xs">Filter</FormLabel>
+      <FormControl>
+        <Select value={String(field.value)} onValueChange={field.onChange}>
+          <SelectTrigger className="h-9">
+            <SelectValue placeholder="Select a filter" />
+          </SelectTrigger>
+          <SelectContent>
+            {["BUY", "SELL", "EXIT"].map((type) => {
+              const typeFilters = filters?.filter(f => f.type === type) || [];
+              
+              if (typeFilters.length === 0) return null;
+              
+              return (
+                <div key={type}>
+                  <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+                    {type} Filters
+                  </div>
+                  {typeFilters
+                    .sort((a, b) => a.function_name.localeCompare(b.function_name))
+                    .map((filter) => (
+                      <SelectItem 
+                        key={filter.id ?? ""} 
+                        value={filter.id ?? ""}
+                        className="pl-6"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span>{filter.function_name}</span>
+                          <span className="text-xs text-gray-500">
+                            ({filter.category})
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                </div>
+              );
+            })}
+            {!filters || filters.length === 0 ? (
+              <div className="px-2 py-6 text-center text-sm text-gray-500">
+                No filters available
+              </div>
+            ) : null}
+          </SelectContent>
+        </Select>
+      </FormControl>
+      <FormMessage />
+    </FormItem>
+  )}
+/>
 
             {/* Buckets */}
             <FormField
               control={form.control}
               name={fieldName("bucketIds")}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">Buckets</FormLabel>
-                  <div className="flex flex-wrap gap-1">
-                    {buckets?.map((bucket) => (
-                      <label key={bucket._id} className="flex items-center gap-1 text-xs">
-                        <Checkbox
-                          checked={(field.value as string[]).includes(bucket._id)}
-                          onCheckedChange={(checked) => {
-                            const value = field.value as string[];
-                            if (checked) {
-                              field.onChange([...value, bucket._id]);
-                            } else {
-                              field.onChange(value.filter((id) => id !== bucket._id));
-                            }
-                          }}
-                        />
-                        {bucket.name}
-                      </label>
-                    ))}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const selectedBuckets = (field.value as string[]) || [];
+
+                return (
+                  <FormItem>
+                    <FormLabel className="text-xs">Buckets</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-between h-9 bg-white border border-gray-200 hover:border-purple-300 rounded-lg"
+                        >
+                          <span className="text-left text-xs truncate">
+                            {selectedBuckets.length > 0
+                              ? buckets
+                                ?.filter((b) => selectedBuckets.includes(b._id))
+                                .map((b) => b.name)
+                                .join(", ") || "Select Buckets"
+                              : "Select Buckets"}
+                          </span>
+                          <Check className="ml-2 h-4 w-4 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+
+                      <PopoverContent className="w-full p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                        <div className="space-y-2">
+                          {buckets?.map((bucket) => {
+                            const checked = selectedBuckets.includes(bucket._id);
+                            return (
+                              <div
+                                key={bucket._id}
+                                className="flex items-center space-x-3 p-2 rounded-lg hover:bg-purple-50 cursor-pointer border border-transparent hover:border-purple-200 transition-all"
+                                onClick={() => {
+                                  if (checked) {
+                                    field.onChange(selectedBuckets.filter((id) => id !== bucket._id));
+                                  } else {
+                                    field.onChange([...selectedBuckets, bucket._id]);
+                                  }
+                                }}
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  className="data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500"
+                                />
+                                <span className="font-medium text-gray-700 text-xs">{bucket.name}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             {/* Order Setting */}
@@ -101,7 +164,7 @@ function FilterConfigurationForm({
               name={fieldName("orderSettingId")}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs">Order</FormLabel>
+                  <FormLabel className="text-xs">Order Settings </FormLabel>
                   <FormControl>
                     <Select value={String(field.value)} onValueChange={field.onChange}>
                       <SelectTrigger className="h-9">
@@ -130,7 +193,7 @@ function FilterConfigurationForm({
                   <FormLabel className="text-xs">Time</FormLabel>
                   <Select
                     onValueChange={(value) => field.onChange(parseInt(value))}
-                    value={field.value.toString()}
+                    value={field.value?.toString()}
                   >
                     <FormControl>
                       <SelectTrigger className="h-9">
@@ -150,30 +213,78 @@ function FilterConfigurationForm({
               )}
             />
 
-            {/* AutoCutoff + Remove */}
-            <div className="flex items-center justify-between gap-2">
-              <FormField
-                control={form.control}
-                name={fieldName("autoCutoffEnabled")}
-                render={({ field }) => (
-                  <label className="flex items-center gap-1 text-xs">
-                    <Checkbox
-                      checked={field.value as boolean}
-                      onCheckedChange={field.onChange}
-                    />
-                    AutoCutoff
-                  </label>
-                )}
-              />
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => remove(index)}
-              >
-                ✕
-              </Button>
-            </div>
+            {/* Exit Filters */}
+            <FormField
+              control={form.control}
+              name={fieldName("exitFilterIds")}
+              render={({ field }) => {
+                const selectedExitFilters = (field.value as string[]) || [];
+
+                return (
+                  <FormItem>
+                    <FormLabel className="text-xs">Exit Filters</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-between h-9 bg-white border border-gray-200 hover:border-purple-300 rounded-lg"
+                        >
+                          <span className="text-left text-xs truncate">
+                            {selectedExitFilters.length > 0
+                              ? filters?.filter(f=>f.type=="EXIT")
+                                ?.filter((f) => selectedExitFilters.includes(f.id ?? ""))
+                                .map((f) => f.function_name)
+                                .join(", ") || "Select Exit Filters"
+                              : "Select Exit Filters"}
+                          </span>
+                          <Check className="ml-2 h-4 w-4 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+
+                      <PopoverContent className="w-full p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                        <div className="space-y-2">
+                          {filters?.filter(f=>f.type=="EXIT")?.map((filter) => {
+                            const checked = selectedExitFilters.includes(filter.id ?? "");
+                            return (
+                              <div
+                                key={filter.id}
+                                className="flex items-center space-x-3 p-2 rounded-lg hover:bg-purple-50 cursor-pointer border border-transparent hover:border-purple-200 transition-all"
+                                onClick={() => {
+                                  if (checked) {
+                                    field.onChange(selectedExitFilters.filter((id) => id !== filter.id));
+                                  } else {
+                                    field.onChange([...selectedExitFilters, filter.id ?? ""]);
+                                  }
+                                }}
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  className="data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500"
+                                />
+                                <span className="font-medium text-gray-700 text-xs">{filter.function_name}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
+            />
+
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="md:w-8 md:h-8 w-full flex items-center justify-center text-xs md:text-base"
+              onClick={() => remove(index)}
+            >
+              <span className="hidden md:inline">✕</span>
+              <span className="md:hidden text-xs font-medium">Remove</span>
+            </Button>
+
           </div>
         );
       })}
@@ -186,8 +297,8 @@ function FilterConfigurationForm({
             filterId: "",
             bucketIds: [],
             timeInMinutes: 60,
-            autoCutoffEnabled: false,
             orderSettingId: "",
+            exitFilterIds: [],
           })
         }
         className="w-full"

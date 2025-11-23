@@ -25,8 +25,8 @@ const filterConfigSchema = z.object({
   filterId: z.string().min(1, "Filter is required"),
   bucketIds: z.array(z.string()).min(1, "At least one bucket is required"),
   timeInMinutes: z.number().min(5).max(2880),
-  autoCutoffEnabled: z.boolean(),
   orderSettingId: z.string().min(1, "Order setting is required"),
+  exitFilterIds: z.array(z.string()).optional(),
 });
 
 export const strategySchema = z.object({
@@ -36,6 +36,7 @@ export const strategySchema = z.object({
   filterConfigs: z.array(filterConfigSchema).min(1, "At least one filter configuration is required"),
   refreshInterval: z.number().int().min(1, "Must be at least 1 second"),
   tradingEnabled: z.boolean(),
+  autoCutoffEnabled: z.boolean()
 });
 
 export type FilterConfigFormData = z.infer<typeof filterConfigSchema>;
@@ -51,12 +52,13 @@ const defaultStrategyValues: StrategyFormData = {
       filterId: "",
       bucketIds: [],
       timeInMinutes: 60,
-      autoCutoffEnabled: false,
       orderSettingId: "",
+      exitFilterIds: [],
     },
   ],
   refreshInterval: 60,
-  tradingEnabled: false
+  tradingEnabled: false,
+  autoCutoffEnabled: false,
 };
 
 export type BotDetail = {
@@ -239,7 +241,6 @@ export default function AutoTrade() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
       queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] });
-      toast({ title: "Success", description: "Strategy status updated" });
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to update strategy status", variant: "destructive" });
@@ -441,6 +442,21 @@ export default function AutoTrade() {
                     />
                   </div>
 
+                  <FormField
+                    control={createForm.control}
+                    name="autoCutoffEnabled"
+                    render={({ field }) => (
+                      <label className="flex flex-row items-center space-x-3 mt-4">
+                        <Checkbox
+                          checked={field.value as boolean}
+                          onCheckedChange={field.onChange}
+                        />
+                        <FormLabel className="font-normal">Auto Cutoff</FormLabel>
+                        <FormMessage />
+                      </label>
+                    )}
+                  />
+
                   <FilterConfigurationForm
                     form={createForm}
                     fields={createFields}
@@ -546,6 +562,13 @@ export default function AutoTrade() {
 
                       {/* Right side - Actions */}
                       <div className="flex items-center justify-between sm:gap-4">
+
+                        <Badge
+                          variant={strategy.autoCutoffEnabled ? "default" : "secondary"}
+                          className="text-xs scale-90"
+                        >
+                          {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
+                        </Badge>
                         {/* Desktop trading toggle */}
                         <div className="hidden sm:flex items-center gap-2">
                           <span className="text-sm text-gray-600">Trading:</span>
@@ -642,12 +665,7 @@ export default function AutoTrade() {
                                   <span className="text-sm font-medium text-gray-900 truncate">
                                     {filter?.function_name || "Unknown Filter"}
                                   </span>
-                                  <Badge
-                                    variant={config.autoCutoffEnabled ? "default" : "secondary"}
-                                    className="text-xs scale-90"
-                                  >
-                                    {config.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
-                                  </Badge>
+
                                 </div>
 
                                 {/* Middle: order setting + cutoff */}

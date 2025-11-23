@@ -170,7 +170,20 @@ function EditStrategyCard({
                 )}
               />
             </div>
-
+            <FormField
+              control={editForm.control}
+              name="autoCutoffEnabled"
+              render={({ field }) => (
+                <label className="flex flex-row items-center space-x-3 mt-4">
+                  <Checkbox
+                    checked={field.value as boolean}
+                    onCheckedChange={field.onChange}
+                  />
+                  <FormLabel className="font-normal">Auto Cutoff</FormLabel>
+                  <FormMessage />
+                </label>
+              )}
+            />
 
             <FilterConfigurationForm
               form={editForm}

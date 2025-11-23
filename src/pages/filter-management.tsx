@@ -24,6 +24,7 @@ const FilterApiSchema = z.object({
   variables: z.array(z.string()),
   function_name: z.string(),
   category: z.enum(["stocks", "crypto"]),
+  type: z.enum(["BUY", "SELL","EXIT"]),
   isActive: z.boolean(),
 });
 type FilterApiSchema = z.infer<typeof FilterApiSchema>;
@@ -33,6 +34,7 @@ export default function FilterManagement() {
   const [variableSuggestions, setVariableSuggestions] = useState<string[]>([]);
   const [codeInput, setCodeInput] = useState<string>("");
   const [editingFilter, setEditingFilter] = useState<FilterApiSchema | null>(null);
+  const [activeTab, setActiveTab] = useState<"BUY" | "SELL" | "EXIT">("BUY");
   const editorRef = useRef<any>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -226,7 +228,8 @@ export default function FilterManagement() {
             <div className="w-full h-[400px] border rounded-md overflow-hidden">
               <Editor
                 height="100%"
-                defaultLanguage="python"
+                // defaultLanguage="python"
+                language="python"
                 theme="light"
                 value={codeInput}
                 onChange={(value) => setCodeInput(value || "")}
@@ -270,50 +273,94 @@ export default function FilterManagement() {
 
       {/* Filter List */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Existing Filters</h3>
-        {filters?.length ? (
-          [...filters]
-            .sort((a, b) => a.function_name.localeCompare(b.function_name))
-            .map(filter => (
-              <Card key={filter.id}>
-                <CardContent className="pt-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div
-                      onClick={() => toggleExpand(filter.id!)}
-                      className="cursor-pointer space-x-2 flex items-center"
-                    >
-                      <h4 className="font-medium">{filter.function_name}</h4>
-                      <Badge variant="secondary">{filter.category}</Badge>
-                      {/* <Badge variant={filter.isActive ? "default" : "outline"}>
-                        {filter.isActive ? "Active" : "Inactive"}
-                      </Badge> */}
-                    </div>
-                    <div className="flex space-x-2">
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(filter)}>
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteFilter(filter.id!)}
-                        disabled={isDeleting}
-                      >
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
-                    </div>
-                  </div>
-                  {expandedFilterIds.has(filter.id!) && (
-                    <div className="bg-gray-100 p-3 rounded text-sm font-mono whitespace-pre-wrap">
-                      {filter.function_code}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))
-        ) : (
-          <p className="text-gray-500 text-center py-4">No filters created yet.</p>
-        )}
-      </div>
+  <h3 className="text-lg font-semibold">Existing Filters</h3>
+  
+  {/* Tabs */}
+  <div className="flex gap-2 border-b overflow-x-auto">
+    {["BUY", "SELL", "EXIT"].map((tab) => {
+      const count = filters?.filter(f => f.type === tab).length || 0;
+      return (
+        <button
+          key={tab}
+          onClick={() => setActiveTab(tab as "BUY" | "SELL" | "EXIT")}
+          className={`px-4 py-2 font-medium whitespace-nowrap transition-colors ${
+            activeTab === tab
+              ? "border-b-2 border-blue-500 text-blue-600"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          {tab}
+          {count > 0 && (
+            <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-gray-200">
+              {count}
+            </span>
+          )}
+        </button>
+      );
+    })}
+  </div>
+
+  {/* Filtered Content */}
+  <div className="space-y-3">
+    {(() => {
+      const filteredItems = filters
+        ?.filter(f => f.type === activeTab)
+        .sort((a, b) => a.function_name.localeCompare(b.function_name)) || [];
+
+      if (filteredItems.length === 0) {
+        return (
+          <p className="text-gray-500 text-center py-8">
+            No {activeTab} filters created yet.
+          </p>
+        );
+      }
+
+      return filteredItems.map(filter => (
+        <Card key={filter.id}>
+          <CardContent className="pt-4 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div
+                onClick={() => toggleExpand(filter.id!)}
+                className="cursor-pointer space-y-2 flex-1 min-w-0"
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-medium truncate">{filter.function_name}</h4>
+                  <Badge variant="secondary" className="shrink-0">
+                    {filter.category}
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleEdit(filter)}
+                  className="h-8 w-8 p-0"
+                >
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteFilter(filter.id!)}
+                  disabled={isDeleting}
+                  className="h-8 w-8 p-0"
+                >
+                  <Trash2 className="w-4 h-4 text-red-500" />
+                </Button>
+              </div>
+            </div>
+            {expandedFilterIds.has(filter.id!) && (
+              <div className="bg-gray-100 p-3 rounded text-sm font-mono whitespace-pre-wrap overflow-x-auto">
+                {filter.function_code}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ));
+    })()}
+  </div>
+</div>
     </div>
   );
 }
