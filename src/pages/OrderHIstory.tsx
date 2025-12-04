@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import Table from "../components/ui/table";
+import {Table} from "../components/ui/table";
 import { useAuth } from "../components/features/AuthContext";
 import { apiRequest } from "../components/lib/queryClient";
 import { ApiResponse } from "../components/lib/utils";
 import { z } from "zod";
+import { DataTable } from "../components/DataTable";
 
 export const FilterationResultSchema = z.object({
   _id: z.string(),
@@ -108,23 +109,21 @@ export default function FilterationResults() {
 
           <div className="overflow-x-auto">
 
-            <Table
-              title=""
-              description="These are the filter strategy execution results."
-              headers={headers}
-              data={
-                results?.map((r: any) => [
-                  r.filter_name,
-                  r.action,
-                  r.timing,
-                  r.price,
-                  r.symbol,
-                ]) || []
-              }
-              showSearch={false}
-              onDownload={() => downloadFile()}
-            />
-
+           <DataTable
+  title="Filters"
+  headers={headers}
+  data={
+    results?.map((r: any) => [
+      r.filter_name,
+      r.action,
+      r.timing,
+      r.price,
+      r.symbol,
+    ]) || []
+  }
+  showSearch={false}
+  onDownload={() => downloadFile()}
+/>
 
           </div>
 

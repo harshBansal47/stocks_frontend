@@ -54,21 +54,24 @@ const orderSettingsSchema = z.object({
     "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100",
   ]).optional(),
   orderCategory: z.enum(["normal", "derivative"]),
+  tradeCooldown: z.enum([
+    "0", "15", "30", "45", "60", "75", "90", "105", "120"
+  ]).optional(),
   tradeType: z.enum(["delivery", "intraday"]).optional(),
   leverage: z.string().optional(),
   maxOrderAmount: z.string().optional(),
-}) .refine(
-    (data) =>
-      data.category === "stocks" || // ✅ skip check for stocks
-      (data.leverage !== undefined &&
-        !isNaN(parseInt(data.leverage)) &&
-        parseInt(data.leverage) >= 5 &&
-        parseInt(data.leverage) <= 125),
-    {
-      message: "Leverage must be between 5x and 125x",
-      path: ["leverage"],
-    }
-  );
+}).refine(
+  (data) =>
+    data.category === "stocks" || // ✅ skip check for stocks
+    (data.leverage !== undefined &&
+      !isNaN(parseInt(data.leverage)) &&
+      parseInt(data.leverage) >= 5 &&
+      parseInt(data.leverage) <= 125),
+  {
+    message: "Leverage must be between 5x and 125x",
+    path: ["leverage"],
+  }
+);
 
 export type OrderSettingsFormData = z.infer<typeof orderSettingsSchema>;
 
@@ -94,6 +97,7 @@ export default function OrderSettings() {
       sentimentAnalysis: false,
       strikeDiff: "0",
       maxCapitalUsage: "100",
+      tradeCooldown: "0",
       orderCategory: "normal",
       tradeType: "delivery",
       settingType: "private",
@@ -130,6 +134,7 @@ export default function OrderSettings() {
         checkBenchmark: data.checkBenchmark,
         sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
+        tradeCooldown: data.tradeCooldown ? parseInt(data.tradeCooldown) : undefined,
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
         tradeType: data.tradeType,
@@ -180,6 +185,7 @@ export default function OrderSettings() {
         checkBenchmark: data.checkBenchmark,
         sentimentAnalysis: data.sentimentAnalysis,
         strikeDiff: parseInt(data.strikeDiff),
+        tradeCooldown: data.tradeCooldown ? parseInt(data.tradeCooldown) : undefined,
         maxCapitalUsage: data.maxCapitalUsage ? parseInt(data.maxCapitalUsage) : undefined,
         orderCategory: data.orderCategory,
         tradeType: data.tradeType,
@@ -296,6 +302,7 @@ export default function OrderSettings() {
       strikeDiff: settings.strikeDiff ?? "0",
 
       maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
+      tradeCooldown: settings.tradeCooldown?.toString() as any ?? undefined,
 
       orderCategory: settings.orderCategory ?? "normal",
       tradeType: settings.tradeType ?? undefined,
@@ -561,6 +568,48 @@ export default function OrderSettings() {
                                   className="focus-visible:ring-2 focus-visible:ring-primary/50"
                                 />
                               </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+
+                        <FormField
+                          control={form.control}
+                          name="tradeCooldown"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="flex items-center">
+                                Trade Cooldown (minutes)
+                                <Tooltip delayDuration={200}>
+                                  <TooltipTrigger asChild>
+                                    <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">
+                                    <p>
+                                      Prevents placing another trade in the same symbol for a specified time period after exiting a trade.
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="focus:ring-2 focus:ring-primary/50">
+                                    <SelectValue placeholder="Select Cooldown Time" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["0", "15", "30", "45", "60", "75", "90", "105", "120"].map((value) => (
+                                    <SelectItem
+                                      key={value}
+                                      value={value}
+                                      className="focus:bg-primary/10"
+                                    >
+                                      {value === "0" ? "No Cooldown" : `${value} min`}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}

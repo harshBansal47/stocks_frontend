@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Home, Filter, Users, Layers, Plug, TestTube,
   Settings, Bot, History, ChartLine, LogOut, User, Server,
-  Radar
+  Radar,
+  LucideLoader
 } from "lucide-react";
 import { useAuth } from "./features/AuthContext";
 import { useToast } from "../hooks/useToast"
@@ -39,11 +40,11 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
       ? [
           { to: "/filters", icon: Filter, label: "Filter Management", admin: true },
           { to: "/users", icon: Users, label: "User Management", admin: true },
-          { to: "/services", icon: Server, label: "Services Management", admin: true },
-          {to:'/backtest',icon:Radar,label:"Backtest",admin:true}
+          { to: "/services", icon: Server, label: "Services Management", admin: true }
         ]
       : []),
     { to: "/buckets", icon: Layers, label: "Bucket Management" },
+    { to: "/leader-integration", icon: LucideLoader, label: "Leader Management" },
     { to: "/platform-integration", icon: Plug, label: "Platform Integration" },
     { to: "/manual-testing", icon: TestTube, label: "Manual Scaning" },
     { to: "/order-settings", icon: Settings, label: "Order Settings" },

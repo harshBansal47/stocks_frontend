@@ -19,7 +19,7 @@ import Loading from "./components/ui/Loading";
 import FilterManagement from "./pages/filter-management";
 import ServicesManagement from "./pages/services_managment";
 import OrderHistory from "./pages/OrderHIstory";
-import Backtesting from "./pages/BackTesting";
+import LeaderManagement from "./pages/LeaderAssetManagement";
 
 
 function ProtectedRoutes() {
@@ -30,13 +30,13 @@ function ProtectedRoutes() {
         <Route path="/filters" element={<FilterManagement />} />
         <Route path="/users" element={<UserManagement />} />
         <Route path="/buckets" element={<BucketManagement />} />
+        <Route path="/leader-integration" element={< LeaderManagement/>} />
         <Route path="/platform-integration" element={<PlatformIntegration />} />
         <Route path="/manual-testing" element={<ManualTesting />} />
         <Route path="/order-settings" element={<OrderSettings />} />
         <Route path="/auto-trade" element={<AutoTrade />} />
         <Route path="/order-history" element={<OrderHistory />} />
         <Route path="/services" element={<ServicesManagement />} />
-        <Route path="/backtest" element={<Backtesting/>}/>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

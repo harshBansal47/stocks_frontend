@@ -17,6 +17,9 @@ const getPageTitle = (pathname: string) => {
     "/order-settings": { title: "Order Settings", subtitle: "Create and manage trading order configurations" },
     "/auto-trade": { title: "Auto Trade Execution", subtitle: "Configure and monitor automated trading" },
     "/order-history": { title: "Order History", subtitle: "View all trading activity and results" },
+    "/leader-integration":{
+      title:"Leader Management",
+      subtitle:"Manage leader coin or stock"}
   };
   
   return routes[pathname] || { title: "Trading Platform", subtitle: "Professional Trading Dashboard" };
