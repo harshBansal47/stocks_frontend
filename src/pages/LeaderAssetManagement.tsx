@@ -48,7 +48,7 @@ import { Button } from "../components/ui/button";
 import { extractVariablesFromFunctionCode } from "./filter-management";
 
 // ========================= SCHEMAS =========================
-const StockObjectSchema = z.object({
+export const StockObjectSchema = z.object({
   _id: z.string().optional(),
   security_id: z.number().int(),
   underlying_symbol: z.string(),
@@ -58,7 +58,7 @@ const StockObjectSchema = z.object({
   exchange_segment: z.string(),
   source: z.string().default("dhan"),
 });
-const cryptoPairSchema = z.object({
+export const cryptoPairSchema = z.object({
   symbol: z.string().min(1, "Pair is required"),
   _id: z.string().optional(),
   category: z.enum(["crypto"]),

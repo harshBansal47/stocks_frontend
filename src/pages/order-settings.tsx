@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { z } from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Badge } from "../components/ui/badge";
 import { Checkbox } from "../components/ui/checkbox";
 import { useToast } from "../hooks/useToast";
-import { Save, Edit, Trash2, Loader2, Info, ArrowLeft } from "lucide-react";
+import { Save, Edit, Trash2, Loader2, Info, ArrowLeft, Check, TrendingUp } from "lucide-react";
 import { apiRequest } from "../components/lib/queryClient";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
@@ -18,6 +18,8 @@ import { Separator } from "../components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
 import { useAuth } from "../components/features/AuthContext";
 import { ApiResponse } from "../components/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
+import { CryptoPair, cryptoPairSchema, FilterApiSchema, StockObject, StockObjectSchema } from "./LeaderAssetManagement";
 
 
 const cardVariants = {
@@ -60,9 +62,12 @@ const orderSettingsSchema = z.object({
   tradeType: z.enum(["delivery", "intraday"]).optional(),
   leverage: z.string().optional(),
   maxOrderAmount: z.string().optional(),
+  useLeader: z.boolean().optional(),
+  leader: z.union([cryptoPairSchema, StockObjectSchema]).optional(),
+  leaderStrategyIds: z.array(z.string()).optional(),
 }).refine(
   (data) =>
-    data.category === "stocks" || // ✅ skip check for stocks
+    data.category === "stocks" ||
     (data.leverage !== undefined &&
       !isNaN(parseInt(data.leverage)) &&
       parseInt(data.leverage) >= 5 &&
@@ -74,15 +79,16 @@ const orderSettingsSchema = z.object({
 );
 
 export type OrderSettingsFormData = z.infer<typeof orderSettingsSchema>;
-
 export default function OrderSettings() {
   const [editingSettings, setEditingSettings] = useState<any>(null);
   const { toast } = useToast();
+  const { currentTradingMode, user } = useAuth();
+  const category = currentTradingMode;
   const queryClient = useQueryClient();
-  const { currentTradingMode, user } = useAuth()
+
 
   const form = useForm<OrderSettingsFormData>({
-    resolver: zodResolver(orderSettingsSchema),
+    resolver: zodResolver(orderSettingsSchema) as Resolver<OrderSettingsFormData>,
     defaultValues: {
       name: "",
       stopLoss: "",
@@ -101,7 +107,48 @@ export default function OrderSettings() {
       orderCategory: "normal",
       tradeType: "delivery",
       settingType: "private",
+      useLeader: false,
+      leader: undefined,
+      leaderStrategyIds: [],
     }
+  });
+
+  const useLeader = form.watch("useLeader");
+
+  // Fetch Leaders
+  const {
+    data: leaders,
+    isLoading: isLoadingLeaders,
+    error: leadersError,
+    refetch: refetchLeaders,
+  } = useQuery<(StockObject | CryptoPair)[]>({
+    queryKey: ["api/leaders", category],
+    queryFn: async () => {
+      const params = new URLSearchParams({ category });
+      const res = await apiRequest<ApiResponse<(StockObject | CryptoPair)[]>>(
+        "GET",
+        `api/leaders?${params}`
+      );
+      return res.data;
+    },
+    enabled: !!category,
+  });
+  // Fetch Leader Strategies
+  const {
+    data: strategies,
+    isLoading: isLoadingStrategies,
+    error: strategiesError,
+  } = useQuery<FilterApiSchema[]>({
+    queryKey: ["api/strategies", category],
+    queryFn: async () => {
+      const params = new URLSearchParams({ category, type: "LEADER" });
+      const res = await apiRequest<ApiResponse<FilterApiSchema[]>>(
+        "GET",
+        `api/strategies?${params}`
+      );
+      return res.data;
+    },
+    enabled: !!category,
   });
 
   const { data: orderSettings, isLoading } = useQuery({
@@ -109,8 +156,8 @@ export default function OrderSettings() {
     queryFn: async () => {
       if (!user?.userId || !user?.role || !currentTradingMode) return [];
       const api_url = `api/order-settings?userId=${user.userId}&role=${user.role}&category=${currentTradingMode}`;
-      const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", api_url)
-      return res.data
+      const res = await apiRequest<ApiResponse<OrderSettingsFormData[]>>("GET", api_url);
+      return res.data;
     }
   });
 
@@ -141,10 +188,12 @@ export default function OrderSettings() {
         settingType: data.settingType,
         leverage: data.leverage ? parseInt(data.leverage) : undefined,
         maxOrderAmount: data.maxOrderAmount ? parseFloat(data.maxOrderAmount) : undefined,
+        useLeader: data.useLeader,
+        leader: data.leader,
+        leaderStrategyIds: data.leaderStrategyIds,
       };
       return await apiRequest("POST", "api/order-settings", payload);
     },
-
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
       setEditingSettings(null);
@@ -165,7 +214,6 @@ export default function OrderSettings() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: OrderSettingsFormData) => {
-
       if (isNaN(parseInt(data.orderTimeout))) {
         throw new Error("Invalid order timeout value");
       }
@@ -192,12 +240,13 @@ export default function OrderSettings() {
         settingType: data.settingType,
         leverage: data.leverage ? parseInt(data.leverage) : undefined,
         maxOrderAmount: data.maxOrderAmount ? parseFloat(data.maxOrderAmount) : undefined,
+        useLeader: data.useLeader,
+        leader: data.leader,
+        leaderStrategyIds: data.leaderStrategyIds,
       };
       return await apiRequest<ApiResponse<OrderSettingsFormData>>("PUT", `api/order-settings`, payload);
     },
-
-
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
       setEditingSettings(null);
       form.reset({});
@@ -206,70 +255,54 @@ export default function OrderSettings() {
         description: data?.message || "Order settings updated successfully",
       });
     },
-    onError: (error: Error, variables, context) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message || "Failed to update order settings",
         variant: "destructive",
-      })
+      });
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       if (!id) throw new Error("Missing configuration ID");
-
-
       const queryParams = new URLSearchParams({
         userId: user?.userId || "",
         userRole: user?.role || "",
       }).toString();
-
       return await apiRequest("DELETE", `api/order-settings/${id}?${queryParams}`);
     },
-
     onMutate: async (id) => {
-      // Cancel ongoing queries for the correct key
       await queryClient.cancelQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
-
-      // Snapshot the previous data
       const previousSettings = queryClient.getQueryData(["api/order-settings", user?.userId, currentTradingMode]);
-
-      // Optimistically update cache
       queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], (old: any[] = []) =>
         old?.filter((item) => item.id !== id)
       );
-
       return { previousSettings };
     },
-
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Order settings deleted successfully",
       });
     },
-
     onError: (error: Error, id, context) => {
       toast({
         title: "Error",
         description: error.message || "Failed to delete order settings",
         variant: "destructive",
       });
-
-      // Rollback if error
       if (context?.previousSettings) {
         queryClient.setQueryData(["api/order-settings", user?.userId, currentTradingMode], context.previousSettings);
       }
     },
-
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["api/order-settings", user?.userId, currentTradingMode] });
     },
   });
 
   const onSubmit = (data: OrderSettingsFormData) => {
-    console.log("errrrrr")
     if (editingSettings) {
       updateMutation.mutate(data);
     } else {
@@ -279,35 +312,31 @@ export default function OrderSettings() {
 
   const handleEdit = (settings: OrderSettingsFormData) => {
     setEditingSettings(settings);
-
     form.reset({
       id: settings.id ?? undefined,
       userId: settings.userId ?? undefined,
-      settingType: settings.settingType ?? "private", // optional in schema
+      settingType: settings.settingType ?? "private",
       name: settings.name ?? "",
       category: settings.category ?? currentTradingMode,
-
       stopLoss: settings.stopLoss?.toString() ?? "",
       target: settings.target?.toString() ?? "",
       trailingStopLoss: settings.trailingStopLoss?.toString() ?? "",
-
       orderType: settings.orderType ?? "market",
       limit: settings.limit?.toString() ?? "",
-
       orderTimeout: settings.orderTimeout?.toString() ?? "",
-
       autoIncreament: settings.autoIncreament ?? false,
       checkBenchmark: settings.checkBenchmark ?? false,
-      sentimentAnalysis: settings.sentimentAnalysis ?? false, // ✅ new field
+      sentimentAnalysis: settings.sentimentAnalysis ?? false,
       strikeDiff: settings.strikeDiff ?? "0",
-
       maxCapitalUsage: settings.maxCapitalUsage?.toString() as any ?? undefined,
       tradeCooldown: settings.tradeCooldown?.toString() as any ?? undefined,
-
       orderCategory: settings.orderCategory ?? "normal",
       tradeType: settings.tradeType ?? undefined,
       leverage: settings.leverage?.toString() ?? "",
       maxOrderAmount: settings.maxOrderAmount?.toString() ?? "",
+      useLeader: settings.useLeader ?? false,
+      leader: settings.leader ?? undefined,
+      leaderStrategyIds: settings.leaderStrategyIds ?? [],
     });
   };
 
@@ -315,7 +344,6 @@ export default function OrderSettings() {
     setEditingSettings(null);
     form.reset();
   };
-
 
   if (isLoading) {
     return (
@@ -429,6 +457,179 @@ export default function OrderSettings() {
                   />) : null
                 }
 
+
+                <motion.div
+                  className="p-6 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border-2 border-indigo-200"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 }}
+                >
+                  <div className="flex items-center gap-2 mb-4">
+                    <TrendingUp className="h-5 w-5 text-indigo-600" />
+                    <h4 className="text-lg font-semibold text-indigo-900">Leader Following</h4>
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="useLeader"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 bg-white rounded-lg border border-indigo-200 mb-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            className="border-2 data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="text-sm font-semibold text-slate-900">
+                            Enable Leader Following
+                          </FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            Follow a leader coin and apply leader strategies to your trades
+                          </p>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {useLeader && (
+                    <motion.div
+                      className="space-y-4"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                    >
+                      <FormField
+                        control={form.control}
+                        name="leader"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center text-sm font-semibold">
+                              Select Leader
+                              <Tooltip delayDuration={200}>
+                                <TooltipTrigger asChild>
+                                  <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  <p>Choose a leader coin to follow for trading signals</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </FormLabel>
+
+
+
+                            <Select
+                              value={field.value?._id || ""}
+                              onValueChange={(value) => {
+                                const selectedLeader = leaders?.find((l) => l._id === value);
+                                field.onChange(selectedLeader ?? null);
+                              }}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="bg-white border-indigo-200 focus:ring-2 focus:ring-indigo-500">
+                                  <SelectValue placeholder="Select a leader" />
+                                </SelectTrigger>
+                              </FormControl>
+
+                              <SelectContent className="max-h-60">
+                                {leaders?.map((leader) => (
+                                  <SelectItem
+                                    key={leader._id}
+                                    value={leader._id!}
+                                    className="focus:bg-indigo-50"
+                                  >
+                                    {"symbol" in leader ? leader.symbol : leader.underlying_symbol}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="leaderStrategyIds"
+                        render={({ field }) => {
+                          const selectedStrategies = (field.value as string[]) || [];
+                          return (
+                            <FormItem>
+                              <FormLabel className="flex items-center text-sm font-semibold">
+                                Leader Strategies
+                                <Tooltip delayDuration={200}>
+                                  <TooltipTrigger asChild>
+                                    <Info className="h-4 w-4 ml-2 text-muted-foreground" />
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">
+                                    <p>Select multiple strategies to apply when following the leader</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </FormLabel>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    className="w-full justify-between bg-white border-indigo-200 hover:border-indigo-300 focus:ring-2 focus:ring-indigo-500"
+                                  >
+                                    <span className="text-left text-sm truncate">
+                                      {selectedStrategies.length > 0
+                                        ? strategies
+                                          ?.filter((s) => selectedStrategies.includes(s.id ?? ""))
+                                          .map((s) => s.function_name)
+                                          .join(", ") || "Select Leader Strategies"
+                                        : "Select Leader Strategies"}
+                                    </span>
+                                    <Check className="ml-2 h-4 w-4 opacity-50" />
+                                  </Button>
+                                </PopoverTrigger>
+
+                                <PopoverContent className="w-full p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                  <div className="space-y-2">
+                                    {strategies && strategies.length > 0 ? (
+                                      strategies.map((strategy) => {
+                                        const checked = selectedStrategies.includes(strategy.id ?? "");
+                                        return (
+                                          <div
+                                            key={strategy.id}
+                                            className="flex items-center space-x-3 p-3 rounded-lg hover:bg-indigo-50 cursor-pointer border border-transparent hover:border-indigo-200 transition-all"
+                                            onClick={() => {
+                                              if (checked) {
+                                                field.onChange(
+                                                  selectedStrategies.filter((id) => id !== strategy.id)
+                                                );
+                                              } else {
+                                                field.onChange([...selectedStrategies, strategy.id ?? ""]);
+                                              }
+                                            }}
+                                          >
+                                            <Checkbox
+                                              checked={checked}
+                                              className="data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
+                                            />
+                                            <span className="font-medium text-gray-700 text-sm">
+                                              {strategy.function_name}
+                                            </span>
+                                          </div>
+                                        );
+                                      })
+                                    ) : (
+                                      <p className="text-sm text-muted-foreground text-center py-4">
+                                        No leader strategies available
+                                      </p>
+                                    )}
+                                  </div>
+                                </PopoverContent>
+                              </Popover>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </motion.div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* Risk Management */}
