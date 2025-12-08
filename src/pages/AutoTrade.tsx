@@ -75,6 +75,11 @@ export interface AutoTradeRunningStatusResponse {
   details: BotDetail[];
 }
 
+interface CutoffStatusResponse {
+  user_id: string;
+  cutoff_running: boolean;
+}
+
 export default function AutoTrade() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
@@ -265,6 +270,50 @@ export default function AutoTrade() {
   });
 
 
+  // 🔹 Fix the cutoff status query
+  const { data: cutoffStatus, isLoading: cutoffStatusLoading } = useQuery({
+    queryKey: ["api/auto-cutoff-status", user?.userId, currentTradingMode],
+    queryFn: async () => {
+      if (!user?.userId) return null;
+      const response = await apiRequest<ApiResponse<CutoffStatusResponse>>(
+        "GET",
+        `api/auto-cutoff/status/${user?.userId}`,  // ✅ Fixed endpoint
+        undefined,
+        undefined,
+        currentTradingMode
+      );
+      return response.data;
+    },
+    enabled: !!user?.userId,
+  });
+
+  // 🔹 Fix the cutoff toggle mutation (user-level, not strategy-level)
+  const toggleCutoffMutation = useMutation({
+    mutationFn: async ({ enabled }: { enabled: boolean }) => {
+      if (!user?.userId) throw new Error("User ID not found");
+
+      const endpoint = enabled
+        ? `api/auto-cutoff/start`   // ✅ No strategyId
+        : `api/auto-cutoff/stop`;   // ✅ No strategyId
+
+      return apiRequest(
+        "POST",
+        endpoint,
+        { userId: user.userId },  // ✅ Only userId needed
+        undefined,
+        currentTradingMode
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["api/auto-cutoff-status"] });
+      toast({ title: "Success", description: "Auto-cutoff status updated" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update auto cutoff", variant: "destructive" });
+    }
+  });
+
+
   // 🔹 Helpers
   const toggleStrategyExpansion = useCallback((strategyId: string) => {
     setExpandedStrategies(prev => {
@@ -293,7 +342,6 @@ export default function AutoTrade() {
   const activeStrategies = strategies?.filter((s: any) => running_bots?.running_bot_ids.includes(s._id)) || [];
   const isLoading = strategiesLoading || bucketsLoading || filterLoading || orderSettingsLoading;
 
-  const formsRef = useRef<Map<string, UseFormReturn<StrategyFormData>>>(new Map());
 
 
   if (isLoading) {
@@ -351,6 +399,25 @@ export default function AutoTrade() {
                 <span className="text-sm font-medium">
                   {running_bots?.running_bot_ids && running_bots.running_bot_ids.length > 0 ? 'System Active' : 'System Inactive'}
                 </span>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-lg">
+                <span className="text-sm font-medium text-gray-700">Auto-Cutoff:</span>
+                <Checkbox
+                  checked={cutoffStatus?.cutoff_running ?? false}
+                  onCheckedChange={(checked) => {
+                    toggleCutoffMutation.mutate({
+                      enabled: checked === true,
+                    });
+                  }}
+                  disabled={cutoffStatusLoading || toggleCutoffMutation.isPending}
+                />
+                <Badge
+                  variant={cutoffStatus?.cutoff_running ? "default" : "secondary"}
+                  className="text-xs"
+                >
+                  {cutoffStatus?.cutoff_running ? "Active" : "Inactive"}
+                </Badge>
               </div>
 
               <Button
@@ -559,30 +626,32 @@ export default function AutoTrade() {
                           </div>
                         </div>
                       </div>
+                    </div>
 
-                      {/* Right side - Actions */}
-                      <div className="flex items-center justify-between sm:gap-4">
+                    {/* Right side - Actions */}
+                    <div className="flex items-center justify-between sm:gap-4">
 
-                        <Badge
-                          variant={strategy.autoCutoffEnabled ? "default" : "secondary"}
-                          className="text-xs scale-90"
-                        >
-                          {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
-                        </Badge>
-                        {/* Desktop trading toggle */}
-                        <div className="hidden sm:flex items-center gap-2">
-                          <span className="text-sm text-gray-600">Trading:</span>
-                          <Checkbox
-                            checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
-                            onCheckedChange={(checked) => {
-                              toggleTradingMutation.mutate({
-                                strategyId: strategy._id!,
-                                tradingEnabled: checked === true,
-                              });
-                            }}
-                          />
-                        </div>
+                      <Badge
+                        variant={strategy.autoCutoffEnabled ? "default" : "secondary"}
+                        className="text-xs scale-90"
+                      >
+                        {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
+                      </Badge>
+                      {/* Desktop trading toggle */}
+                      <div className="hidden sm:flex items-center gap-2">
+                        <span className="text-sm text-gray-600">Trading:</span>
+                        <Checkbox
+                          checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
+                          onCheckedChange={(checked) => {
+                            toggleTradingMutation.mutate({
+                              strategyId: strategy._id!,
+                              tradingEnabled: checked === true,
+                            });
+                          }}
+                        />
+                      </div>
 
+                      <div className="flex items-center gap-4">
                         {/* Action buttons with tooltips */}
                         <div className="flex items-center gap-1 sm:gap-2">
                           <Button

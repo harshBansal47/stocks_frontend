@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { ResultGrid } from "../components/ResultGrid";
+import SortableGPTable from "../components/sortable_table";
 
 
 interface Bucket {
@@ -56,7 +57,7 @@ const FilterApiSchema = z.object({
     id: z.string().optional(),
     function_code: z.string().min(1, "Code is required"),
     variables: z.array(z.string()),
-    type:z.string(),
+    type: z.string(),
     function_name: z.string().min(1, "Function name is required"),
     category: z.enum(["stocks", "crypto"]),
     isActive: z.boolean(),
@@ -273,20 +274,21 @@ export default function ManualTesting() {
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mb-4 pb-6">
                             <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
                                 <CardContent className="pt-8">
-                                    <div className="flex items-center justify-between mb-8">
-                                        <div className="flex items-center space-x-3">
+                                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 space-y-4 md:space-y-0">
+                                        <div className="flex items-start md:items-center space-x-3">
                                             <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
                                                 <Target className="w-6 h-6 text-white" />
                                             </div>
                                             <div>
-                                                <h2 className="text-2xl font-bold text-gray-800">Filter Testing</h2>
-                                                <p className="text-gray-600">Configure and run your strategy filters</p>
+                                                <h2 className="text-xl md:text-2xl font-bold text-gray-800">Filter Testing</h2>
+                                                <p className="text-gray-600 text-sm md:text-base">Configure and run your strategy filters</p>
                                             </div>
                                         </div>
+
                                         <Button
                                             type="submit"
                                             disabled={runTestMutation.isPending}
-                                            className="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl shadow-lg transform hover:scale-105 transition-all duration-200"
+                                            className="w-full md:w-auto px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-xl shadow-lg transform hover:scale-105 transition-all duration-200"
                                         >
                                             <Play className="w-5 h-5 mr-2" />
                                             {runTestMutation.isPending ? "Running Test..." : "Run Test"}
@@ -507,6 +509,10 @@ export default function ManualTesting() {
                                         </Card>
                                     </div>
 
+                                    {passedStocks.length > 0 && (
+                                        <SortableGPTable passedStocks={passedStocks} />
+                                    )}
+
                                     {/* Enhanced Summary Card */}
                                     <Card className="shadow-xl border-0 bg-gradient-to-r from-blue-50 via-white to-purple-50">
                                         <CardContent className="pt-8">
@@ -587,215 +593,213 @@ export default function ManualTesting() {
 
                             {/* Run Button */}
                             <Button
-                                        onClick={() => sentimentMutation.mutate()}
-                                        disabled={sentimentMutation.isPending || !selectedBucket}
-                                        size="lg"
-                                        className="w-full h-14 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-600 hover:from-purple-600 hover:via-pink-600 hover:to-rose-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        {sentimentMutation.isPending ? (
-                                            <>
-                                                <Loader2 className="w-5 h-5 mr-3 animate-spin" />
-                                                Analyzing Market Sentiment...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Play className="w-5 h-5 mr-3" />
-                                                Execute Sentiment Analysis
-                                            </>
-                                        )}
-                                    </Button>
+                                onClick={() => sentimentMutation.mutate()}
+                                disabled={sentimentMutation.isPending || !selectedBucket}
+                                size="lg"
+                                className="w-full h-14 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-600 hover:from-purple-600 hover:via-pink-600 hover:to-rose-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {sentimentMutation.isPending ? (
+                                    <>
+                                        <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+                                        Analyzing Market Sentiment...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play className="w-5 h-5 mr-3" />
+                                        Execute Sentiment Analysis
+                                    </>
+                                )}
+                            </Button>
 
 
                             {/* Results */}
                             {sentimentResult && (
-                                        <div className="space-y-6">
-                                            <div className="flex items-center space-x-3">
-                                                <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center">
-                                                    <BarChart3 className="w-5 h-5 text-white" />
-                                                </div>
-                                                <h3 className="text-2xl font-bold text-gray-800">Sentiment Analysis Results</h3>
-                                            </div>
-                                            
-                                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                                {Object.entries(sentimentResult).map(([symbol, data]) => {
-                                                    if (symbol === "FINAL_SENTIMENT") return null;
+                                <div className="space-y-6">
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center">
+                                            <BarChart3 className="w-5 h-5 text-white" />
+                                        </div>
+                                        <h3 className="text-2xl font-bold text-gray-800">Sentiment Analysis Results</h3>
+                                    </div>
 
-                                                    const { sentiment, score, confidence, timing, option_recommendation } = data;
-                                                    const sentimentColor = sentiment === "Bullish" 
-                                                        ? "from-green-500 to-emerald-600" 
-                                                        : sentiment === "Bearish" 
-                                                            ? "from-red-500 to-pink-600" 
-                                                            : "from-gray-500 to-slate-600";
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                                        {Object.entries(sentimentResult).map(([symbol, data]) => {
+                                            if (symbol === "FINAL_SENTIMENT") return null;
 
-                                                    return (
-                                                        <div key={symbol} className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-200">
-                                                            <div className={`bg-gradient-to-r ${sentimentColor} p-4`}>
-                                                                <div className="flex justify-between items-center">
-                                                                    <span className="font-bold text-white text-lg">{symbol}</span>
-                                                                    <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-white font-semibold text-sm">
-                                                                        {sentiment}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="p-4 space-y-3">
-                                                                <div className="flex justify-between items-center">
-                                                                    <span className="text-gray-600 font-medium">Sentiment Score</span>
-                                                                    <span className="font-bold text-gray-900">{score.toFixed(3)}</span>
-                                                                </div>
-                                                                <div className="flex justify-between items-center">
-                                                                    <span className="text-gray-600 font-medium">Confidence</span>
-                                                                    <div className="flex items-center space-x-2">
-                                                                        <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                                                            <div 
-                                                                                className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-500"
-                                                                                style={{ width: `${confidence * 100}%` }}
-                                                                            />
-                                                                        </div>
-                                                                        <span className="font-bold text-gray-900">{(confidence * 100).toFixed(1)}%</span>
-                                                                    </div>
-                                                                </div>
-                                                                {timing && Object.keys(timing).length > 0 && (
-                                                                    <div className="pt-2 border-t border-gray-100">
-                                                                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Timing Signal</span>
-                                                                        <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(timing)}</p>
-                                                                    </div>
-                                                                )}
-                                                                {option_recommendation && (
-                                                                    <div className="pt-2 border-t border-gray-100">
-                                                                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Option Recommendation</span>
-                                                                        <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(option_recommendation)}</p>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
+                                            const { sentiment, score, confidence, timing, option_recommendation } = data;
+                                            const sentimentColor = sentiment === "Bullish"
+                                                ? "from-green-500 to-emerald-600"
+                                                : sentiment === "Bearish"
+                                                    ? "from-red-500 to-pink-600"
+                                                    : "from-gray-500 to-slate-600";
 
-                                            {/* Enhanced Final Sentiment Display */}
-                                            {sentimentResult.FINAL_SENTIMENT && (
-                                                <Card className="shadow-2xl border-0 bg-gradient-to-r from-indigo-50 to-purple-50 overflow-hidden">
-                                                    <div className="bg-gradient-to-r from-indigo-600 to-purple-700 p-6">
-                                                        <div className="text-center">
-                                                            <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/30">
-                                                                <Brain className="w-8 h-8 text-white" />
-                                                            </div>
-                                                            <h3 className="text-2xl font-bold text-white mb-2">Overall Market Sentiment</h3>
-                                                            <div className={`inline-flex items-center space-x-2 px-6 py-3 rounded-full font-bold text-lg ${
-                                                                sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
-                                                                    ? "bg-green-500 text-white"
-                                                                    : "bg-red-500 text-white"
-                                                            }`}>
-                                                                {sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish" ? (
-                                                                    <TrendingUp className="w-5 h-5" />
-                                                                ) : (
-                                                                    <TrendingDown className="w-5 h-5" />
-                                                                )}
-                                                                <span>{sentimentResult.FINAL_SENTIMENT.sentiment}</span>
-                                                            </div>
+                                            return (
+                                                <div key={symbol} className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-200">
+                                                    <div className={`bg-gradient-to-r ${sentimentColor} p-4`}>
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="font-bold text-white text-lg">{symbol}</span>
+                                                            <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-white font-semibold text-sm">
+                                                                {sentiment}
+                                                            </span>
                                                         </div>
                                                     </div>
-                                                </Card>
-                                            )}
-                                        </div>
+                                                    <div className="p-4 space-y-3">
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-gray-600 font-medium">Sentiment Score</span>
+                                                            <span className="font-bold text-gray-900">{score.toFixed(3)}</span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-gray-600 font-medium">Confidence</span>
+                                                            <div className="flex items-center space-x-2">
+                                                                <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                                                    <div
+                                                                        className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-500"
+                                                                        style={{ width: `${confidence * 100}%` }}
+                                                                    />
+                                                                </div>
+                                                                <span className="font-bold text-gray-900">{(confidence * 100).toFixed(1)}%</span>
+                                                            </div>
+                                                        </div>
+                                                        {timing && Object.keys(timing).length > 0 && (
+                                                            <div className="pt-2 border-t border-gray-100">
+                                                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Timing Signal</span>
+                                                                <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(timing)}</p>
+                                                            </div>
+                                                        )}
+                                                        {option_recommendation && (
+                                                            <div className="pt-2 border-t border-gray-100">
+                                                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Option Recommendation</span>
+                                                                <p className="text-sm text-gray-700 mt-1 font-mono bg-gray-50 p-2 rounded">{JSON.stringify(option_recommendation)}</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Enhanced Final Sentiment Display */}
+                                    {sentimentResult.FINAL_SENTIMENT && (
+                                        <Card className="shadow-2xl border-0 bg-gradient-to-r from-indigo-50 to-purple-50 overflow-hidden">
+                                            <div className="bg-gradient-to-r from-indigo-600 to-purple-700 p-6">
+                                                <div className="text-center">
+                                                    <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/30">
+                                                        <Brain className="w-8 h-8 text-white" />
+                                                    </div>
+                                                    <h3 className="text-2xl font-bold text-white mb-2">Overall Market Sentiment</h3>
+                                                    <div className={`inline-flex items-center space-x-2 px-6 py-3 rounded-full font-bold text-lg ${sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
+                                                            ? "bg-green-500 text-white"
+                                                            : "bg-red-500 text-white"
+                                                        }`}>
+                                                        {sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish" ? (
+                                                            <TrendingUp className="w-5 h-5" />
+                                                        ) : (
+                                                            <TrendingDown className="w-5 h-5" />
+                                                        )}
+                                                        <span>{sentimentResult.FINAL_SENTIMENT.sentiment}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Card>
                                     )}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </TabsContent>
 
                 <TabsContent value="adr">
                     <Card className="mt-4">
-                          <div className="bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 p-6">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center space-x-4">
-                                            <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30">
-                                                <Activity className="w-7 h-7 text-white" />
-                                            </div>
-                                            <div>
-                                                <h2 className="text-3xl font-bold text-white">ADR Analysis</h2>
-                                                <p className="text-green-100 text-lg">Advance-Decline Ratio market breadth analysis</p>
-                                            </div>
-                                        </div>
+                        <div className="bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 p-6">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-4">
+                                    <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30">
+                                        <Activity className="w-7 h-7 text-white" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-3xl font-bold text-white">ADR Analysis</h2>
+                                        <p className="text-green-100 text-lg">Advance-Decline Ratio market breadth analysis</p>
                                     </div>
                                 </div>
-                                
+                            </div>
+                        </div>
+
                         <CardContent className="pt-6 space-y-6">
                             {/* Bucket Selection */}
                             <div className="space-y-4">
-                                        <div className="flex items-center space-x-3 mb-4">
-                                            <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
-                                                <Users className="w-5 h-5 text-white" />
-                                            </div>
-                                            <div>
-                                                <Label className="text-lg font-semibold text-gray-800">Portfolio Selection</Label>
-                                                <p className="text-sm text-gray-600">Choose a bucket for ADR analysis</p>
-                                            </div>
-                                        </div>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <Button variant="outline" className="w-full justify-between h-14 bg-gradient-to-r from-green-50 to-teal-50 border-2 border-green-200 hover:border-green-400 rounded-xl font-medium">
-                                                    <div className="flex items-center space-x-3">
-                                                        {selectedBucket && (
-                                                            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                                                                <Check className="w-3 h-3 text-white" />
-                                                            </div>
-                                                        )}
-                                                        <span className="text-gray-700">
-                                                            {selectedBucket
-                                                                ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Portfolio"
-                                                                : "Select Portfolio for Analysis"}
-                                                        </span>
-                                                    </div>
-                                                    <ChevronDown className="h-5 w-5 text-gray-400" />
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-full p-0 max-h-80 overflow-hidden bg-white rounded-2xl shadow-2xl border-0">
-                                                <div className="p-3 bg-gradient-to-r from-green-50 to-teal-50 border-b">
-                                                    <h4 className="font-semibold text-gray-800">Available Portfolios</h4>
-                                                </div>
-                                                <div className="max-h-64 overflow-y-auto p-3 space-y-2">
-                                                    {buckets && buckets.map((bucket) => (
-                                                        <div
-                                                            key={bucket._id}
-                                                            className={`flex items-center space-x-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${
-                                                                selectedBucket === bucket._id 
-                                                                    ? 'bg-green-50 border-2 border-green-200' 
-                                                                    : 'hover:bg-gray-50 border-2 border-transparent'
-                                                            }`}
-                                                            onClick={() => setSelectedBucket(bucket._id)}
-                                                        >
-                                                            <Checkbox checked={selectedBucket === bucket._id} className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500" />
-                                                            <div className="flex-1">
-                                                                <span className="font-medium text-gray-800">{bucket.name}</span>
-                                                                <p className="text-xs text-gray-500 mt-1">Asset Portfolio</p>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
+                                <div className="flex items-center space-x-3 mb-4">
+                                    <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
+                                        <Users className="w-5 h-5 text-white" />
                                     </div>
+                                    <div>
+                                        <Label className="text-lg font-semibold text-gray-800">Portfolio Selection</Label>
+                                        <p className="text-sm text-gray-600">Choose a bucket for ADR analysis</p>
+                                    </div>
+                                </div>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className="w-full justify-between h-14 bg-gradient-to-r from-green-50 to-teal-50 border-2 border-green-200 hover:border-green-400 rounded-xl font-medium">
+                                            <div className="flex items-center space-x-3">
+                                                {selectedBucket && (
+                                                    <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                                                        <Check className="w-3 h-3 text-white" />
+                                                    </div>
+                                                )}
+                                                <span className="text-gray-700">
+                                                    {selectedBucket
+                                                        ? buckets?.find((b) => b._id === selectedBucket)?.name || "Select Portfolio"
+                                                        : "Select Portfolio for Analysis"}
+                                                </span>
+                                            </div>
+                                            <ChevronDown className="h-5 w-5 text-gray-400" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-full p-0 max-h-80 overflow-hidden bg-white rounded-2xl shadow-2xl border-0">
+                                        <div className="p-3 bg-gradient-to-r from-green-50 to-teal-50 border-b">
+                                            <h4 className="font-semibold text-gray-800">Available Portfolios</h4>
+                                        </div>
+                                        <div className="max-h-64 overflow-y-auto p-3 space-y-2">
+                                            {buckets && buckets.map((bucket) => (
+                                                <div
+                                                    key={bucket._id}
+                                                    className={`flex items-center space-x-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${selectedBucket === bucket._id
+                                                            ? 'bg-green-50 border-2 border-green-200'
+                                                            : 'hover:bg-gray-50 border-2 border-transparent'
+                                                        }`}
+                                                    onClick={() => setSelectedBucket(bucket._id)}
+                                                >
+                                                    <Checkbox checked={selectedBucket === bucket._id} className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500" />
+                                                    <div className="flex-1">
+                                                        <span className="font-medium text-gray-800">{bucket.name}</span>
+                                                        <p className="text-xs text-gray-500 mt-1">Asset Portfolio</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
 
 
                             {/* Run Button */}
                             <Button
-                                        onClick={() => adrMutation.mutate()}
-                                        disabled={adrMutation.isPending || !selectedBucket}
-                                        size="lg"
-                                        className="w-full h-14 bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 hover:from-green-600 hover:via-teal-600 hover:to-cyan-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        {adrMutation.isPending ? (
-                                            <>
-                                                <Loader2 className="w-5 h-5 mr-3 animate-spin" />
-                                                Analyzing Market Breadth...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Play className="w-5 h-5 mr-3" />
-                                                Execute ADR Analysis
-                                            </>
-                                        )}
-                                    </Button>
+                                onClick={() => adrMutation.mutate()}
+                                disabled={adrMutation.isPending || !selectedBucket}
+                                size="lg"
+                                className="w-full h-14 bg-gradient-to-r from-green-500 via-teal-500 to-cyan-600 hover:from-green-600 hover:via-teal-600 hover:to-cyan-700 text-white rounded-xl shadow-lg font-semibold transition-all duration-200 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {adrMutation.isPending ? (
+                                    <>
+                                        <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+                                        Analyzing Market Breadth...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play className="w-5 h-5 mr-3" />
+                                        Execute ADR Analysis
+                                    </>
+                                )}
+                            </Button>
 
                             {/* Results */}
                             {adrResult && (
