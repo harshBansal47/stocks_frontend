@@ -626,32 +626,30 @@ export default function AutoTrade() {
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Right side - Actions */}
-                    <div className="flex items-center justify-between sm:gap-4">
+                      {/* Right side - Actions */}
+                      <div className="flex items-center justify-between sm:gap-4">
 
-                      <Badge
-                        variant={strategy.autoCutoffEnabled ? "default" : "secondary"}
-                        className="text-xs scale-90"
-                      >
-                        {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
-                      </Badge>
-                      {/* Desktop trading toggle */}
-                      <div className="hidden sm:flex items-center gap-2">
-                        <span className="text-sm text-gray-600">Trading:</span>
-                        <Checkbox
-                          checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
-                          onCheckedChange={(checked) => {
-                            toggleTradingMutation.mutate({
-                              strategyId: strategy._id!,
-                              tradingEnabled: checked === true,
-                            });
-                          }}
-                        />
-                      </div>
+                        <Badge
+                          variant={strategy.autoCutoffEnabled ? "default" : "secondary"}
+                          className="text-xs scale-90"
+                        >
+                          {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
+                        </Badge>
+                        {/* Desktop trading toggle */}
+                        <div className="hidden sm:flex items-center gap-2">
+                          <span className="text-sm text-gray-600">Trading:</span>
+                          <Checkbox
+                            checked={tradingStatus?.[strategy._id!] ?? strategy.tradingEnabled}
+                            onCheckedChange={(checked) => {
+                              toggleTradingMutation.mutate({
+                                strategyId: strategy._id!,
+                                tradingEnabled: checked === true,
+                              });
+                            }}
+                          />
+                        </div>
 
-                      <div className="flex items-center gap-4">
                         {/* Action buttons with tooltips */}
                         <div className="flex items-center gap-1 sm:gap-2">
                           <Button
