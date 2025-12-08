@@ -76,13 +76,6 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
     return <ArrowDown className="w-4 h-4 text-blue-600" />;
   };
 
-  // Format variable name for display
-  const formatVariableName = (varName: string) => {
-    // Extract the meaningful part (e.g., "36_78_27" from "L0_5stf_4CH_36_78_27_Gp")
-    const parts = varName.split('_');
-    const relevantParts = parts.slice(3, -1); // Remove prefix and "_Gp"
-    return relevantParts.join('_');
-  };
 
   if (passedStocks.length === 0) return null;
 
@@ -113,7 +106,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
                       className="flex items-center justify-center space-x-2 w-full hover:bg-blue-50 rounded-lg p-2 transition-colors"
                     >
                       <span className="font-bold text-gray-900 text-sm">
-                        {formatVariableName(gpVar)}
+                        {gpVar}
                       </span>
                       {getSortIcon(gpVar)}
                     </button>
@@ -161,7 +154,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
           {sortConfig.key && (
             <div className="flex items-center space-x-2 px-4 py-2 bg-blue-100 rounded-lg">
               <span className="font-medium text-blue-900">
-                Sorted by: {formatVariableName(sortConfig.key)}
+                Sorted by: {sortConfig.key}
               </span>
               <button
                 onClick={() => setSortConfig({ key: null, direction: null })}
