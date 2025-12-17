@@ -36,6 +36,7 @@ export const strategySchema = z.object({
   filterConfigs: z.array(filterConfigSchema).min(1, "At least one filter configuration is required"),
   refreshInterval: z.number().int().min(1, "Must be at least 1 second"),
   tradingEnabled: z.boolean(),
+  trailingEnabled: z.boolean(),
   autoCutoffEnabled: z.boolean()
 });
 
@@ -59,6 +60,7 @@ const defaultStrategyValues: StrategyFormData = {
   refreshInterval: 60,
   tradingEnabled: false,
   autoCutoffEnabled: false,
+  trailingEnabled: false,
 };
 
 export type BotDetail = {
@@ -508,6 +510,23 @@ export default function AutoTrade() {
                       )}
                     />
                   </div>
+
+                   <FormField
+                      control={createForm.control} // or editForm.control for edit
+                      name="trailingEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 mt-4">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="font-normal">Enable Traling</FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                   <FormField
                     control={createForm.control}

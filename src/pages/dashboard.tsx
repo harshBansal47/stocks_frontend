@@ -22,21 +22,21 @@ interface Order {
 
 export default function Dashboard() {
 
-const { data: stats, isLoading: statsLoading } = useQuery({
-  queryKey: ["/api/dashboard/stats"],
-  queryFn: async () => {
-    const res = await apiRequest<ApiResponse<DashboardStats>>("GET", "/api/dashboard/stats");
-    return res.data;
-  },
-});
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/dashboard/stats"],
+    queryFn: async () => {
+      const res = await apiRequest<ApiResponse<DashboardStats>>("GET", "/api/dashboard/stats");
+      return res.data;
+    },
+  });
 
-const { data: recentOrders, isLoading: ordersLoading } = useQuery({
-  queryKey: ["/api/order-history/recent", "limit=10"],
-  queryFn: async () => {
-    const res = await apiRequest<ApiResponse<Order[]>>("GET", "/api/order-history/recent?limit=10");
-    return res.data;
-  },
-});
+  const { data: recentOrders, isLoading: ordersLoading } = useQuery({
+    queryKey: ["/api/order-history/recent", "limit=10"],
+    queryFn: async () => {
+      const res = await apiRequest<ApiResponse<Order[]>>("GET", "/api/order-history/recent?limit=10");
+      return res.data;
+    },
+  });
 
   if (statsLoading) {
     return (
@@ -73,7 +73,7 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -89,7 +89,7 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -105,7 +105,7 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -142,11 +142,10 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
                 {recentOrders.slice(0, 5).map((order: any) => (
                   <div key={order.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center space-x-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        order.side === "buy" 
-                          ? "bg-success bg-opacity-10" 
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${order.side === "buy"
+                          ? "bg-success bg-opacity-10"
                           : "bg-error bg-opacity-10"
-                      }`}>
+                        }`}>
                         {order.side === "buy" ? (
                           <ArrowUp className={`w-4 h-4 text-success`} />
                         ) : (
@@ -161,13 +160,12 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className={`font-medium ${
-                        order.pnl && parseFloat(order.pnl) > 0 
-                          ? "text-success" 
+                      <p className={`font-medium ${order.pnl && parseFloat(order.pnl) > 0
+                          ? "text-success"
                           : order.pnl && parseFloat(order.pnl) < 0
-                          ? "text-error"
-                          : "text-gray-500"
-                      }`}>
+                            ? "text-error"
+                            : "text-gray-500"
+                        }`}>
                         {order.pnl ? `${parseFloat(order.pnl) > 0 ? "+" : ""}$${parseFloat(order.pnl).toFixed(2)}` : "Pending"}
                       </p>
                       <p className="text-sm text-gray-500">
@@ -194,17 +192,17 @@ const { data: recentOrders, isLoading: ordersLoading } = useQuery({
                 </div>
                 <span className="text-success font-medium">Active</span>
               </div>
-              
+
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="text-gray-700">Platform Connections</span>
                 <span className="font-medium">Connected</span>
               </div>
-              
+
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="text-gray-700">Data Feed</span>
                 <span className="font-medium text-success">Live</span>
               </div>
-              
+
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="text-gray-700">Risk Management</span>
                 <span className="font-medium text-success">Enabled</span>
