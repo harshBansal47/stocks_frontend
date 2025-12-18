@@ -83,6 +83,7 @@ export default function LeaderManagement() {
   const category = currentTradingMode;
   const queryClient = useQueryClient();
   const [pairModalOpen, setPairModalOpen] = useState<boolean>(false);
+  const [expandedFilterIds, setExpandedFilterIds] = useState<Set<string>>(new Set());
   const [selectedPairs, setSelectedPairs] = useState<(CryptoPair | StockObject)[]>([]);
   const [editingStrategy, setEditingStrategy] = useState<FilterApiSchema | null>(null);
   const [pairSearch, setPairSearch] = useState<string>("");
@@ -393,13 +394,13 @@ export default function LeaderManagement() {
     });
   }, [editingStrategy, codeInput, strategyName, isActive, updateStrategy]);
 
-  const handleViewStrategy = useCallback((strategy: FilterApiSchema) => {
-    setCodeInput(strategy.function_code);
-    setStrategyName(strategy.function_name);
-    setIsActive(strategy.isActive);
-    setEditingStrategy(null);
-    document.getElementById('strategy-editor')?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
+  const toggleExpand = (id: string) => {
+    setExpandedFilterIds(prev => {
+      const newSet = new Set(prev);
+      newSet.has(id) ? newSet.delete(id) : newSet.add(id);
+      return newSet;
+    });
+  };
 
   const handleAddPair = useCallback(
   (pair: string | StockObject[]) => {
@@ -532,6 +533,7 @@ export default function LeaderManagement() {
   );
 
   const renderStrategyItem = useCallback((strategy: FilterApiSchema) => {
+    const isExpanded = expandedFilterIds.has(strategy.id!);
     return (
       <div
         key={strategy.id}
@@ -556,6 +558,22 @@ export default function LeaderManagement() {
           </div>
         </div>
 
+        {isExpanded && (
+                  <div className="mb-3 rounded-lg border border-slate-200 overflow-hidden">
+                    <div className="bg-slate-900 px-3 py-1.5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Code className="h-3 w-3 text-slate-400" />
+                        <span className="text-xs font-mono text-slate-400">filter_code</span>
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 p-3 max-h-60 overflow-auto">
+                      <pre className="text-xs font-mono text-slate-800 whitespace-pre-wrap">
+                        {strategy.function_code!}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
         <div className="flex gap-1 pt-3 border-t border-slate-100">
           <TooltipProvider>
             <Tooltip>
@@ -563,13 +581,13 @@ export default function LeaderManagement() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => handleViewStrategy(strategy)}
+                  onClick={() => toggleExpand(strategy.id!)}
                   className="flex-1 hover:bg-gray-50 hover:text-gray-600"
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>View code</TooltipContent>
+              <TooltipContent>{isExpanded ? "Hide code" : "View code"}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
           <TooltipProvider>
@@ -610,7 +628,7 @@ export default function LeaderManagement() {
         </div>
       </div>
     );
-  }, [handleEditStrategy, handleViewStrategy, deleteStrategy, isDeletingStrategy]);
+  }, [handleEditStrategy, toggleExpand, deleteStrategy, isDeletingStrategy]);
 
   // ============================ UI =================================
 
