@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { ArrowUpDown, ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
+import { Card,CardContent } from "./ui/card";
 
 interface FilterResultStockSchema {
   symbol: string;
