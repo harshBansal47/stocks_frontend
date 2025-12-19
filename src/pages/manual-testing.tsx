@@ -509,9 +509,9 @@ export default function ManualTesting() {
                                         </Card>
                                     </div>
 
-                                    {passedStocks.length > 0 && (
-                                        <SortableGPTable passedStocks={passedStocks} failedStocks={failedStocks}/>
-                                    )}
+                                    
+                                      <SortableGPTable passedStocks={passedStocks} failedStocks={failedStocks}/>
+                                    
 
                                     {/* Enhanced Summary Card */}
                                     <Card className="shadow-xl border-0 bg-gradient-to-r from-blue-50 via-white to-purple-50">
