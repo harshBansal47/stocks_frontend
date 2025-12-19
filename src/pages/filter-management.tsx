@@ -222,12 +222,6 @@ export default function FilterManagement() {
     formRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleView = (filter: FilterApiSchema) => {
-    setCodeInput(filter.function_code);
-    setIsActive(filter.isActive);
-    setEditingFilter(null);
-    formRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
 
   const toggleExpand = (id: string) => {
     setExpandedFilterIds(prev => {

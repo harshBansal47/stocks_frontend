@@ -169,6 +169,25 @@ function EditStrategyCard({
                   </FormItem>
                 )}
               />
+
+
+              <FormField
+                      control={editForm.control} // or editForm.control for edit
+                      name="trailingEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 mt-4">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="font-normal">Enable Traling</FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
             </div>
             <FormField
               control={editForm.control}

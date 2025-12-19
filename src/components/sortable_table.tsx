@@ -23,7 +23,7 @@ type SortConfig = {
 export default function SortableGPTable({ passedStocks }: SortableGPTableProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: null, direction: null });
 
-  // Extract all GP variables from the passed stocks
+
   const gpVariables = useMemo(() => {
     const gpVars = new Set<string>();
     passedStocks.forEach(stock => {
@@ -36,7 +36,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
     return Array.from(gpVars).sort();
   }, [passedStocks]);
 
-  // Sort the stocks based on the selected GP variable
+
   const sortedStocks = useMemo(() => {
     if (!sortConfig.key) return passedStocks;
 

@@ -655,6 +655,13 @@ export default function AutoTrade() {
                         >
                           {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
                         </Badge>
+
+                         <Badge
+                          variant={strategy.trailingEnabled ? "default" : "secondary"}
+                          className="text-xs scale-90"
+                        >
+                          {strategy.trailingEnabled ? "Tailing Enabled" : "Trailing Disabled"}
+                        </Badge>
                         {/* Desktop trading toggle */}
                         <div className="hidden sm:flex items-center gap-2">
                           <span className="text-sm text-gray-600">Trading:</span>
