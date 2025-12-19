@@ -510,7 +510,7 @@ export default function ManualTesting() {
                                     </div>
 
                                     {passedStocks.length > 0 && (
-                                        <SortableGPTable passedStocks={passedStocks} />
+                                        <SortableGPTable passedStocks={passedStocks} failedStocks={failedStocks}/>
                                     )}
 
                                     {/* Enhanced Summary Card */}

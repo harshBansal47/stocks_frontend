@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
-import { Card, CardContent } from "../components/ui/card";
 import { ArrowUpDown, ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
+import { Card, CardContent } from "./ui/card";
 
 interface FilterResultStockSchema {
   symbol: string;
@@ -13,6 +13,7 @@ interface FilterResultStockSchema {
 
 interface SortableGPTableProps {
   passedStocks: FilterResultStockSchema[];
+  failedStocks: FilterResultStockSchema[];
 }
 
 type SortConfig = {
@@ -20,13 +21,18 @@ type SortConfig = {
   direction: 'asc' | 'desc' | null;
 };
 
-export default function SortableGPTable({ passedStocks }: SortableGPTableProps) {
+export default function SortableGPTable({ passedStocks, failedStocks }: SortableGPTableProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: null, direction: null });
 
+  // Combine all stocks (both passed and failed)
+  const allStocks = useMemo(() => {
+    return [...passedStocks, ...failedStocks];
+  }, [passedStocks, failedStocks]);
 
+  // Extract GP variables from all stocks
   const gpVariables = useMemo(() => {
     const gpVars = new Set<string>();
-    passedStocks.forEach(stock => {
+    allStocks.forEach(stock => {
       Object.keys(stock.variables).forEach(key => {
         if (key.includes('_Gp')) {
           gpVars.add(key);
@@ -34,13 +40,13 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
       });
     });
     return Array.from(gpVars).sort();
-  }, [passedStocks]);
+  }, [allStocks]);
 
-
+  // Sort stocks based on current sort configuration
   const sortedStocks = useMemo(() => {
-    if (!sortConfig.key) return passedStocks;
+    if (!sortConfig.key) return allStocks;
 
-    return [...passedStocks].sort((a, b) => {
+    return [...allStocks].sort((a, b) => {
       const aValue = a.variables[sortConfig.key!] ?? -Infinity;
       const bValue = b.variables[sortConfig.key!] ?? -Infinity;
 
@@ -50,7 +56,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
         return bValue - aValue;
       }
     });
-  }, [passedStocks, sortConfig]);
+  }, [allStocks, sortConfig]);
 
   const handleSort = (key: string) => {
     setSortConfig(current => {
@@ -76,8 +82,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
     return <ArrowDown className="w-4 h-4 text-blue-600" />;
   };
 
-
-  if (passedStocks.length === 0) return null;
+  if (allStocks.length === 0) return null;
 
   return (
     <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-50 to-purple-50">
@@ -88,7 +93,7 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
           </div>
           <div>
             <h3 className="text-2xl font-bold text-gray-800">GP Variables Analysis</h3>
-            <p className="text-gray-600">Click column headers to sort by GP values</p>
+            <p className="text-gray-600">Click column headers to sort by GP values • Green = Passed, Red = Failed</p>
           </div>
         </div>
 
@@ -98,6 +103,9 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
               <tr className="bg-gradient-to-r from-gray-50 to-gray-100">
                 <th className="sticky left-0 z-10 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-4 text-left">
                   <div className="font-bold text-gray-900">Symbol</div>
+                </th>
+                <th className="px-4 py-4 text-center min-w-[100px]">
+                  <div className="font-bold text-gray-900 text-sm">Status</div>
                 </th>
                 {gpVariables.map(gpVar => (
                   <th key={gpVar} className="px-4 py-4 text-center min-w-[140px]">
@@ -117,13 +125,24 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
             <tbody>
               {sortedStocks.map((stock, idx) => (
                 <tr
-                  key={stock.security_id}
+                  key={`${stock.security_id}-${idx}`}
                   className={`border-t border-gray-200 hover:bg-blue-50 transition-colors ${
                     idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                   }`}
                 >
                   <td className="sticky left-0 z-10 px-4 py-3 font-bold text-gray-900 bg-inherit">
                     {stock.symbol}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        stock.passed
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {stock.passed ? 'Passed' : 'Failed'}
+                    </span>
                   </td>
                   {gpVariables.map(gpVar => {
                     const value = stock.variables[gpVar];
@@ -148,8 +167,16 @@ export default function SortableGPTable({ passedStocks }: SortableGPTableProps) 
         </div>
 
         <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
-          <div>
-            Showing <span className="font-bold text-gray-900">{sortedStocks.length}</span> stocks with GP variables
+          <div className="flex items-center space-x-4">
+            <span>
+              Showing <span className="font-bold text-gray-900">{sortedStocks.length}</span> stocks with GP variables
+            </span>
+            <span className="text-green-700 font-medium">
+              {passedStocks.length} passed
+            </span>
+            <span className="text-red-700 font-medium">
+              {failedStocks.length} failed
+            </span>
           </div>
           {sortConfig.key && (
             <div className="flex items-center space-x-2 px-4 py-2 bg-blue-100 rounded-lg">
