@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { ArrowUpDown, ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
-import { Card, CardContent } from "./ui/card";
 
 interface FilterResultStockSchema {
   symbol: string;
@@ -110,6 +110,7 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
                 {gpVariables.map(gpVar => (
                   <th key={gpVar} className="px-4 py-4 text-center min-w-[140px]">
                     <button
+                      type="button"
                       onClick={() => handleSort(gpVar)}
                       className="flex items-center justify-center space-x-2 w-full hover:bg-blue-50 rounded-lg p-2 transition-colors"
                     >
