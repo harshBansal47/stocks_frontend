@@ -4,7 +4,7 @@ import { z } from "zod";
 import Editor, { useMonaco } from "@monaco-editor/react";
 import { useToast } from "../hooks/useToast";
 import { apiRequest } from "../components/lib/queryClient";
-import { Plus, Edit, Trash2, Check, Code, Loader2, Eye, X, AlertCircle, Save, Settings, Sparkles } from "lucide-react";
+import { Plus, Edit, Trash2, Check, Code, Loader2, Eye, X, AlertCircle, Save, Settings, Sparkles, Copy, Download } from "lucide-react";
 import { useAuth } from "../components/features/AuthContext";
 import { ApiResponse } from "../components/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
@@ -15,6 +15,15 @@ import { Switch } from "../components/ui/switch";
 import { Separator } from "../components/ui/separator";
 import { ScrollArea } from "../components/ui/scroll-area";
 import { Skeleton } from "../components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../components/ui/dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -49,6 +58,7 @@ export const extractVariablesFromFunctionCode = (code: string, currentFunctionNa
   return [...new Set(tokens.filter(t => !reserved.has(t) && t !== currentFunctionName))];
 };
 
+
 export default function FilterManagement() {
   const [expandedFilterIds, setExpandedFilterIds] = useState<Set<string>>(new Set());
   const [variableSuggestions, setVariableSuggestions] = useState<string[]>([]);
@@ -64,6 +74,8 @@ export default function FilterManagement() {
   const [editingFilter, setEditingFilter] = useState<FilterApiSchema | null>(null);
   const [activeTab, setActiveTab] = useState<"BUY" | "SELL" | "EXIT">("BUY");
   const [isActive, setIsActive] = useState<boolean>(true);
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
+  const [selectedFiltersForCopy, setSelectedFiltersForCopy] = useState<Set<string>>(new Set());
   const editorRef = useRef<any>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +83,7 @@ export default function FilterManagement() {
   const queryClient = useQueryClient();
   const { user, currentTradingMode } = useAuth();
   const category = currentTradingMode;
+  const oppositeMode = currentTradingMode === "stocks" ? "crypto" : "stocks";
   const monaco = useMonaco();
 
   const { data: variableData } = useQuery({
@@ -131,6 +144,16 @@ export default function FilterManagement() {
     enabled: !!currentTradingMode,
   });
 
+  const { data: oppositeFilters, isLoading: isLoadingOpposite } = useQuery<FilterApiSchema[]>({
+    queryKey: ["api/filters", oppositeMode],
+    queryFn: async () => {
+      const params = new URLSearchParams({ category: oppositeMode, code: "1" });
+      const res = await apiRequest<ApiResponse<FilterApiSchema[]>>("GET", `api/filters?${params}`);
+      return res.data;
+    },
+    enabled: copyDialogOpen && !!oppositeMode,
+  });
+
   // Create filter
   const { mutate: createFilter, isPending: isCreating } = useMutation({
     mutationFn: async ({ function_code }: { function_code: string }) => {
@@ -148,6 +171,40 @@ export default function FilterManagement() {
       if (error?.type !== "cancelation") {
         toast({ title: "Error", description: error?.message || "Something went wrong", variant: "destructive" });
       }
+    }
+  });
+
+
+  const { mutate: copyFilters, isPending: isCopying } = useMutation({
+    mutationFn: async (filtersToCopy: FilterApiSchema[]) => {
+      const promises = filtersToCopy.map(filter => {
+        const payload = {
+          function_code: filter.function_code,
+          function_name: filter.function_name,
+          variables: filter.variables,
+          category: currentTradingMode,
+          isActive: filter.isActive || true, 
+          type: filter.type,
+        };
+        return apiRequest("POST", "api/filters", payload);
+      });
+      return Promise.all(promises);
+    },
+    onSuccess: (_, filtersToCopy) => {
+      queryClient.invalidateQueries({ queryKey: ["api/filters"] });
+      toast({
+        title: "Success",
+        description: `Successfully copied ${filtersToCopy.length} filter(s) to ${currentTradingMode}`,
+      });
+      setCopyDialogOpen(false);
+      setSelectedFiltersForCopy(new Set());
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to copy filters",
+        variant: "destructive",
+      });
     }
   });
 
@@ -239,6 +296,28 @@ export default function FilterManagement() {
       default: return "from-gray-500 to-slate-600";
     }
   };
+
+  const toggleSelectFilterForCopy = (filterId: string) => {
+    setSelectedFiltersForCopy(prev => {
+      const newSet = new Set(prev);
+      newSet.has(filterId) ? newSet.delete(filterId) : newSet.add(filterId);
+      return newSet;
+    });
+  };
+
+  const handleCopyFilters = () => {
+    const filtersToCopy = oppositeFilters?.filter(f => selectedFiltersForCopy.has(f.id!)) || [];
+    if (filtersToCopy.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please select at least one filter to copy",
+        variant: "destructive",
+      });
+      return;
+    }
+    copyFilters(filtersToCopy);
+  };
+
 
   const renderFilterItem = (filter: FilterApiSchema) => {
     const isExpanded = expandedFilterIds.has(filter.id!);
@@ -369,6 +448,123 @@ export default function FilterManagement() {
           </div>
         </div>
 
+        <Dialog open={copyDialogOpen} onOpenChange={setCopyDialogOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="gap-2 border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+            >
+              <Download className="h-4 w-4" />
+              Copy from {oppositeMode}
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Copy Filters from {oppositeMode}</DialogTitle>
+              <DialogDescription>
+                Select filters to copy from {oppositeMode} to {currentTradingMode}. Selected filters will be created as new filters.
+              </DialogDescription>
+            </DialogHeader>
+
+            <ScrollArea className="flex-1 pr-4">
+              {isLoadingOpposite ? (
+                <div className="space-y-3 py-4">
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-20 w-full" />
+                </div>
+              ) : oppositeFilters && oppositeFilters.length > 0 ? (
+                <div className="space-y-3 py-4">
+                  {oppositeFilters.filter(filter => ["BUY", "SELL", "EXIT"].includes(filter.type)).map((filter) => (
+                    <div
+                      key={filter.id}
+                      onClick={() => toggleSelectFilterForCopy(filter.id!)}
+                      className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${selectedFiltersForCopy.has(filter.id!)
+                          ? "border-indigo-500 bg-indigo-50"
+                          : "border-slate-200 hover:border-slate-300"
+                        }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className={`mt-1 h-5 w-5 rounded border-2 flex items-center justify-center ${selectedFiltersForCopy.has(filter.id!)
+                            ? "bg-indigo-600 border-indigo-600"
+                            : "border-slate-300"
+                          }`}>
+                          {selectedFiltersForCopy.has(filter.id!) && (
+                            <Check className="h-3 w-3 text-white" />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge variant="outline" className="font-medium">
+                              {filter.type}
+                            </Badge>
+                            <Badge
+                              variant={filter.isActive ? "default" : "secondary"}
+                              className={filter.isActive ? "bg-green-500" : ""}
+                            >
+                              {filter.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </div>
+                          <h4 className="font-semibold text-slate-900">
+                            {filter.function_name}
+                          </h4>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {filter.variables.length} variables
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <div className="p-4 rounded-2xl bg-slate-100 mb-4">
+                    <AlertCircle className="h-10 w-10 text-slate-400" />
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2 text-slate-900">No filters found</h3>
+                  <p className="text-slate-500 text-sm">
+                    There are no filters in {oppositeMode} to copy
+                  </p>
+                </div>
+              )}
+            </ScrollArea>
+
+            <DialogFooter className="border-t pt-4">
+              <div className="flex items-center justify-between w-full">
+                <p className="text-sm text-slate-600">
+                  {selectedFiltersForCopy.size} filter(s) selected
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCopyDialogOpen(false)}
+                    disabled={isCopying}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCopyFilters}
+                    disabled={isCopying || selectedFiltersForCopy.size === 0}
+                    className="gap-2"
+                  >
+                    {isCopying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Copying...
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        Copy {selectedFiltersForCopy.size} Filter(s)
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         {/* Filter Type Tabs */}
         <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
           <CardContent className="p-6">
@@ -384,17 +580,15 @@ export default function FilterManagement() {
                         resetEditor();
                       }
                     }}
-                    className={`px-6 py-3 font-semibold whitespace-nowrap rounded-lg transition-all ${
-                      activeTab === tab
+                    className={`px-6 py-3 font-semibold whitespace-nowrap rounded-lg transition-all ${activeTab === tab
                         ? `bg-gradient-to-r ${getFilterTypeColor(tab)} text-white shadow-lg scale-105`
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
+                      }`}
                   >
                     {tab}
                     {count > 0 && (
-                      <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
-                        activeTab === tab ? "bg-white/20" : "bg-slate-200"
-                      }`}>
+                      <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${activeTab === tab ? "bg-white/20" : "bg-slate-200"
+                        }`}>
                         {count}
                       </span>
                     )}

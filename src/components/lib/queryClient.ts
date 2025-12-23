@@ -30,7 +30,7 @@ export async function apiRequest<T>(
       (backend_mode === "crypto"
         ? 8001
         : backend_mode === "tick"
-        ? 8000
+        ? 8005 
         : 8002);
     baseUrl = `http://localhost:${apiPort}/`;
   } else {
@@ -49,7 +49,6 @@ export async function apiRequest<T>(
   try {
     const headers: Record<string, string> = {};
     
-    // Only add Content-Type for non-blob requests when data is present
     if (responseType !== "blob" && data) {
       headers["Content-Type"] = "application/json";
     }

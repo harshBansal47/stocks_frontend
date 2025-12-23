@@ -44,58 +44,58 @@ function FilterConfigurationForm({
           >
             {/* Filter ID */}
             <FormField
-  control={form.control}
-  name={fieldName("filterId")}
-  render={({ field }) => (
-    <FormItem>
-      <FormLabel className="text-xs">Filter</FormLabel>
-      <FormControl>
-        <Select value={String(field.value)} onValueChange={field.onChange}>
-          <SelectTrigger className="h-9">
-            <SelectValue placeholder="Select a filter" />
-          </SelectTrigger>
-          <SelectContent>
-            {["BUY", "SELL", "EXIT"].map((type) => {
-              const typeFilters = filters?.filter(f => f.type === type) || [];
-              
-              if (typeFilters.length === 0) return null;
-              
-              return (
-                <div key={type}>
-                  <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
-                    {type} Filters
-                  </div>
-                  {typeFilters
-                    .sort((a, b) => a.function_name.localeCompare(b.function_name))
-                    .map((filter) => (
-                      <SelectItem 
-                        key={filter.id ?? ""} 
-                        value={filter.id ?? ""}
-                        className="pl-6"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>{filter.function_name}</span>
-                          <span className="text-xs text-gray-500">
-                            ({filter.category})
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                </div>
-              );
-            })}
-            {!filters || filters.length === 0 ? (
-              <div className="px-2 py-6 text-center text-sm text-gray-500">
-                No filters available
-              </div>
-            ) : null}
-          </SelectContent>
-        </Select>
-      </FormControl>
-      <FormMessage />
-    </FormItem>
-  )}
-/>
+              control={form.control}
+              name={fieldName("filterId")}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs">Filter</FormLabel>
+                  <FormControl>
+                    <Select value={String(field.value)} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-9">
+                        <SelectValue placeholder="Select a filter" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {["BUY", "SELL", "EXIT"].map((type) => {
+                          const typeFilters = filters?.filter(f => f.type === type) || [];
+
+                          if (typeFilters.length === 0) return null;
+
+                          return (
+                            <div key={type}>
+                              <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+                                {type} Filters
+                              </div>
+                              {typeFilters
+                                .sort((a, b) => a.function_name.localeCompare(b.function_name))
+                                .map((filter) => (
+                                  <SelectItem
+                                    key={filter.id ?? ""}
+                                    value={filter.id ?? ""}
+                                    className="pl-6"
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <span>{filter.function_name}</span>
+                                      <span className="text-xs text-gray-500">
+                                        ({filter.category})
+                                      </span>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                            </div>
+                          );
+                        })}
+                        {!filters || filters.length === 0 ? (
+                          <div className="px-2 py-6 text-center text-sm text-gray-500">
+                            No filters available
+                          </div>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {/* Buckets */}
             <FormField
@@ -231,7 +231,7 @@ function FilterConfigurationForm({
                         >
                           <span className="text-left text-xs truncate">
                             {selectedExitFilters.length > 0
-                              ? filters?.filter(f=>f.type=="EXIT")
+                              ? filters?.filter(f => f.type == "EXIT")
                                 ?.filter((f) => selectedExitFilters.includes(f.id ?? ""))
                                 .map((f) => f.function_name)
                                 .join(", ") || "Select Exit Filters"
@@ -243,7 +243,7 @@ function FilterConfigurationForm({
 
                       <PopoverContent className="w-full p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
                         <div className="space-y-2">
-                          {filters?.filter(f=>f.type=="EXIT")?.map((filter) => {
+                          {filters?.filter(f => f.type == "EXIT")?.map((filter) => {
                             const checked = selectedExitFilters.includes(filter.id ?? "");
                             return (
                               <div
