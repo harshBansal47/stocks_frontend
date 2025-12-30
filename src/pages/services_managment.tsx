@@ -45,11 +45,13 @@ interface ServiceConfig {
         stop?: string;
         status?: string;
         health?: string;
+        reload?:string;
     };
     productionPrefix?: "tick" | "crypto" | "stocks" | "binance";
     type?: "stocks" | "crypto";
 }
 
+type ServiceAction = keyof ServiceConfig["endpoints"];
 
 const SERVICES: ServiceConfig[] = [
     {
@@ -58,8 +60,9 @@ const SERVICES: ServiceConfig[] = [
         description: "Live stock market tick data feed",
         port: 8004,
         endpoints: {
-            start: "start",
-            stop: "stop",
+            start: "control/start",
+            stop: "control/stop",
+            reload:"control/reload",
             status: "status",
             health: "health",
         },
@@ -67,14 +70,16 @@ const SERVICES: ServiceConfig[] = [
         type :"stocks",
     },
     {
-        key: "binance_stream",
+        key: "binance_tick_service",
         label: "Binance Seconds Tick Service",
         description: "Real-time cryptocurrency tick data",
         port: 8003,
         endpoints: {
-            start: "binance/stream/start",
-            stop: "binance/stream/stop",
-            status: "binance/stream/status",
+            start: "control/start",
+            stop: "control/stop",
+            reload:"control/reload",
+            status: "status",
+            health: "health",
         },
         productionPrefix: "tick",
          type :"crypto",
@@ -83,11 +88,13 @@ const SERVICES: ServiceConfig[] = [
         key: "historical_service",
         label: "Stocks Minute Tick Service",
         description: "Historical stock data collection",
-        port: 8000,
+        port: 8004,
         endpoints: {
             start: "historical/run-now",
-            stop: "binance/fetch-klines",
-            status: "binance/fetch-klines",
+            stop: "historical/stop",
+            reload: "historical/reload",
+            status:"status",
+            health: "health",
         },
         productionPrefix: "tick",
         type :"stocks",
@@ -175,10 +182,32 @@ export default function ServicesManagement() {
     const { data: statuses } = useQuery({
         queryKey: ["service-status"],
         queryFn: async () => {
-            const res = await apiRequest<ServiceStatusResponse>("GET", "status", undefined, undefined, undefined, 8005);
-            return res;
+            const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+            
+            if (isLocalhost) {
+                // Fetch status from each service's port
+                const statusPromises = SERVICES.map(async (service) => {
+                    if (!service.endpoints.status) return { key: service.key, status: "not_initialized" };
+                    try {
+                        const res = await apiRequest<any>("GET", service.endpoints.status, undefined, undefined, undefined, service.port);
+                        return { key: service.key, status: res[service.key] || "stopped" };
+                    } catch (error) {
+                        return { key: service.key, status: "stopped" };
+                    }
+                });
+                
+                const results = await Promise.all(statusPromises);
+                return results.reduce((acc, { key, status }) => {
+                    acc[key as keyof ServiceStatusResponse] = status;
+                    return acc;
+                }, {} as ServiceStatusResponse);
+            } else {
+                // Production: fetch from unified status endpoint
+                const res = await apiRequest<ServiceStatusResponse>("GET", "tick/status");
+                return res;
+            }
         },
-        refetchInterval: 5000,
+        refetchInterval: 120000,
     });
 
     const { data: credentialsInfo } = useQuery({
@@ -207,7 +236,7 @@ export default function ServicesManagement() {
     });
 
     const toggleMutation = useMutation({
-        mutationFn: async ({ serviceConfig, action }: { serviceConfig: ServiceConfig; action: "start" | "stop" }) => {
+        mutationFn: async ({ serviceConfig, action }: { serviceConfig: ServiceConfig; action:ServiceAction}) => {
             const endpoint = serviceConfig.endpoints[action];
             if (!endpoint) {
                 throw new Error(`${action} action not supported for ${serviceConfig.label}`);
@@ -537,7 +566,8 @@ export default function ServicesManagement() {
                 {/* Services Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {SERVICES.map((service) => {
-                        const running = statuses?.[service.key as keyof ServiceStatusResponse] === "running";
+                        let service_status = statuses?.[service.key as keyof ServiceStatusResponse]
+                        let running = service_status == "running"
 
                         return (
                             <div
@@ -564,7 +594,7 @@ export default function ServicesManagement() {
                                                 : "bg-slate-100 text-slate-600 border-slate-200"
                                             } border`}
                                     >
-                                        {running ? "Running" : "Stopped"}
+                                        {running ? "Running" : service_status??"stopped"}
                                     </Badge>
                                 </div>
 
@@ -594,6 +624,22 @@ export default function ServicesManagement() {
                                                 Start
                                             </>
                                         )}
+                                    </Button>
+
+                                    <Button
+                                        disabled={!service.endpoints.reload || toggleMutation.isPending}
+                                        onClick={() =>
+                                            toggleMutation.mutate({
+                                            serviceConfig: service,
+                                            action: "reload",
+                                            })
+                                        }
+                                        className={`flex-1 ${running
+                                                ? "border-red-200 text-red-600 hover:bg-red-50"
+                                                : "border-green-200 text-green-600 hover:bg-green-50"
+                                            }`}
+                                        >
+                                        Reload
                                     </Button>
 
                                     <Dialog
