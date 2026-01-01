@@ -45,9 +45,9 @@ interface ServiceConfig {
         stop?: string;
         status?: string;
         health?: string;
-        reload?:string;
+        reload?: string;
     };
-    productionPrefix?: "tick" | "crypto" | "stocks" | "binance";
+    productionPrefix?: "ticks" | "crypto" | "stocks" | "crypto_ticks";
     type?: "stocks" | "crypto";
 }
 
@@ -62,12 +62,12 @@ const SERVICES: ServiceConfig[] = [
         endpoints: {
             start: "control/start",
             stop: "control/stop",
-            reload:"control/reload",
+            reload: "control/reload",
             status: "status",
             health: "health",
         },
-        productionPrefix: "tick",
-        type :"stocks",
+        productionPrefix: "ticks",
+        type: "stocks",
     },
     {
         key: "binance_tick_service",
@@ -77,12 +77,12 @@ const SERVICES: ServiceConfig[] = [
         endpoints: {
             start: "control/start",
             stop: "control/stop",
-            reload:"control/reload",
+            reload: "control/reload",
             status: "status",
             health: "health",
         },
-        productionPrefix: "tick",
-         type :"crypto",
+        productionPrefix: "crypto_ticks",
+        type: "crypto",
     },
     {
         key: "historical_service",
@@ -93,11 +93,11 @@ const SERVICES: ServiceConfig[] = [
             start: "historical/run-now",
             stop: "historical/stop",
             reload: "historical/reload",
-            status:"status",
+            status: "status",
             health: "health",
         },
-        productionPrefix: "tick",
-        type :"stocks",
+        productionPrefix: "ticks",
+        type: "stocks",
     },
 ];
 
@@ -105,7 +105,7 @@ const SERVICES: ServiceConfig[] = [
 export default function ServicesManagement() {
     const { toast } = useToast();
     const queryClient = useQueryClient();
-    const { user} = useAuth();
+    const { user } = useAuth();
     const [credentialsDialogOpen, setCredentialsDialogOpen] = useState(false);
     const [bucketDialogOpen, setBucketDialogOpen] = useState(false);
     const [editingService, setEditingService] = useState<string | null>(null);
@@ -182,32 +182,57 @@ export default function ServicesManagement() {
     const { data: statuses } = useQuery({
         queryKey: ["service-status"],
         queryFn: async () => {
-            const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-            
-            if (isLocalhost) {
-                // Fetch status from each service's port
-                const statusPromises = SERVICES.map(async (service) => {
-                    if (!service.endpoints.status) return { key: service.key, status: "not_initialized" };
-                    try {
-                        const res = await apiRequest<any>("GET", service.endpoints.status, undefined, undefined, undefined, service.port);
-                        return { key: service.key, status: res[service.key] || "stopped" };
-                    } catch (error) {
-                        return { key: service.key, status: "stopped" };
+            const isLocalhost = window.location.hostname === "localhost" ||
+                window.location.hostname === "127.0.0.1";
+
+            const statusPromises = SERVICES.map(async (service) => {
+                if (!service.endpoints.status) {
+                    return { key: service.key, status: "not_initialized" as const };
+                }
+
+                try {
+                    let response;
+
+                    if (isLocalhost) {
+                        // Development: use port-based routing
+                        response = await apiRequest<any>(
+                            "GET",
+                            service.endpoints.status,
+                            undefined,
+                            undefined,
+                            undefined,
+                            service.port
+                        );
+                    } else {
+                        // Production: use prefix-based routing
+                        const fullPath = service.productionPrefix
+                            ? `${service.productionPrefix}/${service.endpoints.status}`
+                            : service.endpoints.status;
+
+                        response = await apiRequest<any>("GET", fullPath);
                     }
-                });
-                
-                const results = await Promise.all(statusPromises);
-                return results.reduce((acc, { key, status }) => {
-                    acc[key as keyof ServiceStatusResponse] = status;
-                    return acc;
-                }, {} as ServiceStatusResponse);
-            } else {
-                // Production: fetch from unified status endpoint
-                const res = await apiRequest<ServiceStatusResponse>("GET", "tick/status");
-                return res;
-            }
+
+                    return {
+                        key: service.key,
+                        status: response[service.key] || "stopped"
+                    };
+                } catch (error) {
+                    console.error(`Failed to fetch status for ${service.key}:`, error);
+                    return { key: service.key, status: "stopped" as const };
+                }
+            });
+
+            const results = await Promise.all(statusPromises);
+
+            // Convert array to object
+            return results.reduce((acc, { key, status }) => {
+                acc[key as keyof ServiceStatusResponse] = status;
+                return acc;
+            }, {} as ServiceStatusResponse);
         },
         refetchInterval: 120000,
+        staleTime: 60000, // Consider data fresh for 1 minute
+        retry: 2, // Retry failed requests twice
     });
 
     const { data: credentialsInfo } = useQuery({
@@ -236,7 +261,7 @@ export default function ServicesManagement() {
     });
 
     const toggleMutation = useMutation({
-        mutationFn: async ({ serviceConfig, action }: { serviceConfig: ServiceConfig; action:ServiceAction}) => {
+        mutationFn: async ({ serviceConfig, action }: { serviceConfig: ServiceConfig; action: ServiceAction }) => {
             const endpoint = serviceConfig.endpoints[action];
             if (!endpoint) {
                 throw new Error(`${action} action not supported for ${serviceConfig.label}`);
@@ -434,8 +459,8 @@ export default function ServicesManagement() {
                         <Badge
                             variant={credentialsInfo?.has_credentials ? "default" : "secondary"}
                             className={`${credentialsInfo?.has_credentials
-                                    ? "bg-green-50 text-green-700 border-green-200"
-                                    : "bg-amber-50 text-amber-700 border-amber-200"
+                                ? "bg-green-50 text-green-700 border-green-200"
+                                : "bg-amber-50 text-amber-700 border-amber-200"
                                 } border`}
                         >
                             {credentialsInfo?.has_credentials ? "Configured" : "Not Set"}
@@ -544,8 +569,8 @@ export default function ServicesManagement() {
                     {dhan_api_test_result?.message && (
                         <div
                             className={`flex items-center gap-2 p-3 rounded-lg border mt-4 ${dhan_api_test_result.status === "error"
-                                    ? "bg-red-50 border-red-200"
-                                    : "bg-green-50 border-green-200"
+                                ? "bg-red-50 border-red-200"
+                                : "bg-green-50 border-green-200"
                                 }`}
                         >
                             {dhan_api_test_result.status === "error" ? (
@@ -590,11 +615,11 @@ export default function ServicesManagement() {
                                     <Badge
                                         variant={running ? "default" : "secondary"}
                                         className={`${running
-                                                ? "bg-green-50 text-green-700 border-green-200"
-                                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                            ? "bg-green-50 text-green-700 border-green-200"
+                                            : "bg-slate-100 text-slate-600 border-slate-200"
                                             } border`}
                                     >
-                                        {running ? "Running" : service_status??"stopped"}
+                                        {running ? "Running" : service_status ?? "stopped"}
                                     </Badge>
                                 </div>
 
@@ -609,8 +634,8 @@ export default function ServicesManagement() {
                                         disabled={toggleMutation.isPending}
                                         variant="outline"
                                         className={`flex-1 ${running
-                                                ? "border-red-200 text-red-600 hover:bg-red-50"
-                                                : "border-green-200 text-green-600 hover:bg-green-50"
+                                            ? "border-red-200 text-red-600 hover:bg-red-50"
+                                            : "border-green-200 text-green-600 hover:bg-green-50"
                                             }`}
                                     >
                                         {running ? (
@@ -630,15 +655,15 @@ export default function ServicesManagement() {
                                         disabled={!service.endpoints.reload || toggleMutation.isPending}
                                         onClick={() =>
                                             toggleMutation.mutate({
-                                            serviceConfig: service,
-                                            action: "reload",
+                                                serviceConfig: service,
+                                                action: "reload",
                                             })
                                         }
                                         className={`flex-1 ${running
-                                                ? "border-red-200 text-red-600 hover:bg-red-50"
-                                                : "border-green-200 text-green-600 hover:bg-green-50"
+                                            ? "border-red-200 text-red-600 hover:bg-red-50"
+                                            : "border-green-200 text-green-600 hover:bg-green-50"
                                             }`}
-                                        >
+                                    >
                                         Reload
                                     </Button>
 
