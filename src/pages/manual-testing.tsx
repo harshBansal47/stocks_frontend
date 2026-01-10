@@ -323,6 +323,42 @@ export default function ManualTesting() {
                                                                 </Button>
                                                             </PopoverTrigger>
                                                             <PopoverContent className="w-full p-3 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                                                <div className="flex justify-between mb-2">
+
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
+                                                                        onClick={() => {
+                                                                            const buyIds = filters
+                                                                                ?.filter(f => f.id && f.type === "BUY")
+                                                                                .map(f => f.id);
+                                                                            field.onChange(buyIds);
+                                                                        }}
+                                                                    >
+                                                                        Select All BUY
+                                                                    </Button>
+
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
+                                                                        onClick={() => {
+                                                                            const sellIds = filters
+                                                                                ?.filter(f => f.id && f.type === "SELL")
+                                                                                .map(f => f.id);
+                                                                            field.onChange(sellIds);
+                                                                        }}
+                                                                    >
+                                                                        Select All SELL
+                                                                    </Button>
+
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
+                                                                        onClick={() => field.onChange([])}
+                                                                    >
+                                                                        Clear
+                                                                    </Button>
+                                                                </div>
                                                                 <div className="space-y-2">
                                                                     {filters?.slice().sort((a, b) => a.function_name.localeCompare(b.function_name)).map((filter) => {
                                                                         if (!filter.id) return null;
@@ -386,6 +422,26 @@ export default function ManualTesting() {
                                                                 </Button>
                                                             </PopoverTrigger>
                                                             <PopoverContent className="w-full p-3 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                                                                <div className="flex justify-between mb-2">
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
+                                                                        onClick={() => {
+                                                                            const allIds = buckets?.map(b => b._id);
+                                                                            field.onChange(allIds);
+                                                                        }}
+                                                                    >
+                                                                        Select All
+                                                                    </Button>
+
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
+                                                                        onClick={() => field.onChange([])}
+                                                                    >
+                                                                        Clear
+                                                                    </Button>
+                                                                </div>
                                                                 <div className="space-y-2">
                                                                     {buckets?.slice().sort((a, b) => a.name.localeCompare(b.name)).map((bucket) => {
                                                                         const isChecked = field.value.includes(bucket._id);
@@ -509,9 +565,9 @@ export default function ManualTesting() {
                                         </Card>
                                     </div>
 
-                                    
-                                      <SortableGPTable passedStocks={passedStocks} failedStocks={failedStocks}/>
-                                    
+
+                                    <SortableGPTable passedStocks={passedStocks} failedStocks={failedStocks} />
+
 
                                     {/* Enhanced Summary Card */}
                                     <Card className="shadow-xl border-0 bg-gradient-to-r from-blue-50 via-white to-purple-50">
@@ -688,8 +744,8 @@ export default function ManualTesting() {
                                                     </div>
                                                     <h3 className="text-2xl font-bold text-white mb-2">Overall Market Sentiment</h3>
                                                     <div className={`inline-flex items-center space-x-2 px-6 py-3 rounded-full font-bold text-lg ${sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
-                                                            ? "bg-green-500 text-white"
-                                                            : "bg-red-500 text-white"
+                                                        ? "bg-green-500 text-white"
+                                                        : "bg-red-500 text-white"
                                                         }`}>
                                                         {sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish" ? (
                                                             <TrendingUp className="w-5 h-5" />
@@ -763,8 +819,8 @@ export default function ManualTesting() {
                                                 <div
                                                     key={bucket._id}
                                                     className={`flex items-center space-x-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${selectedBucket === bucket._id
-                                                            ? 'bg-green-50 border-2 border-green-200'
-                                                            : 'hover:bg-gray-50 border-2 border-transparent'
+                                                        ? 'bg-green-50 border-2 border-green-200'
+                                                        : 'hover:bg-gray-50 border-2 border-transparent'
                                                         }`}
                                                     onClick={() => setSelectedBucket(bucket._id)}
                                                 >
