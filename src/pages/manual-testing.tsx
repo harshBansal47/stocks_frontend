@@ -354,6 +354,19 @@ export default function ManualTesting() {
                                                                     <Button
                                                                         variant="ghost"
                                                                         className="text-sm"
+                                                                        onClick={() => {
+                                                                            const allIds = filters
+                                                                                ?.filter(f => f.id)
+                                                                                .map(f => f.id);
+                                                                            field.onChange(allIds);
+                                                                        }}
+                                                                    >
+                                                                        Select All
+                                                                    </Button>
+
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        className="text-sm"
                                                                         onClick={() => field.onChange([])}
                                                                     >
                                                                         Clear
@@ -649,8 +662,8 @@ export default function ManualTesting() {
                                                     key={bucket._id}
                                                     onClick={() => setSelectedBucket(bucket._id)}
                                                     className={`flex items-center space-x-3 p-3 rounded-xl cursor-pointer transition-all duration-200 ${selectedBucket === bucket._id
-                                                            ? "bg-purple-50 border-2 border-purple-200"
-                                                            : "hover:bg-gray-50 border-2 border-transparent"
+                                                        ? "bg-purple-50 border-2 border-purple-200"
+                                                        : "hover:bg-gray-50 border-2 border-transparent"
                                                         }`}
                                                 >
                                                     <Checkbox
@@ -795,8 +808,8 @@ export default function ManualTesting() {
 
                                                 <div
                                                     className={`inline-flex items-center space-x-3 px-6 py-3 rounded-full font-bold text-lg ${sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish"
-                                                            ? "bg-green-500 text-white"
-                                                            : "bg-red-500 text-white"
+                                                        ? "bg-green-500 text-white"
+                                                        : "bg-red-500 text-white"
                                                         }`}
                                                 >
                                                     {sentimentResult.FINAL_SENTIMENT.sentiment === "Bullish" ? (
