@@ -243,13 +243,7 @@ export default function FilterManagement() {
   });
 
   const resetEditor = () => {
-    setCodeInput(`def ${activeTab.toLowerCase()}_filter(data):
-    """
-    ${activeTab} Filter Function
-    Implement your ${activeTab.toLowerCase()} logic here
-    """
-    # Example: Return True for ${activeTab.toLowerCase()} conditions
-    return False`);
+    setCodeInput("");
     setIsActive(true);
     setEditingFilter(null);
   };
