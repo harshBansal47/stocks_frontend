@@ -99,6 +99,21 @@ const SERVICES: ServiceConfig[] = [
         productionPrefix: "ticks",
         type: "stocks",
     },
+    {
+    key: "binance_historical_service",
+    label: "Binance Historical Data Service",
+    description: "Historical cryptocurrency data collection",
+    port: 8003,
+    endpoints: {
+        start: "historical/run-now",
+        stop: "historical/stop",
+        reload: "historical/reload",
+        status: "status",
+        health: "health",
+    },
+    productionPrefix: "crypto_ticks",
+    type: "crypto",
+},
 ];
 
 
