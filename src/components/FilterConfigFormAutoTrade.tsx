@@ -102,7 +102,12 @@ function FilterConfigurationForm({
               control={form.control}
               name={fieldName("bucketIds")}
               render={({ field }) => {
+                const allBucketIds = buckets?.map(b => b._id) ?? [];
                 const selectedBuckets = (field.value as string[]) || [];
+                const isAllSelected =
+                  allBucketIds.length > 0 &&
+                  allBucketIds.every(id => selectedBuckets.includes(id));
+                
 
                 return (
                   <FormItem>
@@ -114,38 +119,57 @@ function FilterConfigurationForm({
                           className="w-full justify-between h-9 bg-white border border-gray-200 hover:border-purple-300 rounded-lg"
                         >
                           <span className="text-left text-xs truncate">
-                            {selectedBuckets.length > 0
-                              ? buckets
-                                ?.filter((b) => selectedBuckets.includes(b._id))
-                                .map((b) => b.name)
-                                .join(", ") || "Select Buckets"
-                              : "Select Buckets"}
+                            {selectedBuckets.length === 0
+                              ? "Select Buckets"
+                              : selectedBuckets.length === buckets?.length
+                                ? "All Buckets"
+                                : buckets
+                                  ?.filter(b => selectedBuckets.includes(b._id))
+                                  .map(b => b.name)
+                                  .join(", ")}
                           </span>
                           <Check className="ml-2 h-4 w-4 opacity-50" />
                         </Button>
                       </PopoverTrigger>
 
                       <PopoverContent className="w-full p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                        <div className="flex justify-between mb-2">
+                          <Button
+  variant="ghost"
+  size="sm"
+  className="text-xs"
+  onClick={() =>
+    field.onChange(isAllSelected ? [] : allBucketIds)
+  }
+>
+  {isAllSelected ? "Clear All" : "Select All"}
+</Button>
+                        </div>
+
                         <div className="space-y-2">
                           {buckets?.map((bucket) => {
                             const checked = selectedBuckets.includes(bucket._id);
+
                             return (
                               <div
                                 key={bucket._id}
                                 className="flex items-center space-x-3 p-2 rounded-lg hover:bg-purple-50 cursor-pointer border border-transparent hover:border-purple-200 transition-all"
                                 onClick={() => {
-                                  if (checked) {
-                                    field.onChange(selectedBuckets.filter((id) => id !== bucket._id));
-                                  } else {
-                                    field.onChange([...selectedBuckets, bucket._id]);
-                                  }
+                                  field.onChange(
+                                    checked
+                                      ? selectedBuckets.filter(id => id !== bucket._id)
+                                      : [...selectedBuckets, bucket._id]
+                                  );
                                 }}
                               >
                                 <Checkbox
                                   checked={checked}
+                                  onCheckedChange={() => { }}
                                   className="data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500"
                                 />
-                                <span className="font-medium text-gray-700 text-xs">{bucket.name}</span>
+                                <span className="font-medium text-gray-700 text-xs">
+                                  {bucket.name}
+                                </span>
                               </div>
                             );
                           })}

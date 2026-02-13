@@ -146,13 +146,18 @@ export default function AutoTrade() {
     },
     enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
   });
-
   const { data: running_bots } = useQuery({
-    queryKey: ["api/auto-trade-running-status", user?.userId, currentTradingMode],
+    queryKey: ["api/auto-trade-running-status", currentTradingMode],
     queryFn: async () => {
-      if (!user?.userId) return undefined;
-      const url = `api/auto-trade-running-status/${user.userId}`;
-      const res = await apiRequest<ApiResponse<AutoTradeRunningStatusResponse>>("GET", url, undefined, undefined, currentTradingMode);
+      // No need to pass userId - it's extracted from the JWT token on the backend
+      const url = "api/auto-trade-running-status";
+      const res = await apiRequest<ApiResponse<AutoTradeRunningStatusResponse>>(
+        "GET",
+        url,
+        undefined,
+        undefined,
+        currentTradingMode
+      );
       return res.data;
     },
     enabled: !!user?.userId && !!currentTradingMode,
@@ -239,18 +244,31 @@ export default function AutoTrade() {
       toast({ title: "Error", description: error.message || "Failed to delete strategy", variant: "destructive" });
     },
   });
-
   const toggleStrategyMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!user?.userId) throw new Error("User ID not found");
-      return apiRequest("PUT", `api/run-auto-trade-strategies/${id}`, { userId: user.userId }, undefined, currentTradingMode);
+      // No need to send userId in the body anymore - it comes from the JWT token
+      return apiRequest(
+        "PUT",
+        `api/run-auto-trade-strategies/${id}`,
+        undefined, // No body needed
+        undefined,
+        currentTradingMode
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api/auto-trade-strategies"] });
       queryClient.invalidateQueries({ queryKey: ["api/auto-trade-running-status", user?.userId] });
+      toast({
+        title: "Success",
+        description: "Strategy status updated successfully"
+      });
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to update strategy status", variant: "destructive" });
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update strategy status",
+        variant: "destructive"
+      });
     },
   });
 
@@ -341,7 +359,7 @@ export default function AutoTrade() {
     saveStrategyMutation.mutate({ ...data, isEdit: true, strategyId });
   }, [saveStrategyMutation]);
 
-  const activeStrategies = strategies?.filter((s: any) => running_bots?.running_bot_ids.includes(s._id)) || [];
+  const activeStrategies = strategies?.filter((s: any) => running_bots?.details.includes(s._id)) || [];
   const isLoading = strategiesLoading || bucketsLoading || filterLoading || orderSettingsLoading;
 
 
@@ -511,22 +529,22 @@ export default function AutoTrade() {
                     />
                   </div>
 
-                   <FormField
-                      control={createForm.control} // or editForm.control for edit
-                      name="trailingEnabled"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center space-x-3 mt-4">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel className="font-normal">Enable Traling</FormLabel>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={createForm.control} // or editForm.control for edit
+                    name="trailingEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-3 mt-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal">Enable Traling</FormLabel>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   <FormField
                     control={createForm.control}
@@ -656,7 +674,7 @@ export default function AutoTrade() {
                           {strategy.autoCutoffEnabled ? "Auto Cutoff" : "Manual"}
                         </Badge>
 
-                         <Badge
+                        <Badge
                           variant={strategy.trailingEnabled ? "default" : "secondary"}
                           className="text-xs scale-90"
                         >

@@ -4,7 +4,8 @@ import {
   Home, Filter, Users, Layers, Plug, TestTube,
   Settings, Bot, History, ChartLine, LogOut, User, Server,
   Radar,
-  LucideLoader
+  LucideLoader,
+  LucideFileQuestion
 } from "lucide-react";
 import { useAuth } from "./features/AuthContext";
 import { useToast } from "../hooks/useToast"
@@ -45,6 +46,7 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
       : []),
     { to: "/buckets", icon: Layers, label: "Bucket Management" },
     { to: "/leader-integration", icon: LucideLoader, label: "Leader Management" },
+      { to: "/liquidation-alert", icon:LucideFileQuestion , label: "Liquidations" },
     { to: "/platform-integration", icon: Plug, label: "Platform Integration" },
     { to: "/manual-testing", icon: TestTube, label: "Manual Scaning" },
     { to: "/order-settings", icon: Settings, label: "Order Settings" },

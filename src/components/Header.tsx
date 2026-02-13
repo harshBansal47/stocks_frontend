@@ -19,7 +19,10 @@ const getPageTitle = (pathname: string) => {
     "/order-history": { title: "Order History", subtitle: "View all trading activity and results" },
     "/leader-integration":{
       title:"Leader Management",
-      subtitle:"Manage leader coin or stock"}
+      subtitle:"Manage leader coin or stock"},
+    "/liquidation-alert":{
+      title:"Liquidation alerts",
+      subtitle:"Manage liquidation alerts for coin or stock"}
   };
   
   return routes[pathname] || { title: "Trading Platform", subtitle: "Professional Trading Dashboard" };

@@ -111,3 +111,27 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+
+export const tradingApi = <T,>(
+  method: AxiosRequestConfig["method"],
+  endpoint: string,
+  currentTradingMode:"stocks" | "crypto" | "tick",
+  data?: unknown,
+  params?: Record<string, any>,
+  responseType?: "json" | "blob" | "arraybuffer" | "text"
+) => {
+  return apiRequest<T>(
+    method,
+    endpoint,
+    data,
+    params,
+    currentTradingMode === "crypto"
+      ? "crypto"
+      : currentTradingMode === "tick"
+      ? "tick"
+      : "stocks",
+    undefined,
+    responseType
+  );
+};

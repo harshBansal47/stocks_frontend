@@ -20,6 +20,7 @@ import FilterManagement from "./pages/filter-management";
 import ServicesManagement from "./pages/services_managment";
 import OrderHistory from "./pages/OrderHIstory";
 import LeaderManagement from "./pages/LeaderAssetManagement";
+import LiquidationAlertsPage from "./pages/LiqidationAlertPage"
 
 
 function ProtectedRoutes() {
@@ -31,6 +32,7 @@ function ProtectedRoutes() {
         <Route path="/users" element={<UserManagement />} />
         <Route path="/buckets" element={<BucketManagement />} />
         <Route path="/leader-integration" element={< LeaderManagement/>} />
+         <Route path="/liquidation-alert" element={< LiquidationAlertsPage/>} />
         <Route path="/platform-integration" element={<PlatformIntegration />} />
         <Route path="/manual-testing" element={<ManualTesting />} />
         <Route path="/order-settings" element={<OrderSettings />} />
