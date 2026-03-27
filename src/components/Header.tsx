@@ -21,8 +21,8 @@ const getPageTitle = (pathname: string) => {
       title:"Leader Management",
       subtitle:"Manage leader coin or stock"},
     "/liquidation-alert":{
-      title:"Liquidation alerts",
-      subtitle:"Manage liquidation alerts for coin or stock"}
+      title:"Telegram alerts",
+      subtitle:"Manage telegram alert bots settings"}
   };
   
   return routes[pathname] || { title: "Trading Platform", subtitle: "Professional Trading Dashboard" };

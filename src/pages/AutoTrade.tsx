@@ -20,6 +20,7 @@ import { useCallback, useRef, useState } from "react";
 import FilterConfigurationForm from "../components/FilterConfigFormAutoTrade";
 import { timeOptions } from "../utilities/util";
 import EditableStrategy from "../components/EditStrategyFormProps";
+import { UserFormData } from "./user-management";
 
 const filterConfigSchema = z.object({
   filterId: z.string().min(1, "Filter is required"),
@@ -86,6 +87,8 @@ export default function AutoTrade() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingStrategyId, setEditingStrategyId] = useState<string | null>(null);
   const [expandedStrategies, setExpandedStrategies] = useState<Set<string>>(new Set());
+  const [showCopyTrading, setShowCopyTrading] = useState(false);
+  const [copyTradingLinks, setCopyTradingLinks] = useState<Record<string, string>>({});
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -179,6 +182,52 @@ export default function AutoTrade() {
     },
     enabled: !!user?.userId && !!currentTradingMode,
   });
+
+
+  const { data: existingLinks } = useQuery({
+    queryKey: ["api/copy-trading/links", user?.userId],
+    queryFn: async () => {
+      const res = await apiRequest<ApiResponse<{ followerId: string; strategyId: string }[]>>(
+        "GET",
+        `api/copy-trading/links?leaderId=${user?.userId}&category=${currentTradingMode}`
+      );
+      // hydrate local state
+      const map: Record<string, string> = {};
+      res.data.forEach((l) => { map[l.followerId] = l.strategyId; });
+      setCopyTradingLinks(map);
+      return res.data;
+    },
+    enabled: !!user?.userId && user?.role === "admin",
+  });
+
+  // Query: fetch users who have copyTrading enabled
+  const { data: copyTradingUsers } = useQuery({
+    queryKey: ["api/users/copy-trading-enabled"],
+    queryFn: async () => {
+      const res = await apiRequest<ApiResponse<UserFormData[]>>("GET", "api/users", undefined, undefined, "stocks");
+      return res.data;
+    },
+    enabled: user?.role === "admin",
+  });
+
+  // Mutation: save copy trading link (follower → strategy)
+  const saveCopyTradingLinkMutation = useMutation({
+    mutationFn: (data: { followerId: string; strategyId: string; enabled: boolean }) =>
+      apiRequest("POST", "api/copy-trading/link", {
+        ...data,
+        leaderId: user?.userId,
+        category: currentTradingMode,
+      }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "Copy trading link updated" });
+      queryClient.invalidateQueries({ queryKey: ["api/copy-trading/links"] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: "Failed to update copy trading link", variant: "destructive" });
+    }
+  });
+
+
 
 
   // 🔹 Mutations
@@ -835,6 +884,112 @@ export default function AutoTrade() {
           )}
         </div>
 
+
+
+        {/* Copy Trading Panel - Admin Only */}
+        {user?.role === "admin" && (
+          <Card className="shadow-md border-blue-200">
+            <CardContent className="p-4">
+              <div
+                className="flex items-center justify-between cursor-pointer"
+                onClick={() => setShowCopyTrading((p) => !p)}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                  <h3 className="text-lg font-semibold text-gray-900">Copy Trading</h3>
+                  <Badge variant="secondary" className="text-xs">
+                    {copyTradingUsers?.length || 0} eligible users
+                  </Badge>
+                </div>
+                {showCopyTrading ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </div>
+
+              {showCopyTrading && (
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm text-gray-500">
+                    Assign your strategies to users who have copy trading enabled.
+                    Their account will mirror the selected strategy's trades.
+                  </p>
+
+                  {!copyTradingUsers || copyTradingUsers.length === 0 ? (
+                    <div className="text-center py-6 text-gray-400 text-sm border border-dashed rounded-lg">
+                      No users have copy trading enabled. Enable it from User Management.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {/* Header row */}
+                      <div className="grid grid-cols-3 gap-4 px-3 py-2 bg-gray-50 rounded text-xs font-medium text-gray-500 uppercase tracking-wide">
+                        <span>Follower</span>
+                        <span>Linked Strategy</span>
+                        <span>Action</span>
+                      </div>
+
+                      {copyTradingUsers.map((follower: any) => {
+                        const linkedStrategyId = copyTradingLinks[follower.id] || "";
+
+                        return (
+                          <div
+                            key={follower.id}
+                            className="grid grid-cols-3 gap-4 items-center px-3 py-3 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 transition"
+                          >
+                            {/* User info */}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="w-7 h-7 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <span className="text-blue-600 text-xs font-bold">
+                                  {follower.email[0].toUpperCase()}
+                                </span>
+                              </div>
+                              <span className="text-sm text-gray-700 truncate" title={follower.email}>
+                                {follower.email}
+                              </span>
+                            </div>
+
+                            {/* Strategy selector */}
+                            <Select
+                              value={linkedStrategyId}
+                              onValueChange={(val) => {
+                                setCopyTradingLinks((prev) => ({ ...prev, [follower.id]: val }));
+                              }}
+                            >
+                              <SelectTrigger className="h-8 text-sm">
+                                <SelectValue placeholder="Select strategy" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">— None —</SelectItem>
+                                {strategies?.map((s: any) => (
+                                  <SelectItem key={s._id} value={s._id}>
+                                    {s.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+
+                            {/* Save button */}
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs"
+                              disabled={saveCopyTradingLinkMutation.isPending}
+                              onClick={() => {
+                                saveCopyTradingLinkMutation.mutate({
+                                  followerId: follower.id,
+                                  strategyId: linkedStrategyId === "none" ? "" : linkedStrategyId,
+                                  enabled: linkedStrategyId !== "none" && !!linkedStrategyId,
+                                });
+                              }}
+                            >
+                              <Save className="w-3 h-3 mr-1" />
+                              Save
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
         {/* System Status and Emergency Controls */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Live Status */}

@@ -28,22 +28,69 @@ const userSchema = z.object({
       message: "Password must be at least 6 characters",
     }),
   role: z.enum(["admin", "user"]),
-  tradingModes: z.array(z.enum(["crypto", "stocks"])).optional(), // <-- Add this
+  tradingModes: z.array(z.enum(["crypto", "stocks"])).optional(),
+  copyTrading: z.boolean().optional(),
 });
 
 export const changeEncryptionKey = async (data: any) => {
   return await apiRequest("POST", "api/set-encryption-key", data)
 }
 
-type UserFormData = z.infer<typeof userSchema>;
+export type UserFormData = z.infer<typeof userSchema>;
 
 export default function UserManagement() {
-  const { user,authorized,loading } = useAuth();
+  const { user, authorized, loading } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [encryptionKey, setEncryptionKey] = useState<any>(null)
+  const [selectedUserId, setSelectedUserId] = useState<string>("");
+  const [localCopyTrading, setLocalCopyTrading] = useState<boolean>(false);
+
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const copyTradingMutation = useMutation({
+    mutationFn: (data: { user_id: string; copyTrading: boolean }) =>
+      apiRequest("PUT", "api/users/copy-trading", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: `Copy trading ${copyTradingEnabled ? "enabled" : "disabled"} successfully`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update copy trading setting",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleUserSelect = (userId: string) => {
+  setSelectedUserId(userId);
+
+  const selected = users?.find(u => u.id === userId);
+  setLocalCopyTrading(selected?.copyTrading ?? false);
+};
+
+  const handleCopyTradingSubmit = () => {
+  if (!selectedUserId) {
+    toast({
+      title: "Error",
+      description: "Please select a user",
+      variant: "destructive",
+    });
+    return;
+  }
+
+  copyTradingMutation.mutate({
+    user_id: selectedUserId,
+    copyTrading: localCopyTrading,
+  });
+};
 
 
   const { data: users, isLoading } = useQuery<UserFormData[]>({
@@ -53,6 +100,8 @@ export default function UserManagement() {
       return res.data;
     },
   });
+
+
 
   function generateAndSetKey() {
     let key = generateFernetKey()
@@ -216,8 +265,11 @@ export default function UserManagement() {
   }
 
   if (loading) {
-    return <Loading fullScreen/>;
+    return <Loading fullScreen />;
   }
+
+  const selectedUser = users?.find(u => u.id === selectedUserId);
+  const copyTradingEnabled = selectedUser?.copyTrading ?? false;
 
   return (
     <div className="space-y-6">
@@ -441,6 +493,103 @@ export default function UserManagement() {
                 Generate
               </Button>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 shadow-sm">
+        <CardContent className="p-6">
+          <div className="w-full max-w-2xl space-y-6">
+
+            {/* Header */}
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Copy Trading Settings
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Manage automatic trade mirroring for selected users.
+              </p>
+            </div>
+
+            {/* User Selector */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                Select User
+              </label>
+              <Select onValueChange={handleUserSelect} value={selectedUserId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choose a user to configure" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users?.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Divider */}
+            <div className="h-px bg-border" />
+
+            {/* Copy Trading Toggle Section */}
+            <div className="flex items-center justify-between rounded-xl border bg-muted/30 px-5 py-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">
+                  Enable Copy Trading
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Automatically mirror trades from master account
+                </p>
+              </div>
+
+              <button
+  type="button"
+  role="switch"
+  aria-checked={localCopyTrading}
+  onClick={() => {
+    if (!selectedUserId) return;
+    setLocalCopyTrading(prev => !prev);
+  }}
+  className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200
+    ${localCopyTrading ? "bg-green-500" : "bg-gray-300"}`}
+>
+  <span
+    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200
+      ${localCopyTrading ? "translate-x-6" : "translate-x-1"}`}
+  />
+</button>
+            </div>
+
+            {/* Status Display */}
+            {selectedUserId && (
+              <div
+                className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-medium
+            ${copyTradingEnabled
+                    ? "bg-green-500/10 text-green-600"
+                    : "bg-red-500/10 text-red-600"
+                  }`}
+              >
+                <span>
+                  {copyTradingEnabled
+                    ? "Copy Trading is Enabled"
+                    : "Copy Trading is Disabled"}
+                </span>
+              </div>
+            )}
+
+            {/* Save Button */}
+            <div className="flex justify-center bg-gray-100 hover:bg-gray/80 rounded-lg border">
+              <Button
+                onClick={handleCopyTradingSubmit}
+                disabled={copyTradingMutation.isPending || !selectedUserId}
+                className="px-6"
+              >
+                {copyTradingMutation.isPending ? "Saving Changes..." : "Save Changes"}
+              </Button>
+            </div>
+
           </div>
         </CardContent>
       </Card>

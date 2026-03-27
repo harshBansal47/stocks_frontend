@@ -5,7 +5,9 @@ import {
   Settings, Bot, History, ChartLine, LogOut, User, Server,
   Radar,
   LucideLoader,
-  LucideFileQuestion
+  LucideFileQuestion,
+  AlertCircle,
+  MessageCircleCodeIcon
 } from "lucide-react";
 import { useAuth } from "./features/AuthContext";
 import { useToast } from "../hooks/useToast"
@@ -39,14 +41,14 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
     { to: "/", icon: Home, label: "Dashboard" },
     ...(user?.role === "admin"
       ? [
-          { to: "/filters", icon: Filter, label: "Filter Management", admin: true },
-          { to: "/users", icon: Users, label: "User Management", admin: true },
-          { to: "/services", icon: Server, label: "Services Management", admin: true }
+          { to: "/filters", icon: Filter, label: "Filters", admin: true },
+          { to: "/users", icon: Users, label: "Users", admin: true },
+          { to: "/services", icon: Server, label: "Services", admin: true }
         ]
       : []),
-    { to: "/buckets", icon: Layers, label: "Bucket Management" },
-    { to: "/leader-integration", icon: LucideLoader, label: "Leader Management" },
-      { to: "/liquidation-alert", icon:LucideFileQuestion , label: "Liquidations" },
+    { to: "/buckets", icon: Layers, label: "Buckets" },
+    { to: "/leader-integration", icon: LucideLoader, label: "Leader Settings" },
+      { to: "/liquidation-alert", icon:MessageCircleCodeIcon , label: "Alerts" },
     { to: "/platform-integration", icon: Plug, label: "Platform Integration" },
     { to: "/manual-testing", icon: TestTube, label: "Manual Scaning" },
     { to: "/order-settings", icon: Settings, label: "Order Settings" },

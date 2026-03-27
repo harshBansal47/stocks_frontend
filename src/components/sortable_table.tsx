@@ -1,15 +1,7 @@
 import { useState, useMemo } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
-import { Card,CardContent } from "./ui/card";
-
-interface FilterResultStockSchema {
-  symbol: string;
-  filter_name: string;
-  variables: Record<string, number>;
-  passed: boolean;
-  fno_active: boolean;
-  security_id: number;
-}
+import { Card, CardContent } from "./ui/card";
+import { FilterResultStockSchema } from "@/pages/manual-testing";
 
 interface SortableGPTableProps {
   passedStocks: FilterResultStockSchema[];
@@ -24,15 +16,15 @@ type SortConfig = {
 export default function SortableGPTable({ passedStocks, failedStocks }: SortableGPTableProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: null, direction: null });
 
-  // Combine all stocks (both passed and failed)
   const allStocks = useMemo(() => {
     return [...passedStocks, ...failedStocks];
   }, [passedStocks, failedStocks]);
 
-  // Extract GP variables from all stocks
+  // ✅ Guard: skip stocks with no variables (failed crypto stocks)
   const gpVariables = useMemo(() => {
     const gpVars = new Set<string>();
     allStocks.forEach(stock => {
+      if (!stock.variables) return;
       Object.keys(stock.variables).forEach(key => {
         if (key.includes('_Gp')) {
           gpVars.add(key);
@@ -42,13 +34,13 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
     return Array.from(gpVars).sort();
   }, [allStocks]);
 
-  // Sort stocks based on current sort configuration
+  // ✅ Guard: optional chain on variables in sort comparison
   const sortedStocks = useMemo(() => {
     if (!sortConfig.key) return allStocks;
 
     return [...allStocks].sort((a, b) => {
-      const aValue = a.variables[sortConfig.key!] ?? -Infinity;
-      const bValue = b.variables[sortConfig.key!] ?? -Infinity;
+      const aValue = a.variables?.[sortConfig.key!] ?? -Infinity;
+      const bValue = b.variables?.[sortConfig.key!] ?? -Infinity;
 
       if (sortConfig.direction === 'asc') {
         return aValue - bValue;
@@ -61,7 +53,6 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
   const handleSort = (key: string) => {
     setSortConfig(current => {
       if (current.key === key) {
-        // Cycle through: asc -> desc -> null
         if (current.direction === 'asc') {
           return { key, direction: 'desc' };
         } else if (current.direction === 'desc') {
@@ -82,7 +73,8 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
     return <ArrowDown className="w-4 h-4 text-blue-600" />;
   };
 
-  if (allStocks.length === 0) return null;
+  // ✅ Don't render table if no GP variables exist at all
+  if (allStocks.length === 0 || gpVariables.length === 0) return null;
 
   return (
     <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-50 to-purple-50">
@@ -126,7 +118,7 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
             <tbody>
               {sortedStocks.map((stock, idx) => (
                 <tr
-                  key={`${stock.security_id}-${idx}`}
+                  key={`${stock.symbol}-${stock.filter_id ?? idx}`}  // ✅ fixed key
                   className={`border-t border-gray-200 hover:bg-blue-50 transition-colors ${
                     idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                   }`}
@@ -146,14 +138,14 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
                     </span>
                   </td>
                   {gpVariables.map(gpVar => {
-                    const value = stock.variables[gpVar];
+                    const value = stock.variables?.[gpVar];  // ✅ optional chain
                     const isHighlighted = sortConfig.key === gpVar;
                     return (
                       <td
                         key={gpVar}
                         className={`px-4 py-3 text-center font-medium ${
-                          isHighlighted 
-                            ? 'bg-blue-100 text-blue-900' 
+                          isHighlighted
+                            ? 'bg-blue-100 text-blue-900'
                             : 'text-gray-700'
                         }`}
                       >

@@ -34,11 +34,16 @@ interface Bucket {
 
 export interface FilterResultStockSchema {
     symbol: string,
-    filter_name: string,
-    variables: Record<string, number>,
+    filter_name?: string,           // missing on failed stocks
+    variables?: Record<string, number>,  // missing on failed stocks
     passed: boolean,
-    fno_active: boolean,
-    security_id: number
+    // stocks-only fields (not present in crypto mode)
+    fno_active?: boolean,
+    security_id?: number,
+    // crypto response fields
+    filter_id?: string,
+    category?: string,
+    timestamp?: string,
 }
 
 interface SentimentStockData {
