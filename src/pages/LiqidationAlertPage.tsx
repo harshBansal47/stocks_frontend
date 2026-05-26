@@ -17,6 +17,8 @@ import {
   Bell,
   Check,
   Info,
+  Zap,
+  Shield,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import {
@@ -112,6 +114,8 @@ interface FiltrationAlertConfig {
   use_leader: boolean;
   leader?: CryptoPair | StockObject;
   leader_strategy_ids?: string[];
+  is_active?: boolean;
+  manager_running?: boolean;
   updated_at?: string;
 }
 
@@ -197,6 +201,95 @@ const useFiltrationConfig = (category: "stocks" | "crypto", enabled: boolean) =>
   });
 };
 
+// ========================= SUB-COMPONENTS =========================
+
+/** Unified status pill used in both card headers */
+function RunningStatusBadge({ running }: { running: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide border ${
+        running
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : "bg-slate-100 text-slate-500 border-slate-200"
+      }`}
+    >
+      {running ? (
+        <>
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          </span>
+          Running
+        </>
+      ) : (
+        <>
+          <PowerOff className="h-3 w-3" />
+          Stopped
+        </>
+      )}
+    </span>
+  );
+}
+
+/** Active / disabled inline toggle control */
+function ActiveToggle({
+  checked,
+  onCheckedChange,
+  disabled,
+  id,
+}: {
+  checked: boolean;
+  onCheckedChange: (v: boolean) => void;
+  disabled?: boolean;
+  id: string;
+}) {
+  return (
+    <div
+      className={`flex items-center gap-2.5 h-10 px-3.5 rounded-xl border transition-colors ${
+        checked
+          ? "border-emerald-200 bg-emerald-50"
+          : "border-slate-200 bg-white"
+      }`}
+    >
+      <Switch
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        id={id}
+        className="data-[state=checked]:bg-emerald-500"
+      />
+      <Label htmlFor={id} className="text-sm font-medium cursor-pointer select-none">
+        {checked ? (
+          <span className="text-emerald-600">Active</span>
+        ) : (
+          <span className="text-slate-400">Inactive</span>
+        )}
+      </Label>
+    </div>
+  );
+}
+
+/** Stat summary chip */
+function StatChip({
+  icon: Icon,
+  label,
+  value,
+  color,
+}: {
+  icon: any;
+  label: string;
+  value: string | number;
+  color: string;
+}) {
+  return (
+    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg bg-white border ${color}`}>
+      <Icon className="h-3.5 w-3.5 opacity-60" />
+      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-xs font-bold">{value}</span>
+    </div>
+  );
+}
+
 // ========================= MAIN COMPONENT =========================
 
 export default function TelegramAlertsPage() {
@@ -205,7 +298,6 @@ export default function TelegramAlertsPage() {
   const isCrypto = category === "crypto";
   const queryClient = useQueryClient();
 
-  // Tab
   const [activeTab, setActiveTab] = useState<"liquidation" | "filtration">("liquidation");
 
   // ── Liquidation state ──
@@ -224,6 +316,7 @@ export default function TelegramAlertsPage() {
   const [filtUseLeader, setFiltUseLeader] = useState(false);
   const [filtLeader, setFiltLeader] = useState<CryptoPair | StockObject | undefined>(undefined);
   const [filtLeaderStrategyIds, setFiltLeaderStrategyIds] = useState<string[]>([]);
+  const [filtIsActive, setFiltIsActive] = useState(false);
 
   // ==================== QUERIES ====================
 
@@ -281,6 +374,7 @@ export default function TelegramAlertsPage() {
       setFiltUseLeader(filtrationConfig.use_leader ?? false);
       setFiltLeader(filtrationConfig.leader ?? undefined);
       setFiltLeaderStrategyIds(filtrationConfig.leader_strategy_ids ?? []);
+      setFiltIsActive(filtrationConfig.is_active ?? false);
     }
   }, [filtrationConfig]);
 
@@ -293,12 +387,7 @@ export default function TelegramAlertsPage() {
         rows,
         is_active: isActive,
       };
-      return tradingApi<ApiResponse<any>>(
-        "POST",
-        "api/liquidation-alerts/config",
-        category,
-        payload
-      );
+      return tradingApi<ApiResponse<any>>("POST", "api/liquidation-alerts/config", category, payload);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["liquidation-config", category] });
@@ -313,11 +402,7 @@ export default function TelegramAlertsPage() {
   const { mutate: toggleAlerts, isPending: isToggling } = useMutation({
     mutationFn: async (is_active: boolean) => {
       const params = new URLSearchParams({ category, is_active: is_active.toString() });
-      return tradingApi<ApiResponse<any>>(
-        "POST",
-        `api/liquidation-alerts/toggle?${params}`,
-        category
-      );
+      return tradingApi<ApiResponse<any>>("POST", `api/liquidation-alerts/toggle?${params}`, category);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["liquidation-config", category] });
@@ -331,11 +416,7 @@ export default function TelegramAlertsPage() {
   const { mutate: deleteConfig, isPending: isDeleting } = useMutation({
     mutationFn: async () => {
       const params = new URLSearchParams({ category });
-      return tradingApi<ApiResponse<any>>(
-        "DELETE",
-        `api/liquidation-alerts/config?${params}`,
-        category
-      );
+      return tradingApi<ApiResponse<any>>("DELETE", `api/liquidation-alerts/config?${params}`, category);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["liquidation-config", category] });
@@ -358,17 +439,31 @@ export default function TelegramAlertsPage() {
         use_leader: filtUseLeader,
         leader: filtUseLeader ? filtLeader : undefined,
         leader_strategy_ids: filtUseLeader ? filtLeaderStrategyIds : [],
+        is_active: filtIsActive,
       };
-      return tradingApi<ApiResponse<any>>(
-        "POST",
-        "api/filtration-alerts/config",
-        category,
-        payload
-      );
+      return tradingApi<ApiResponse<any>>("POST", "api/filtration-alerts/config", category, payload);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["filtration-alert-config", category] });
       toast({ title: "Success", description: res.message || "Filtration config saved" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const { mutate: toggleFiltrationAlerts, isPending: isTogglingFiltration } = useMutation({
+    mutationFn: async (is_active: boolean) => {
+      const params = new URLSearchParams({ category, is_active: is_active.toString() });
+      return tradingApi<ApiResponse<any>>(
+        "POST",
+        `api/filtration-alerts/toggle?${params}`,
+        category
+      );
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["filtration-alert-config", category] });
+      toast({ title: "Success", description: res.message });
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -390,6 +485,7 @@ export default function TelegramAlertsPage() {
       setFiltUseLeader(false);
       setFiltLeader(undefined);
       setFiltLeaderStrategyIds([]);
+      setFiltIsActive(false);
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -445,14 +541,11 @@ export default function TelegramAlertsPage() {
     setRows((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const handleRowChange = useCallback(
-    (index: number, field: keyof AlertRow, value: any) => {
-      setRows((prev) =>
-        prev.map((row, i) => (i === index ? { ...row, [field]: value } : row))
-      );
-    },
-    []
-  );
+  const handleRowChange = useCallback((index: number, field: keyof AlertRow, value: any) => {
+    setRows((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row))
+    );
+  }, []);
 
   const handleSaveConfig = useCallback(() => {
     const symbolCount = isCrypto ? cryptoSymbols.length : stockSymbols.length;
@@ -473,6 +566,14 @@ export default function TelegramAlertsPage() {
       if (config) toggleAlerts(value);
     },
     [config, toggleAlerts]
+  );
+
+  const handleToggleFiltrationActive = useCallback(
+    (value: boolean) => {
+      setFiltIsActive(value);
+      if (filtrationConfig) toggleFiltrationAlerts(value);
+    },
+    [filtrationConfig, toggleFiltrationAlerts]
   );
 
   const handleClearFilters = useCallback(() => {
@@ -526,16 +627,20 @@ export default function TelegramAlertsPage() {
 
   if (user?.role !== "admin") {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardContent className="pt-6">
-            <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Admin Access Required</AlertTitle>
-              <AlertDescription>
-                Only administrators can configure Telegram alerts.
-              </AlertDescription>
-            </Alert>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+        <Card className="max-w-md shadow-xl border-0">
+          <CardContent className="pt-8 pb-8 px-8">
+            <div className="flex flex-col items-center gap-4 text-center">
+              <div className="h-14 w-14 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
+                <AlertCircle className="h-7 w-7 text-red-500" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-lg">Admin Access Required</h3>
+                <p className="text-slate-500 text-sm mt-1">
+                  Only administrators can configure Telegram alerts.
+                </p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -545,46 +650,84 @@ export default function TelegramAlertsPage() {
   // ==================== RENDER ====================
 
   return (
-    <div className="min-h-screen">
-      <div className="px-2 mx-auto py-8 space-y-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50/80">
+      <div className="px-4 md:px-6  py-10 space-y-8">
 
         {/* ── Page Header ── */}
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-1 bg-blue-600 rounded-full" />
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Telegram Alerts</h1>
-            <p className="text-slate-600">
-              Manage {isCrypto ? "crypto" : "stocks"} alert configurations
-            </p>
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-200">
+                <Bell className="h-6 w-6 text-white" />
+              </div>
+              <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Telegram Alerts</h1>
+              <p className="text-sm text-slate-500 mt-0.5">
+                {isCrypto ? "Crypto" : "Stocks"} alert configuration &amp; monitoring
+              </p>
+            </div>
+          </div>
+
+          {/* Quick-glance status strip */}
+          <div className="hidden md:flex items-center gap-2">
+            <StatChip
+              icon={Zap}
+              label="Liquidation"
+              value={config?.is_active ? "On" : "Off"}
+              color={config?.is_active ? "border-emerald-200 text-emerald-700" : "border-slate-200 text-slate-500"}
+            />
+            <StatChip
+              icon={Shield}
+              label="Filtration"
+              value={filtrationConfig?.is_active ? "On" : "Off"}
+              color={filtrationConfig?.is_active ? "border-indigo-200 text-indigo-700" : "border-slate-200 text-slate-500"}
+            />
+            <StatChip
+              icon={BarChart3}
+              label="Symbols"
+              value={symbolCount}
+              color="border-slate-200 text-slate-600"
+            />
           </div>
         </div>
 
         {/* ── Tab Switcher ── */}
-        <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+        <div className="flex gap-1 p-1 bg-slate-100/80 backdrop-blur-sm rounded-2xl w-fit border border-slate-200/60 shadow-sm">
           <button
             onClick={() => setActiveTab("liquidation")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
               activeTab === "liquidation"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
+                ? "bg-white text-slate-900 shadow-sm border border-slate-200/60"
+                : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
             }`}
           >
             <Bell className="h-4 w-4" />
             Liquidation Alerts
             {config?.manager_running && (
-              <span className="ml-1 h-2 w-2 rounded-full bg-green-500 inline-block animate-pulse" />
+              <span className="ml-0.5 relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab("filtration")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
               activeTab === "filtration"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
+                ? "bg-white text-slate-900 shadow-sm border border-slate-200/60"
+                : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
             }`}
           >
             <Filter className="h-4 w-4" />
             Filtration Alerts
+            {filtrationConfig?.manager_running && (
+              <span className="ml-0.5 relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500" />
+              </span>
+            )}
           </button>
         </div>
 
@@ -594,64 +737,37 @@ export default function TelegramAlertsPage() {
         {activeTab === "liquidation" && (
           <>
             {/* Config Card */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-              <CardHeader className="border-b bg-gradient-to-r from-red-50 to-orange-50">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-xl">
-                      <Settings className="h-5 w-5 text-red-600" />
-                      Alert Configuration
-                    </CardTitle>
-                    <CardDescription>
-                      Configure symbols and timeframes for {category} volume breakout alerts
-                    </CardDescription>
+            <Card className="border border-slate-200/80 shadow-xl shadow-slate-100 bg-white overflow-hidden">
+              {/* Decorative top stripe */}
+              <div className="h-1 w-full bg-gradient-to-r from-red-500 via-orange-500 to-amber-400" />
+
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-red-50/60 to-orange-50/40 pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-md shadow-red-200">
+                      <Settings className="h-4.5 w-4.5 text-white" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-lg font-bold text-slate-900">
+                        Alert Configuration
+                      </CardTitle>
+                      <CardDescription className="text-xs text-slate-500 mt-0.5">
+                        Volume breakout detection for {category} symbols
+                      </CardDescription>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     {config?.manager_running !== undefined && (
-                      <Badge
-                        variant={config.manager_running ? "default" : "secondary"}
-                        className={`text-sm px-3 py-1.5 ${
-                          config.manager_running
-                            ? "bg-green-500 hover:bg-green-600"
-                            : "bg-slate-300"
-                        }`}
-                      >
-                        {config.manager_running ? (
-                          <>
-                            <Activity className="h-3.5 w-3.5 mr-1.5 animate-pulse" />
-                            Running
-                          </>
-                        ) : (
-                          <>
-                            <PowerOff className="h-3.5 w-3.5 mr-1.5" />
-                            Stopped
-                          </>
-                        )}
-                      </Badge>
+                      <RunningStatusBadge running={config.manager_running} />
                     )}
 
-                    <div className="flex items-center space-x-3 h-10 px-3 border border-slate-300 rounded-lg bg-white">
-                      <Switch
-                        checked={isActive}
-                        onCheckedChange={handleToggleActive}
-                        disabled={isToggling}
-                        id="alerts-active"
-                      />
-                      <Label htmlFor="alerts-active" className="text-sm font-medium cursor-pointer">
-                        {isActive ? (
-                          <span className="text-green-600 flex items-center gap-1">
-                            <div className="h-2 w-2 rounded-full bg-green-600 animate-pulse" />
-                            Enabled
-                          </span>
-                        ) : (
-                          <span className="text-slate-500 flex items-center gap-1">
-                            <div className="h-2 w-2 rounded-full bg-slate-400" />
-                            Disabled
-                          </span>
-                        )}
-                      </Label>
-                    </div>
+                    <ActiveToggle
+                      checked={isActive}
+                      onCheckedChange={handleToggleActive}
+                      disabled={isToggling}
+                      id="alerts-active"
+                    />
 
                     {config && (
                       <Button
@@ -659,7 +775,7 @@ export default function TelegramAlertsPage() {
                         size="sm"
                         onClick={() => deleteConfig()}
                         disabled={isDeleting}
-                        className="hover:bg-red-50 hover:text-red-600"
+                        className="h-10 w-10 p-0 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
                       >
                         {isDeleting ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -672,34 +788,39 @@ export default function TelegramAlertsPage() {
                 </div>
               </CardHeader>
 
-              <CardContent className="p-6 space-y-6">
+              <CardContent className="p-6 space-y-7">
                 {/* Symbols */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-base font-semibold">
-                      Monitored Symbols ({symbolCount})
-                    </Label>
-                    <Button onClick={() => setSymbolModalOpen(true)} size="sm" className="gap-2">
-                      <Plus className="h-4 w-4" />
+                    <div>
+                      <Label className="text-sm font-semibold text-slate-900">
+                        Monitored Symbols
+                      </Label>
+                      <span className="ml-2 inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+                        {symbolCount}
+                      </span>
+                    </div>
+                    <Button
+                      onClick={() => setSymbolModalOpen(true)}
+                      size="sm"
+                      className="gap-1.5 h-8 px-3 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-sm shadow-red-200 border-0"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
                       Add Symbols
                     </Button>
                   </div>
 
                   {symbolCount > 0 ? (
-                    <div className="flex flex-wrap gap-2 p-4 border-2 border-dashed rounded-xl bg-slate-50">
+                    <div className="flex flex-wrap gap-2 p-4 border border-dashed border-slate-200 rounded-xl bg-slate-50/60">
                       {currentSymbols.map((item) => {
                         const label = isCrypto
                           ? (item as string)
                           : (item as StockInstrument).underlying_symbol;
                         return (
                           <Badge
-                            key={
-                              isCrypto
-                                ? (item as string)
-                                : (item as StockInstrument).security_id
-                            }
+                            key={isCrypto ? (item as string) : (item as StockInstrument).security_id}
                             variant="secondary"
-                            className="px-3 py-1.5 text-sm"
+                            className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-sm hover:border-red-200 transition-colors"
                           >
                             {label}
                             <button
@@ -708,7 +829,7 @@ export default function TelegramAlertsPage() {
                                   ? handleRemoveCryptoSymbol(item as string)
                                   : handleRemoveStockSymbol(item as StockInstrument)
                               }
-                              className="ml-2 hover:text-destructive"
+                              className="ml-2 hover:text-red-500 transition-colors"
                             >
                               <X className="h-3 w-3" />
                             </button>
@@ -717,83 +838,88 @@ export default function TelegramAlertsPage() {
                       })}
                     </div>
                   ) : (
-                    <div className="text-center py-8 border-2 border-dashed rounded-xl bg-slate-50">
-                      <TrendingUp className="h-12 w-12 text-slate-400 mx-auto mb-2" />
-                      <p className="text-slate-500">No symbols configured</p>
+                    <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/40">
+                      <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                        <TrendingUp className="h-6 w-6 text-slate-400" />
+                      </div>
+                      <p className="text-sm text-slate-500 font-medium">No symbols configured</p>
+                      <p className="text-xs text-slate-400 mt-1">Add symbols to start monitoring</p>
                     </div>
                   )}
                 </div>
 
-                <Separator />
+                <Separator className="bg-slate-100" />
 
                 {/* Timeframe Rows */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-base font-semibold">
-                      Timeframe Configuration ({rows.length})
-                    </Label>
-                    <Button onClick={handleAddRow} size="sm" className="gap-2">
-                      <Plus className="h-4 w-4" />
+                    <div>
+                      <Label className="text-sm font-semibold text-slate-900">
+                        Timeframe Configuration
+                      </Label>
+                      <span className="ml-2 inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+                        {rows.length}
+                      </span>
+                    </div>
+                    <Button
+                      onClick={handleAddRow}
+                      size="sm"
+                      className="gap-1.5 h-8 px-3 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-sm shadow-red-200 border-0"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
                       Add Row
                     </Button>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {rows.map((row, index) => (
                       <div
                         key={index}
-                        className="flex items-center gap-3 p-4 border rounded-xl bg-white"
+                        className="flex items-center gap-3 p-4 border border-slate-200/80 rounded-xl bg-white hover:border-slate-300 transition-colors shadow-sm"
                       >
+                        <div className="flex-shrink-0 h-6 w-6 rounded-full bg-gradient-to-br from-red-100 to-orange-100 flex items-center justify-center">
+                          <span className="text-xs font-bold text-red-600">{index + 1}</span>
+                        </div>
                         <div className="flex-1 grid grid-cols-2 gap-3">
-                          <div className="space-y-2">
-                            <Label className="text-sm">Timeframe</Label>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-slate-500 font-medium">Timeframe</Label>
                             <Select
                               value={row.timeframe}
-                              onValueChange={(value) =>
-                                handleRowChange(index, "timeframe", value)
-                              }
+                              onValueChange={(value) => handleRowChange(index, "timeframe", value)}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger className="h-9 text-sm bg-slate-50 border-slate-200">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
                                 {availableTimeframes.map((tf) => (
-                                  <SelectItem key={tf} value={tf}>
-                                    {tf}
-                                  </SelectItem>
+                                  <SelectItem key={tf} value={tf}>{tf}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
                           </div>
-
-                          <div className="space-y-2">
-                            <Label className="text-sm">Lookback Candles</Label>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-slate-500 font-medium">Lookback Candles</Label>
                             <Select
                               value={row.lookback_candles.toString()}
-                              onValueChange={(value) =>
-                                handleRowChange(index, "lookback_candles", parseInt(value))
-                              }
+                              onValueChange={(value) => handleRowChange(index, "lookback_candles", parseInt(value))}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger className="h-9 text-sm bg-slate-50 border-slate-200">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
                                 {LOOKBACK_OPTIONS.map((num) => (
-                                  <SelectItem key={num} value={num.toString()}>
-                                    {num} candles
-                                  </SelectItem>
+                                  <SelectItem key={num} value={num.toString()}>{num} candles</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
                           </div>
                         </div>
-
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleRemoveRow(index)}
                           disabled={rows.length === 1}
-                          className="hover:bg-red-50 hover:text-red-600"
+                          className="h-9 w-9 p-0 hover:bg-red-50 hover:text-red-600 transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -802,146 +928,144 @@ export default function TelegramAlertsPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-4 border-t">
+                <div className="flex justify-end pt-2 border-t border-slate-100">
                   <Button
                     onClick={handleSaveConfig}
                     disabled={isSaving || symbolCount === 0}
-                    className="gap-2 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white"
+                    className="gap-2 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-md shadow-red-200 border-0 px-6"
                   >
-                    {isSaving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                     Save Configuration
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
-            <Separator className="my-8" />
-
             {/* Triggered Alerts */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-1 bg-orange-600 rounded-full" />
+                  <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-md shadow-orange-200">
+                    <Activity className="h-4.5 w-4.5 text-white" />
+                  </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-slate-900">Triggered Alerts</h2>
-                    <p className="text-slate-600">Recent volume breakout detections</p>
+                    <h2 className="text-lg font-bold text-slate-900">Triggered Alerts</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Recent volume breakout detections</p>
                   </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => refetchEvents()}
-                  className="gap-2"
+                  className="gap-2 h-9 border-slate-200 hover:bg-slate-50"
                 >
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshCw className="h-3.5 w-3.5" />
                   Refresh
                 </Button>
               </div>
 
-              <Card className="p-4 bg-slate-50">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm">Symbol</Label>
-                    <Input
-                      placeholder="Filter by symbol"
-                      value={filterSymbol}
-                      onChange={(e) => setFilterSymbol(e.target.value.toUpperCase())}
-                    />
+              {/* Filters */}
+              <Card className="border border-slate-200/80 shadow-sm bg-slate-50/60">
+                <CardContent className="p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-slate-500 font-medium">Symbol</Label>
+                      <Input
+                        placeholder="Filter by symbol"
+                        value={filterSymbol}
+                        onChange={(e) => setFilterSymbol(e.target.value.toUpperCase())}
+                        className="h-9 text-sm bg-white border-slate-200"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-slate-500 font-medium">Timeframe</Label>
+                      <Select value={filterTimeframe} onValueChange={setFilterTimeframe}>
+                        <SelectTrigger className="h-9 text-sm bg-white border-slate-200">
+                          <SelectValue placeholder="All timeframes" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All timeframes</SelectItem>
+                          {availableTimeframes.map((tf) => (
+                            <SelectItem key={tf} value={tf}>{tf}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-slate-500 font-medium">Time Range</Label>
+                      <Select value={filterHours.toString()} onValueChange={(v) => setFilterHours(parseInt(v))}>
+                        <SelectTrigger className="h-9 text-sm bg-white border-slate-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">Last 1 hour</SelectItem>
+                          <SelectItem value="6">Last 6 hours</SelectItem>
+                          <SelectItem value="24">Last 24 hours</SelectItem>
+                          <SelectItem value="72">Last 3 days</SelectItem>
+                          <SelectItem value="168">Last 7 days</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-end">
+                      <Button
+                        variant="outline"
+                        onClick={handleClearFilters}
+                        className="w-full h-9 text-sm border-slate-200 hover:bg-white"
+                      >
+                        Clear Filters
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-sm">Timeframe</Label>
-                    <Select value={filterTimeframe} onValueChange={setFilterTimeframe}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All timeframes" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All timeframes</SelectItem>
-                        {availableTimeframes.map((tf) => (
-                          <SelectItem key={tf} value={tf}>
-                            {tf}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-sm">Time Range</Label>
-                    <Select
-                      value={filterHours.toString()}
-                      onValueChange={(v) => setFilterHours(parseInt(v))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">Last 1 hour</SelectItem>
-                        <SelectItem value="6">Last 6 hours</SelectItem>
-                        <SelectItem value="24">Last 24 hours</SelectItem>
-                        <SelectItem value="72">Last 3 days</SelectItem>
-                        <SelectItem value="168">Last 7 days</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex items-end">
-                    <Button variant="outline" onClick={handleClearFilters} className="w-full">
-                      Clear Filters
-                    </Button>
-                  </div>
-                </div>
+                </CardContent>
               </Card>
 
-              <Card className="border-0 shadow-xl">
+              <Card className="border border-slate-200/80 shadow-xl shadow-slate-100 bg-white overflow-hidden">
+                <div className="h-0.5 w-full bg-gradient-to-r from-orange-400 via-amber-400 to-yellow-300" />
                 <CardContent className="p-0">
                   {isLoadingEvents ? (
-                    <div className="flex justify-center items-center py-12">
-                      <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+                    <div className="flex flex-col justify-center items-center py-16 gap-3">
+                      <Loader2 className="h-8 w-8 animate-spin text-orange-400" />
+                      <p className="text-sm text-slate-400">Loading events…</p>
                     </div>
                   ) : eventsData?.events.length ? (
-                    <div className="rounded-xl overflow-hidden">
+                    <div className="overflow-hidden">
                       <Table>
                         <TableHeader>
-                          <TableRow className="bg-slate-50 hover:bg-slate-50">
-                            <TableHead className="font-semibold">Symbol</TableHead>
-                            <TableHead className="font-semibold">Timeframe</TableHead>
-                            <TableHead className="font-semibold">Volume</TableHead>
-                            <TableHead className="font-semibold">Previous Max</TableHead>
-                            <TableHead className="font-semibold">Increase</TableHead>
-                            <TableHead className="font-semibold">Time</TableHead>
+                          <TableRow className="bg-slate-50/80 hover:bg-slate-50 border-b border-slate-100">
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Symbol</TableHead>
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Timeframe</TableHead>
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Volume</TableHead>
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Previous Max</TableHead>
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Increase</TableHead>
+                            <TableHead className="font-semibold text-xs text-slate-500 uppercase tracking-wider">Triggered</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {eventsData.events.map((event) => (
-                            <TableRow key={event.id} className="hover:bg-slate-50">
-                              <TableCell className="font-semibold">{event.symbol}</TableCell>
+                            <TableRow key={event.id} className="hover:bg-slate-50/60 border-b border-slate-50 transition-colors">
+                              <TableCell className="font-bold text-slate-900">{event.symbol}</TableCell>
                               <TableCell>
-                                <Badge variant="outline">{event.timeframe}</Badge>
+                                <Badge variant="outline" className="text-xs border-slate-200 text-slate-600">
+                                  {event.timeframe}
+                                </Badge>
                               </TableCell>
-                              <TableCell>{event.volume.toLocaleString()}</TableCell>
-                              <TableCell>
-                                {event.previous_max_volume.toLocaleString()}
-                              </TableCell>
+                              <TableCell className="text-slate-700 font-medium">{event.volume.toLocaleString()}</TableCell>
+                              <TableCell className="text-slate-500">{event.previous_max_volume.toLocaleString()}</TableCell>
                               <TableCell>
                                 <Badge
-                                  className={
+                                  className={`text-xs font-semibold border-0 ${
                                     event.percentage_increase > 50
-                                      ? "bg-red-500"
+                                      ? "bg-red-100 text-red-700"
                                       : event.percentage_increase > 25
-                                      ? "bg-orange-500"
-                                      : "bg-green-500"
-                                  }
+                                      ? "bg-orange-100 text-orange-700"
+                                      : "bg-emerald-100 text-emerald-700"
+                                  }`}
                                 >
                                   +{event.percentage_increase.toFixed(1)}%
                                 </Badge>
                               </TableCell>
-                              <TableCell className="text-sm text-slate-600">
-                                <div className="flex items-center gap-1">
+                              <TableCell className="text-xs text-slate-500">
+                                <div className="flex items-center gap-1.5">
                                   <Clock className="h-3 w-3" />
                                   {new Date(event.triggered_at).toLocaleString()}
                                 </div>
@@ -952,10 +1076,12 @@ export default function TelegramAlertsPage() {
                       </Table>
                     </div>
                   ) : (
-                    <div className="text-center py-12">
-                      <BarChart3 className="h-12 w-12 text-slate-400 mx-auto mb-2" />
-                      <p className="text-slate-500">No alerts triggered yet</p>
-                      <p className="text-sm text-slate-400 mt-1">
+                    <div className="text-center py-16">
+                      <div className="h-14 w-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                        <BarChart3 className="h-7 w-7 text-slate-400" />
+                      </div>
+                      <p className="text-sm font-medium text-slate-600">No alerts triggered yet</p>
+                      <p className="text-xs text-slate-400 mt-1">
                         Configure symbols and enable alerts to start monitoring
                       </p>
                     </div>
@@ -970,47 +1096,67 @@ export default function TelegramAlertsPage() {
             TAB 2 — FILTRATION ALERTS
         ══════════════════════════════════ */}
         {activeTab === "filtration" && (
-          <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-            <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-blue-50">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-xl">
-                    <Filter className="h-5 w-5 text-indigo-600" />
-                    Filtration Alert Configuration
-                  </CardTitle>
-                  <CardDescription>
-                    Configure leader-based signal filtering for {category} Telegram alerts
-                  </CardDescription>
+          <Card className="border border-slate-200/80 shadow-xl shadow-slate-100 bg-white overflow-hidden">
+            {/* Decorative top stripe */}
+            <div className="h-1 w-full bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-400" />
+
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 to-blue-50/40 pb-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-md shadow-indigo-200">
+                    <Filter className="h-4.5 w-4.5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-bold text-slate-900">
+                      Filtration Configuration
+                    </CardTitle>
+                    <CardDescription className="text-xs text-slate-500 mt-0.5">
+                      Leader-based signal filtering for {category} Telegram alerts
+                    </CardDescription>
+                  </div>
                 </div>
 
-                {filtrationConfig && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteFiltrationConfig()}
-                    disabled={isDeletingFiltration}
-                    className="hover:bg-red-50 hover:text-red-600"
-                  >
-                    {isDeletingFiltration ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </Button>
-                )}
+                {/* ── NEW: same controls as Liquidation ── */}
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {filtrationConfig?.manager_running !== undefined && (
+                    <RunningStatusBadge running={filtrationConfig.manager_running} />
+                  )}
+
+                  <ActiveToggle
+                    checked={filtIsActive}
+                    onCheckedChange={handleToggleFiltrationActive}
+                    disabled={isTogglingFiltration}
+                    id="filtration-active"
+                  />
+
+                  {filtrationConfig && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => deleteFiltrationConfig()}
+                      disabled={isDeletingFiltration}
+                      className="h-10 w-10 p-0 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+                    >
+                      {isDeletingFiltration ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardHeader>
 
             <CardContent className="p-6 space-y-6">
-
               {/* Info box */}
-              <div className="flex gap-3 p-4 bg-blue-50 border border-blue-200 rounded-xl text-sm text-blue-800">
+              <div className="flex gap-3 p-4 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-800">
                 <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
-                <p>
+                <p className="text-xs leading-relaxed">
                   When <strong>Leader Following</strong> is enabled, the filtration service checks
                   the selected leader coin against the chosen strategies before dispatching a Telegram
                   alert. If the leader passes, the signal is sent — otherwise it is suppressed.
-                  This setting applies passively; there is no separate start/stop control.
+                  Use the toggle above to activate or pause this service without deleting the config.
                 </p>
               </div>
 
@@ -1018,7 +1164,7 @@ export default function TelegramAlertsPage() {
               <div
                 className={`flex flex-row items-start gap-4 p-5 rounded-xl border-2 transition-all cursor-pointer select-none ${
                   filtUseLeader
-                    ? "border-indigo-300 bg-indigo-50/60"
+                    ? "border-indigo-200 bg-indigo-50/50"
                     : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
                 onClick={() => setFiltUseLeader((v) => !v)}
@@ -1036,29 +1182,29 @@ export default function TelegramAlertsPage() {
                       Enable Leader Following
                     </Label>
                     {filtUseLeader && (
-                      <Badge className="bg-indigo-100 text-indigo-700 border-0 text-xs px-2">
+                      <Badge className="bg-indigo-100 text-indigo-700 border-0 text-xs px-2 py-0.5">
                         Active
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-xs text-slate-500 leading-relaxed">
                     Gate every filtration alert behind a leader coin's strategy results. Alerts only
                     fire when the leader passes all selected strategies.
                   </p>
                 </div>
               </div>
 
-              {/* Leader & Strategy selectors — visible only when enabled */}
+              {/* Leader & Strategy selectors */}
               {filtUseLeader && (
                 <div className="space-y-5 ml-3 pl-5 border-l-2 border-indigo-200">
 
                   {/* Select Leader */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2 text-slate-900">
                       Select Leader Coin
                       <Tooltip delayDuration={200}>
                         <TooltipTrigger asChild>
-                          <Info className="h-4 w-4 text-muted-foreground" />
+                          <Info className="h-3.5 w-3.5 text-slate-400" />
                         </TooltipTrigger>
                         <TooltipContent side="right">
                           <p>The leader coin whose strategy results gate your alerts</p>
@@ -1073,7 +1219,7 @@ export default function TelegramAlertsPage() {
                         setFiltLeader(selected ?? undefined);
                       }}
                     >
-                      <SelectTrigger className="bg-white border-indigo-200 focus:ring-2 focus:ring-indigo-400">
+                      <SelectTrigger className="bg-white border-indigo-200 focus:ring-2 focus:ring-indigo-400 h-10">
                         <SelectValue placeholder="Choose a leader coin…" />
                       </SelectTrigger>
                       <SelectContent className="max-h-60">
@@ -1092,11 +1238,11 @@ export default function TelegramAlertsPage() {
 
                   {/* Select Strategies */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2 text-slate-900">
                       Leader Strategies
                       <Tooltip delayDuration={200}>
                         <TooltipTrigger asChild>
-                          <Info className="h-4 w-4 text-muted-foreground" />
+                          <Info className="h-3.5 w-3.5 text-slate-400" />
                         </TooltipTrigger>
                         <TooltipContent side="right">
                           <p>All selected strategies must pass on the leader for an alert to fire</p>
@@ -1108,7 +1254,7 @@ export default function TelegramAlertsPage() {
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full justify-between bg-white border-indigo-200 hover:border-indigo-300 focus:ring-2 focus:ring-indigo-400 text-left font-normal"
+                          className="w-full justify-between bg-white border-indigo-200 hover:border-indigo-300 focus:ring-2 focus:ring-indigo-400 text-left font-normal h-10"
                         >
                           <span className="text-sm truncate text-slate-600">
                             {filtLeaderStrategyIds.length > 0
@@ -1119,7 +1265,7 @@ export default function TelegramAlertsPage() {
                         </Button>
                       </PopoverTrigger>
 
-                      <PopoverContent className="w-80 p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border-0">
+                      <PopoverContent className="w-80 p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200">
                         <div className="space-y-1">
                           {strategies && strategies.length > 0 ? (
                             strategies.map((strategy) => {
@@ -1127,25 +1273,23 @@ export default function TelegramAlertsPage() {
                               return (
                                 <div
                                   key={strategy.id}
-                                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-indigo-50 cursor-pointer border border-transparent hover:border-indigo-200 transition-all"
+                                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-indigo-50 cursor-pointer border border-transparent hover:border-indigo-100 transition-all"
                                   onClick={() => handleToggleLeaderStrategy(strategy.id ?? "")}
                                 >
                                   <Checkbox
                                     checked={checked}
                                     className="data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
                                     onClick={(e) => e.stopPropagation()}
-                                    onCheckedChange={() =>
-                                      handleToggleLeaderStrategy(strategy.id ?? "")
-                                    }
+                                    onCheckedChange={() => handleToggleLeaderStrategy(strategy.id ?? "")}
                                   />
-                                  <span className="font-medium text-gray-700 text-sm">
+                                  <span className="font-medium text-slate-700 text-sm">
                                     {strategy.function_name}
                                   </span>
                                 </div>
                               );
                             })
                           ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">
+                            <p className="text-sm text-slate-400 text-center py-4">
                               No leader strategies available
                             </p>
                           )}
@@ -1162,12 +1306,12 @@ export default function TelegramAlertsPage() {
                             <Badge
                               key={s.id}
                               variant="secondary"
-                              className="bg-indigo-100 text-indigo-700 border-0 px-2.5 py-1"
+                              className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-xs"
                             >
                               {s.function_name}
                               <button
                                 onClick={() => handleToggleLeaderStrategy(s.id ?? "")}
-                                className="ml-1.5 hover:text-red-500"
+                                className="ml-1.5 hover:text-red-500 transition-colors"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -1179,11 +1323,11 @@ export default function TelegramAlertsPage() {
                 </div>
               )}
 
-              <div className="flex justify-end pt-4 border-t">
+              <div className="flex justify-end pt-2 border-t border-slate-100">
                 <Button
                   onClick={handleSaveFiltration}
                   disabled={isSavingFiltration}
-                  className="gap-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white"
+                  className="gap-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-md shadow-indigo-200 border-0 px-6"
                 >
                   {isSavingFiltration ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1200,10 +1344,12 @@ export default function TelegramAlertsPage() {
 
       {/* ── Symbol Modal ── */}
       <Dialog open={symbolModalOpen} onOpenChange={setSymbolModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] border-0 shadow-2xl rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Add {isCrypto ? "Crypto" : "Stock"} Symbols</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg font-bold">
+              Add {isCrypto ? "Crypto" : "Stock"} Symbols
+            </DialogTitle>
+            <DialogDescription className="text-sm text-slate-500">
               {isCrypto
                 ? "Enter cryptocurrency symbols (e.g., BTCUSDT, ETHUSDT)"
                 : "Select stocks to monitor for volume breakouts"}
@@ -1216,16 +1362,15 @@ export default function TelegramAlertsPage() {
                 <Input
                   value={symbolInput}
                   onChange={(e) => setSymbolInput(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleAddCryptoSymbol(symbolInput);
-                  }}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleAddCryptoSymbol(symbolInput); }}
                   placeholder="Enter symbol (e.g., BTCUSDT)"
-                  className="flex-1"
+                  className="flex-1 bg-slate-50 border-slate-200"
                 />
                 <Button
                   type="button"
                   onClick={() => handleAddCryptoSymbol(symbolInput)}
                   disabled={!symbolInput.trim()}
+                  className="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white border-0"
                 >
                   Add
                 </Button>
@@ -1233,14 +1378,16 @@ export default function TelegramAlertsPage() {
 
               {tempCryptoSymbols.length > 0 && (
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">Symbols to add:</Label>
-                  <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-slate-50">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Symbols to add ({tempCryptoSymbols.length})
+                  </Label>
+                  <div className="flex flex-wrap gap-2 p-3 border border-dashed border-slate-200 rounded-xl bg-slate-50">
                     {tempCryptoSymbols.map((symbol) => (
-                      <Badge key={symbol} variant="secondary" className="px-3 py-1.5">
+                      <Badge key={symbol} variant="secondary" className="px-3 py-1.5 text-xs bg-white border border-slate-200">
                         {symbol}
                         <button
                           onClick={() => handleRemoveTempCryptoSymbol(symbol)}
-                          className="ml-2 hover:text-red-500"
+                          className="ml-2 hover:text-red-500 transition-colors"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1250,13 +1397,14 @@ export default function TelegramAlertsPage() {
                 </div>
               )}
 
-              <DialogFooter className="mt-6">
-                <Button variant="outline" onClick={() => setSymbolModalOpen(false)}>
+              <DialogFooter className="mt-4 gap-2">
+                <Button variant="outline" onClick={() => setSymbolModalOpen(false)} className="border-slate-200">
                   Cancel
                 </Button>
                 <Button
                   onClick={handleSaveCryptoSymbols}
                   disabled={tempCryptoSymbols.length === 0}
+                  className="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white border-0"
                 >
                   Save Symbols ({tempCryptoSymbols.length})
                 </Button>
