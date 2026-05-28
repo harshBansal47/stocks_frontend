@@ -65,6 +65,7 @@ import {
   FilterApiSchema,
   StockObject,
 } from "./LeaderAssetManagement";
+import { Bucket } from "./bucket-management";
 
 // ========================= TYPES =========================
 
@@ -114,6 +115,8 @@ interface FiltrationAlertConfig {
   use_leader: boolean;
   leader?: CryptoPair | StockObject;
   leader_strategy_ids?: string[];
+  bucket_ids?: string[];
+  scan_interval_seconds?: number;
   is_active?: boolean;
   manager_running?: boolean;
   updated_at?: string;
@@ -316,6 +319,8 @@ export default function TelegramAlertsPage() {
   const [filtUseLeader, setFiltUseLeader] = useState(false);
   const [filtLeader, setFiltLeader] = useState<CryptoPair | StockObject | undefined>(undefined);
   const [filtLeaderStrategyIds, setFiltLeaderStrategyIds] = useState<string[]>([]);
+  const [filtBucketIds, setFiltBucketIds] = useState<string[]>([]);
+  const [filtScanIntervalSeconds, setFiltScanIntervalSeconds] = useState(15);
   const [filtIsActive, setFiltIsActive] = useState(false);
 
   // ==================== QUERIES ====================
@@ -351,6 +356,16 @@ export default function TelegramAlertsPage() {
     enabled: !!category,
   });
 
+  const { data: buckets } = useQuery<Bucket[]>({
+    queryKey: ["api/buckets", user?.userId, user?.role, currentTradingMode],
+    queryFn: async () => {
+      const url = `api/buckets?userId=${user?.userId}&role=${user?.role}&category=${currentTradingMode}`;
+      const res = await apiRequest<ApiResponse<Bucket[]>>("GET", url);
+      return res.data;
+    },
+    enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
+  });
+
   // ==================== EFFECTS ====================
 
   useEffect(() => {
@@ -374,6 +389,8 @@ export default function TelegramAlertsPage() {
       setFiltUseLeader(filtrationConfig.use_leader ?? false);
       setFiltLeader(filtrationConfig.leader ?? undefined);
       setFiltLeaderStrategyIds(filtrationConfig.leader_strategy_ids ?? []);
+      setFiltBucketIds(filtrationConfig.bucket_ids ?? []);
+      setFiltScanIntervalSeconds(filtrationConfig.scan_interval_seconds ?? 15);
       setFiltIsActive(filtrationConfig.is_active ?? false);
     }
   }, [filtrationConfig]);
@@ -439,6 +456,8 @@ export default function TelegramAlertsPage() {
         use_leader: filtUseLeader,
         leader: filtUseLeader ? filtLeader : undefined,
         leader_strategy_ids: filtUseLeader ? filtLeaderStrategyIds : [],
+        bucket_ids: filtBucketIds,
+        scan_interval_seconds: filtScanIntervalSeconds,
         is_active: filtIsActive,
       };
       return tradingApi<ApiResponse<any>>("POST", "api/filtration-alerts/config", category, payload);
@@ -485,6 +504,8 @@ export default function TelegramAlertsPage() {
       setFiltUseLeader(false);
       setFiltLeader(undefined);
       setFiltLeaderStrategyIds([]);
+      setFiltBucketIds([]);
+      setFiltScanIntervalSeconds(15);
       setFiltIsActive(false);
     },
     onError: (error: Error) => {
@@ -592,6 +613,12 @@ export default function TelegramAlertsPage() {
     );
   }, []);
 
+  const handleToggleBucket = useCallback((bucketId: string) => {
+    setFiltBucketIds((prev) =>
+      prev.includes(bucketId) ? prev.filter((id) => id !== bucketId) : [...prev, bucketId]
+    );
+  }, []);
+
   const handleSaveFiltration = useCallback(() => {
     if (filtUseLeader && !filtLeader) {
       toast({ title: "Validation Error", description: "Please select a leader coin", variant: "destructive" });
@@ -601,8 +628,12 @@ export default function TelegramAlertsPage() {
       toast({ title: "Validation Error", description: "Please select at least one leader strategy", variant: "destructive" });
       return;
     }
+    if (filtBucketIds.length === 0) {
+      toast({ title: "Validation Error", description: "Please select at least one bucket", variant: "destructive" });
+      return;
+    }
     saveFiltrationConfig();
-  }, [filtUseLeader, filtLeader, filtLeaderStrategyIds, saveFiltrationConfig]);
+  }, [filtUseLeader, filtLeader, filtLeaderStrategyIds, filtBucketIds, saveFiltrationConfig]);
 
   // ==================== COMPUTED ====================
 
@@ -1322,6 +1353,63 @@ export default function TelegramAlertsPage() {
                   </div>
                 </div>
               )}
+
+              {/* Bucket selectors (for standalone filtration loop instruments) */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-slate-900">Buckets for Filtration Alerts</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between bg-white border-indigo-200 hover:border-indigo-300 focus:ring-2 focus:ring-indigo-400 text-left font-normal h-10"
+                    >
+                      <span className="text-sm truncate text-slate-600">
+                        {filtBucketIds.length > 0
+                          ? `${filtBucketIds.length} selected`
+                          : "Select buckets for standalone scan…"}
+                      </span>
+                      <Check className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200">
+                    <div className="space-y-1">
+                      {buckets && buckets.length > 0 ? (
+                        buckets.map((bucket) => {
+                          const checked = filtBucketIds.includes(bucket._id);
+                          return (
+                            <div
+                              key={bucket._id}
+                              className="flex items-center gap-3 p-3 rounded-lg hover:bg-indigo-50 cursor-pointer border border-transparent hover:border-indigo-100 transition-all"
+                              onClick={() => handleToggleBucket(bucket._id)}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                className="data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
+                                onClick={(e) => e.stopPropagation()}
+                                onCheckedChange={() => handleToggleBucket(bucket._id)}
+                              />
+                              <span className="font-medium text-slate-700 text-sm">{bucket.name}</span>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-sm text-slate-400 text-center py-4">No buckets available</p>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-slate-900">Standalone Scan Interval (seconds)</Label>
+                <Input
+                  type="number"
+                  min={5}
+                  value={filtScanIntervalSeconds}
+                  onChange={(e) => setFiltScanIntervalSeconds(Math.max(5, Number(e.target.value || 15)))}
+                  className="bg-white border-indigo-200 focus:ring-2 focus:ring-indigo-400 h-10"
+                />
+              </div>
 
               <div className="flex justify-end pt-2 border-t border-slate-100">
                 <Button
