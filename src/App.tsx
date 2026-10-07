@@ -22,8 +22,6 @@ import OrderHistory from "./pages/OrderHIstory";
 import LeaderManagement from "./pages/LeaderAssetManagement";
 import TelegramAlertsPage from "./pages/LiqidationAlertPage";
 import Backtesting from "./pages/backtesting";
-import MasterStrategies from "./pages/master-strategies";
-import CopyTrading from "./pages/copy-trading";
 import SystemConfig from "./pages/system-config";
 
 
@@ -44,8 +42,6 @@ function ProtectedRoutes() {
         <Route path="/order-history" element={<OrderHistory />} />
         <Route path="/services" element={<ServicesManagement />} />
         <Route path="/backtesting" element={<Backtesting />} />
-        <Route path="/copy-trading" element={<CopyTrading />} />
-        <Route path="/master-strategies" element={<MasterStrategies />} />
         <Route path="/system-config" element={<SystemConfig />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

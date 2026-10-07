@@ -9,9 +9,6 @@ import {
   AlertCircle,
   MessageCircleCodeIcon,
   FlaskConical,
-  Copy,
-  Cpu,
-  Settings2,
 } from "lucide-react";
 import { useAuth } from "./features/AuthContext";
 import { useToast } from "../hooks/useToast"
@@ -47,9 +44,7 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
       ? [
           { to: "/filters", icon: Filter, label: "Filters", admin: true },
           { to: "/users", icon: Users, label: "Users", admin: true },
-          { to: "/services", icon: Server, label: "Services", admin: true },
-          { to: "/master-strategies", icon: Cpu, label: "Master Strategies", admin: true },
-          { to: "/system-config", icon: Settings2, label: "System Config", admin: true }
+          { to: "/services", icon: Server, label: "Services", admin: true }
         ]
       : []),
     { to: "/buckets", icon: Layers, label: "Buckets" },
@@ -58,7 +53,6 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
     { to: "/platform-integration", icon: Plug, label: "Platform Integration" },
     { to: "/manual-testing", icon: TestTube, label: "Manual Scaning" },
     { to: "/backtesting", icon: FlaskConical, label: "Backtesting" },
-    { to: "/copy-trading", icon: Copy, label: "Copy Trading" },
     { to: "/order-settings", icon: Settings, label: "Order Settings" },
     { to: "/auto-trade", icon: Bot, label: "Auto Trade" },
     { to: "/order-history", icon: History, label: "Order History" },

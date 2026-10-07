@@ -15,7 +15,7 @@ const getPageTitle = (pathname: string) => {
     "/platform-integration": { title: "Platform Integration", subtitle: "Connect your trading platform credentials" },
     "/manual-testing": { title: "Manual Scanning", subtitle: "Test filters against buckets and view results" },
     "/order-settings": { title: "Order Settings", subtitle: "Create and manage trading order configurations" },
-    "/auto-trade": { title: "Auto Trade Execution", subtitle: "Configure and monitor automated trading" },
+    "/auto-trade": { title: "Auto Trade", subtitle: "Create strategies, run them, and manage subscriptions" },
     "/order-history": { title: "Order History", subtitle: "View all trading activity and results" },
     "/leader-integration":{
       title:"Leader Management",
@@ -26,12 +26,6 @@ const getPageTitle = (pathname: string) => {
     "/backtesting":{
       title:"Backtesting",
       subtitle:"Run async backtests and download PDF reports"},
-    "/copy-trading":{
-      title:"Copy Trading",
-      subtitle:"Subscribe to master strategies and manage your settings"},
-    "/master-strategies":{
-      title:"Master Strategies",
-      subtitle:"Admin-owned strategies that followers can copy"},
     "/system-config":{
       title:"System Config",
       subtitle:"Toggle crypto backend services and inspect stored configuration"}
