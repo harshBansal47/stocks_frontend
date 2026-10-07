@@ -7,6 +7,7 @@ import { apiRequest } from "../components/lib/queryClient";
 import { Plus, Edit, Trash2, Check, Code, Loader2, Eye, X, AlertCircle, Save, Settings, Sparkles, Copy, Download } from "lucide-react";
 import { useAuth } from "../components/features/AuthContext";
 import { ApiResponse } from "../components/lib/utils";
+import { mergeVariableSuggestions } from "../components/lib/indicatorVariables";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -99,9 +100,16 @@ export default function FilterManagement() {
 
   useEffect(() => {
     if (variableData) {
-      setVariableSuggestions(variableData);
+      // The crypto backend also calculates SMA / RSI / Bollinger variables that
+      // common_backend's get-filter-variables does not know about, so they are
+      // generated client-side and merged in for crypto filters.
+      setVariableSuggestions(
+        currentTradingMode === "crypto"
+          ? mergeVariableSuggestions(variableData)
+          : variableData
+      );
     }
-  }, [variableData]);
+  }, [variableData, currentTradingMode]);
 
   // Monaco autocomplete integration
   useEffect(() => {

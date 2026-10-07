@@ -16,6 +16,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Editor, { useMonaco } from "@monaco-editor/react";
 import z from "zod";
 import { ApiResponse } from "../components/lib/utils";
+import { mergeVariableSuggestions } from "../components/lib/indicatorVariables";
 import { CustomModelAddStocks } from "../components/CustomAddStocksModal";
 import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
@@ -277,9 +278,13 @@ export default function LeaderManagement() {
 
   useEffect(() => {
     if (variableData) {
-      setVariableSuggestions(variableData);
+      // Leader strategies run on the crypto backend, which also calculates
+      // SMA / RSI / Bollinger variables that get-filter-variables does not list.
+      setVariableSuggestions(
+        category === "crypto" ? mergeVariableSuggestions(variableData) : variableData
+      );
     }
-  }, [variableData]);
+  }, [variableData, category]);
 
   useEffect(() => {
     if (!monaco || variableSuggestions.length === 0) return;

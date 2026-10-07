@@ -543,6 +543,13 @@ export default function ManualTesting() {
                                                     </FormItem>
                                                 )}
                                             />
+                                            <p className="text-xs text-muted-foreground">
+                                                For a full strategy backtest with a PDF report, use{" "}
+                                                <a href="/backtesting" className="text-blue-600 underline">
+                                                    Backtesting
+                                                </a>
+                                                .
+                                            </p>
                                         </div>
                                     )}
                                 </CardContent>

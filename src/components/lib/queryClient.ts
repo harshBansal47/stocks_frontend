@@ -8,6 +8,38 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+/**
+ * Pull a human readable message out of whatever the backend returned.
+ * The crypto backend answers with `{ status, message, data }` on success but can
+ * fall back to FastAPI's `{ detail }`, a plain-text body, or a nested
+ * `{ error: { message } }` depending on how the failure was raised.
+ */
+function extractErrorMessage(payload: unknown): string {
+  if (!payload) return "";
+
+  if (typeof payload === "string") {
+    return payload.trim();
+  }
+
+  if (typeof payload !== "object") return String(payload);
+
+  const body = payload as Record<string, any>;
+  const direct = body.message ?? body.detail ?? body.error;
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+
+  if (direct && typeof direct === "object") {
+    const nested = direct.message ?? direct.details;
+    if (typeof nested === "string" && nested.trim()) return nested.trim();
+    try {
+      return JSON.stringify(nested);
+    } catch {
+      /* fall through */
+    }
+  }
+
+  return "";
+}
+
 export async function apiRequest<T>(
   method: AxiosRequestConfig["method"],
   endpoint: string,
@@ -72,9 +104,11 @@ export async function apiRequest<T>(
     if (error.response) {
       if (error.response.data instanceof Blob) {
         const errorText = await error.response.data.text();
-        throw new Error(errorText || "Request failed");
+        throw new Error(extractErrorMessage(errorText) || "Request failed");
       }
-      throw new Error(error.response.data?.message || "Request failed");
+      throw new Error(
+        extractErrorMessage(error.response.data) || `Request failed (${error.response.status})`
+      );
     }
     throw error;
   }

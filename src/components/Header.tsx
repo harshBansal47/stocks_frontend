@@ -22,7 +22,19 @@ const getPageTitle = (pathname: string) => {
       subtitle:"Manage leader coin or stock"},
     "/liquidation-alert":{
       title:"Telegram alerts",
-      subtitle:"Manage telegram alert bots settings"}
+      subtitle:"Manage telegram alert bots settings"},
+    "/backtesting":{
+      title:"Backtesting",
+      subtitle:"Run async backtests and download PDF reports"},
+    "/copy-trading":{
+      title:"Copy Trading",
+      subtitle:"Subscribe to master strategies and manage your settings"},
+    "/master-strategies":{
+      title:"Master Strategies",
+      subtitle:"Admin-owned strategies that followers can copy"},
+    "/system-config":{
+      title:"System Config",
+      subtitle:"Toggle crypto backend services and inspect stored configuration"}
   };
   
   return routes[pathname] || { title: "Trading Platform", subtitle: "Professional Trading Dashboard" };
