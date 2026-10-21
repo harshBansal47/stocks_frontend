@@ -73,8 +73,39 @@ export default function SortableGPTable({ passedStocks, failedStocks }: Sortable
     return <ArrowDown className="w-4 h-4 text-blue-600" />;
   };
 
-  // ✅ Don't render table if no GP variables exist at all
-  if (allStocks.length === 0 || gpVariables.length === 0) return null;
+  // ✅ Show message if no GP variables exist, but only render the section if we have test results
+  if (allStocks.length === 0) return null;
+
+  if (gpVariables.length === 0) {
+    return (
+      <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-50 to-purple-50">
+        <CardContent className="pt-8">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold text-gray-800">GP Variables Analysis</h3>
+              <p className="text-gray-600">Click column headers to sort by GP values • Green = Passed, Red = Failed</p>
+            </div>
+          </div>
+          <div className="text-center py-12 px-6 bg-white rounded-xl border border-gray-200">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <TrendingUp className="w-8 h-8 text-gray-400" />
+            </div>
+            <h4 className="text-lg font-semibold text-gray-700 mb-2">No GP Variables Found</h4>
+            <p className="text-gray-500 mb-4">
+              No GP (Gap Percentage) variables are present in the selected filter functions.
+              GP variables are derived from MACD calculations and appear when filters use MACD-based logic.
+            </p>
+            <div className="text-sm text-gray-400 bg-gray-50 p-3 rounded-lg inline-block">
+              To see GP variables, ensure your filter functions reference MACD variables that generate Gp (Gap) variables.
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-50 to-purple-50">
