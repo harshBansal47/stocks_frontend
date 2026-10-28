@@ -685,10 +685,6 @@ export default function FilterManagement() {
                     }}
                   />
                 </div>
-                <p className="text-xs text-slate-500 flex items-center gap-1 mt-2">
-                  <AlertCircle className="h-3 w-3" />
-                  Use data.get() to access available variables like volume, price, rsi, etc.
-                </p>
               </div>
 
               <div className="flex justify-between pt-4 border-t">
