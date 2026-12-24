@@ -115,6 +115,7 @@ interface FiltrationAlertConfig {
   use_leader: boolean;
   leader?: CryptoPair | StockObject;
   leader_strategy_ids?: string[];
+  filter_ids?: string[];
   bucket_ids?: string[];
   scan_interval_seconds?: number;
   is_active?: boolean;
@@ -319,6 +320,7 @@ export default function TelegramAlertsPage() {
   const [filtUseLeader, setFiltUseLeader] = useState(false);
   const [filtLeader, setFiltLeader] = useState<CryptoPair | StockObject | undefined>(undefined);
   const [filtLeaderStrategyIds, setFiltLeaderStrategyIds] = useState<string[]>([]);
+  const [filtFilterIds, setFiltFilterIds] = useState<string[]>([]);
   const [filtBucketIds, setFiltBucketIds] = useState<string[]>([]);
   const [filtScanIntervalSeconds, setFiltScanIntervalSeconds] = useState(15);
   const [filtIsActive, setFiltIsActive] = useState(false);
@@ -366,6 +368,16 @@ export default function TelegramAlertsPage() {
     enabled: !!user?.userId && !!user?.role && !!currentTradingMode,
   });
 
+  const { data: filters } = useQuery<FilterApiSchema[]>({
+    queryKey: ["api/filters", category, "filtration-alerts"],
+    queryFn: async () => {
+      const params = new URLSearchParams({ category, code: "0" });
+      const res = await apiRequest<ApiResponse<FilterApiSchema[]>>("GET", `api/filters?${params}`);
+      return res.data;
+    },
+    enabled: !!category,
+  });
+
   // ==================== EFFECTS ====================
 
   useEffect(() => {
@@ -389,6 +401,7 @@ export default function TelegramAlertsPage() {
       setFiltUseLeader(filtrationConfig.use_leader ?? false);
       setFiltLeader(filtrationConfig.leader ?? undefined);
       setFiltLeaderStrategyIds(filtrationConfig.leader_strategy_ids ?? []);
+      setFiltFilterIds((filtrationConfig as any).filter_ids ?? []);
       setFiltBucketIds(filtrationConfig.bucket_ids ?? []);
       setFiltScanIntervalSeconds(filtrationConfig.scan_interval_seconds ?? 15);
       setFiltIsActive(filtrationConfig.is_active ?? false);
@@ -456,6 +469,7 @@ export default function TelegramAlertsPage() {
         use_leader: filtUseLeader,
         leader: filtUseLeader ? filtLeader : undefined,
         leader_strategy_ids: filtUseLeader ? filtLeaderStrategyIds : [],
+        filter_ids: filtFilterIds,
         bucket_ids: filtBucketIds,
         scan_interval_seconds: filtScanIntervalSeconds,
         is_active: filtIsActive,
@@ -619,6 +633,12 @@ export default function TelegramAlertsPage() {
     );
   }, []);
 
+  const handleToggleFilter = useCallback((filterId: string) => {
+    setFiltFilterIds((prev) =>
+      prev.includes(filterId) ? prev.filter((id) => id !== filterId) : [...prev, filterId]
+    );
+  }, []);
+
   const handleSaveFiltration = useCallback(() => {
     if (filtUseLeader && !filtLeader) {
       toast({ title: "Validation Error", description: "Please select a leader coin", variant: "destructive" });
@@ -628,12 +648,16 @@ export default function TelegramAlertsPage() {
       toast({ title: "Validation Error", description: "Please select at least one leader strategy", variant: "destructive" });
       return;
     }
+    if (filtFilterIds.length === 0) {
+      toast({ title: "Validation Error", description: "Please select at least one filter", variant: "destructive" });
+      return;
+    }
     if (filtBucketIds.length === 0) {
       toast({ title: "Validation Error", description: "Please select at least one bucket", variant: "destructive" });
       return;
     }
     saveFiltrationConfig();
-  }, [filtUseLeader, filtLeader, filtLeaderStrategyIds, filtBucketIds, saveFiltrationConfig]);
+  }, [filtUseLeader, filtLeader, filtLeaderStrategyIds, filtFilterIds, filtBucketIds, saveFiltrationConfig]);
 
   // ==================== COMPUTED ====================
 
@@ -1353,6 +1377,82 @@ export default function TelegramAlertsPage() {
                   </div>
                 </div>
               )}
+
+              {/* Filter selectors */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-slate-900">
+                  Filters for Filtration Alerts
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between bg-white border-indigo-200 hover:border-indigo-300 focus:ring-2 focus:ring-indigo-400 text-left font-normal h-10"
+                    >
+                      <span className="text-sm truncate text-slate-600">
+                        {filtFilterIds.length > 0
+                          ? `${filtFilterIds.length} filter(s) selected`
+                          : "Select filters to alert on…"}
+                      </span>
+                      <Check className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-3 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200">
+                    <div className="space-y-1">
+                      {filters && filters.length > 0 ? (
+                        filters.map((f: any) => {
+                          const fid = f.id ?? f._id ?? "";
+                          const checked = filtFilterIds.includes(fid);
+                          return (
+                            <div
+                              key={fid}
+                              className="flex items-center gap-3 p-3 rounded-lg hover:bg-indigo-50 cursor-pointer border border-transparent hover:border-indigo-100 transition-all"
+                              onClick={() => handleToggleFilter(fid)}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                className="data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
+                                onClick={(e) => e.stopPropagation()}
+                                onCheckedChange={() => handleToggleFilter(fid)}
+                              />
+                              <span className="font-medium text-slate-700 text-sm">
+                                {f.function_name}
+                              </span>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-sm text-slate-400 text-center py-4">No filters available</p>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
+                {filtFilterIds.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {filters
+                      ?.filter((f: any) => filtFilterIds.includes((f.id ?? f._id ?? "")))
+                      .map((f: any) => {
+                        const fid = f.id ?? f._id ?? "";
+                        return (
+                          <Badge
+                            key={fid}
+                            variant="secondary"
+                            className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-xs"
+                          >
+                            {f.function_name}
+                            <button
+                              onClick={() => handleToggleFilter(fid)}
+                              className="ml-1.5 hover:text-red-500 transition-colors"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
 
               {/* Bucket selectors (for standalone filtration loop instruments) */}
               <div className="space-y-2">
