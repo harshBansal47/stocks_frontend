@@ -231,6 +231,9 @@ export default function ManualTesting() {
     }
 
     const onSubmit = (data: ManualTestFormSchema) => {
+        // Clear previous results immediately to avoid confusion with the new run.
+        setPassedStocks([]);
+        setFailedStocks([]);
         runTestMutation.mutate(data);
     }
 
